@@ -1,0 +1,13 @@
+{
+  "id": "SG002-Ib57cab14fzOGr",
+  "name": "2027 Stuttgart Pokémon VGC Regional Championships",
+  "date": "2026-11-28",
+  "location": "",
+  "type": "Regional",
+  "total_players": 982,
+  "day2_count": 141,
+  "day2_source": "pairings",
+  "teams_scraped": 982,
+  "scraped_at": "2026-11-30T21:59:35.545358Z",
+  "format": "gen9championsvgc2026regmc"
+}
