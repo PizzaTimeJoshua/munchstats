@@ -86,6 +86,7 @@ $(document).ready(function() {
         var filter_usage_score = $('#usageScoreValue').val();
         var filter_winner = $('#winnerToggle').is(':checked');
         var filter_all_pokemon = $('#allPokemon').is(':checked');
+        var filter_bots = $('#botToggle').is(':checked');
 
         $.ajax({
             url: '/replays/api/search',
@@ -100,7 +101,8 @@ $(document).ready(function() {
                 filter_usage_score: filter_usage_score,
                 filter_winner: filter_winner,
                 filter_players: playerValue,
-                filter_all_pokemon: filter_all_pokemon
+                filter_all_pokemon: filter_all_pokemon,
+                filter_bots: filter_bots
             },
             success: function(data) {
                 updateReplays(data, getFormatDisplayName());

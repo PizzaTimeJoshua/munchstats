@@ -1135,6 +1135,10 @@ msgid "Options"
 msgstr "Opciones"
 
 #: templates/replays.html:619
+msgid "Hide Bot Accounts"
+msgstr "Ocultar cuentas de bots"
+
+#: templates/replays.html:620
 msgid "Pokemon Participated in Battle"
 msgstr "El Pokémon participó en el combate"
 

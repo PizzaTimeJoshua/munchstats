@@ -3517,6 +3517,43 @@ def get_pokemon_sprite_num(pokemon_name):
     return 0
 
 
+def showdown_user_id(name):
+    """A Showdown userid: lowercase with every non-alphanumeric stripped. The
+    player-name filter below is deliberately looser (it only drops spaces);
+    bot ids are matched exactly, so they need the real rule."""
+    return re.sub(r"[^a-z0-9]+", "", (name or "").lower())
+
+
+# Accounts carrying Showdown's bot rank, published by the scraper beside the
+# replay lists (bot_list.py there: /users/<id>.json, group 10). Bots play a
+# large share of ladder games -- they appear in roughly 45% of Reg M-C's
+# replays -- so the searcher hides them unless asked. A few thousand ids,
+# memoized on the file's mtime like the default replay list below, so a freshly
+# fetched copy is picked up without a restart.
+_bot_players = {"key": None, "ids": frozenset()}
+
+
+def get_bot_players():
+    """The bot userids, empty if the list has not been published yet -- which
+    leaves the filter a no-op rather than breaking search."""
+    filepath = get_replay_data_file("bot-players.json")
+    if not filepath:
+        return frozenset()
+    try:
+        key = (filepath, os.path.getmtime(filepath))
+    except OSError:
+        return _bot_players["ids"]
+    if _bot_players["key"] != key:
+        try:
+            with open(filepath, "r", encoding="utf-8") as f:
+                ids = frozenset(json.load(f).get("bots") or [])
+        except (ValueError, OSError):
+            ids = frozenset()
+        _bot_players["ids"] = ids
+        _bot_players["key"] = key
+    return _bot_players["ids"]
+
+
 def find_replays(poke_search, meta, replay_total=100, filters=None):
     """Stream through replay JSON and return matching replays. Uses ijson for low memory."""
     if filters is None:
@@ -3527,6 +3564,7 @@ def find_replays(poke_search, meta, replay_total=100, filters=None):
             "usage_score": 0,
             "player_search": [],
             "filter_all_pokemon": True,
+            "filter_bots": True,
         }
 
     # meta comes from query args; restrict to slug characters since it is
@@ -3537,10 +3575,21 @@ def find_replays(poke_search, meta, replay_total=100, filters=None):
     if not filepath:
         return []
 
+    # Resolved once per search, not per replay: the list is fetched like any
+    # other replay data file.
+    bot_ids = get_bot_players() if filters.get("filter_bots", True) else frozenset()
+
     search_replays = []
     with open(filepath, "rb") as file:
         replay_data = ijson.items(file, "item")
         for replay in replay_data:
+            # Drop bot games first -- two set lookups, and in some formats
+            # they are nearly half the file.
+            if bot_ids and any(
+                showdown_user_id(p) in bot_ids for p in replay["players"]
+            ):
+                continue
+
             # Apply Pokemon search filter
             if poke_search:
                 if filters.get("filter_all_pokemon"):
@@ -3685,7 +3734,9 @@ def get_default_replays():
     filepath = get_replay_data_file(f"search-replays-list-{REPLAY_FORMATS[0]}.json")
     if not filepath:
         return []
-    key = (filepath, os.path.getmtime(filepath))
+    bots = get_replay_data_file("bot-players.json")
+    key = (filepath, os.path.getmtime(filepath),
+           os.path.getmtime(bots) if bots else 0)
     if _default_replays["key"] != key:
         _default_replays["data"] = find_replays("", REPLAY_FORMATS[0])
         _default_replays["key"] = key
@@ -4652,6 +4703,9 @@ def replay_search():
     filter_usage_score_enabled = request.args.get("filter_usage_score_enabled") == "true"
     filter_winner = request.args.get("filter_winner") == "true"
     filter_all_pokemon = request.args.get("filter_all_pokemon") == "true"
+    # Default-on, unlike every other flag here: a missing param means the box
+    # was never unchecked, so bots stay hidden.
+    filter_bots = request.args.get("filter_bots", "true") != "false"
 
     pokemon_search = request.args.get("pokemon_search", "")
     filter_players = request.args.get("filter_players", "")
@@ -4666,6 +4720,7 @@ def replay_search():
         "filter_all_pokemon": filter_all_pokemon,
         "player_search": filter_players.split(",") if filter_players else [],
         "usage_score": 0,
+        "filter_bots": filter_bots,
     }
 
     if filter_rating_enabled and filter_rating.isnumeric():

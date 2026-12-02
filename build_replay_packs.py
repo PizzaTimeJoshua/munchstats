@@ -25,6 +25,9 @@ Output (--out):
                                   content hashes
     sprites.json.gz               every species name -> [icon number, Showdown
                                   sprite id], for sprites in lists and the player
+    bots.json.gz                  the userids Showdown gives the bot rank, for
+                                  the searcher's "hide bots", if the scraper
+                                  published them
     species.json.gz               each format's Pokemon, as the base of their
                                   Showdown sprite ids, so the app keeps only the
                                   battle sprites of the formats it keeps
@@ -164,6 +167,28 @@ def species_bases(replays, table):
                 if sprite_id:
                     bases.add(sprite_id.split("-")[0])
     return sorted(bases)
+
+
+def bot_players(src):
+    """The bot userids the scraper published beside the replay lists, or None
+    if it has not (an older pipeline, or its first run): the app then has
+    nothing to hide and says so by leaving the entry out of the index.
+
+    Published as its own small file rather than marked on each replay. A day
+    that has passed is fetched once and kept by content hash, so folding this
+    in would change every day file of every format the first time a bot is
+    found -- tens of megabytes re-downloaded per install, for a few kilobytes
+    of names.
+    """
+    for name in ("bot-players.json", "bot-players.json.gz"):
+        path = os.path.join(src, name)
+        if os.path.exists(path):
+            try:
+                return sorted({to_id(u) for u in read_json(path).get("bots") or []})
+            except Exception as e:
+                print("  could not read %s: %s" % (name, e))
+            return None
+    return None
 
 
 # --- replays -------------------------------------------------------------------
@@ -322,6 +347,16 @@ def build(src, data_dir, out):
         print("no replay lists found in %s -- nothing built" % src)
         return 1
 
+    bots = bot_players(src)
+    bots_row = None
+    if bots is not None:
+        bots_size, bots_revision = write_pack(
+            os.path.join(out, "bots.json.gz"),
+            {"api_version": API_VERSION, "bots": bots})
+        bots_row = {"file": "bots.json.gz", "bots": len(bots), "bytes": bots_size,
+                    "revision": bots_revision}
+        print("  %-30s %6d accounts" % ("bots", len(bots)))
+
     size, revision = write_pack(os.path.join(out, "sprites.json.gz"), table)
     species_size, species_revision = write_pack(
         os.path.join(out, "species.json.gz"),
@@ -336,6 +371,7 @@ def build(src, data_dir, out):
             "sprites": {"file": "sprites.json.gz", "bytes": size, "revision": revision},
             "species": {"file": "species.json.gz", "bytes": species_size,
                         "revision": species_revision},
+            **({"bots": bots_row} if bots_row else {}),
             "formats": formats,
         }, fh, separators=(",", ":"), ensure_ascii=False)
     total = sum(d["bytes"] for f in formats for d in f["days"])
