@@ -1,0 +1,13 @@
+{
+  "id": "LV002-GAcR2TUERtuPPp",
+  "name": "2027 Las Vegas Pokémon VGC Regional Championships",
+  "date": "2026-12-04",
+  "location": "",
+  "type": "Regional",
+  "total_players": 984,
+  "day2_count": 143,
+  "day2_source": "pairings",
+  "teams_scraped": 984,
+  "scraped_at": "2026-12-08T07:28:16.528987Z",
+  "format": "gen9championsvgc2026regmc"
+}
