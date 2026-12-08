@@ -160,13 +160,13 @@ DEFAULT_META = "gen9championsvgc2026regmcbo3"
 # The regulation currently being played in-game and at events. Smogon's
 # ladder stats land a month behind, so DEFAULT_META (the newest format with
 # usage data) trails this for the first month of a new reg.
-CURRENT_VGC_FORMAT = "gen9championsvgc2026regmc"
+CURRENT_VGC_FORMAT = "gen9championsvgc2026regmd"
 
 # What "/" shows. The in-game Champions Doubles ladder plays the current
 # regulation from day one, so it is the only current-reg usage data there is
-# until Smogon publishes the month. Point this back at DEFAULT_META once the
-# new reg's ladder stats land (Reg M-C: 2026-10-01).
-LANDING_FORMAT = CURRENT_VGC_FORMAT
+# until Smogon publishes the month. Point this back at CURRENT_VGC_FORMAT
+# once the new reg's ladder stats land (Reg M-D: 2027-01-01).
+LANDING_FORMAT = "championsdoubles"
 
 SMOGON_STATS_URL = "https://www.smogon.com/stats/"
 
@@ -188,11 +188,14 @@ REPLAY_DATA_DIR = os.path.join(DATA_DIRECTORY, "replays")
 os.makedirs(REPLAY_DATA_DIR, exist_ok=True)
 
 REPLAY_FORMATS = [
+    "gen9championsvgc2026regmd",
+    "gen9championsvgc2026regmdbo3",
     "gen9championsvgc2026regmc",
     "gen9championsvgc2026regmcbo3",
     "gen9championsvgc2026regmb",
     "gen9championsvgc2026regmbbo3",
     "gen9championsou",
+    "gen9championsbssregmd",
     "gen9championsbssregmc",
     "gen9championsbssregmb",
     "gen9vgc2026regibo3",

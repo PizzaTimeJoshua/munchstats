@@ -215,7 +215,7 @@ def _api_get(path, params=None, wait=None):
 # has no candidate to match against the reg named in their titles, so they all
 # file under the old reg. Seeding the id makes that name match work. Harmless
 # once the API catches up: the API's own entry wins, and this drops out.
-PENDING_VGC_FORMATS = {"M-C": "Regulation Set M-C"}
+PENDING_VGC_FORMATS = {"M-D": "Regulation Set M-D"}
 
 
 def _with_pending(formats):

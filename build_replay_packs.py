@@ -63,11 +63,14 @@ REPLAYS_PER_TEAM = 10
 # best-of-one. Anything else follows, labelled with its display name without
 # the "[Gen 9 ...]" prefix.
 SHORT_NAMES = {
+    "gen9championsvgc2026regmd": "VGC M-D",
+    "gen9championsvgc2026regmdbo3": "VGC M-D Bo3",
     "gen9championsvgc2026regmc": "VGC M-C",
     "gen9championsvgc2026regmcbo3": "VGC M-C Bo3",
     "gen9championsvgc2026regmb": "VGC M-B",
     "gen9championsvgc2026regmbbo3": "VGC M-B Bo3",
     "gen9championsou": "Champions OU",
+    "gen9championsbssregmd": "BSS M-D",
     "gen9championsbssregmc": "BSS M-C",
     "gen9championsbssregmb": "BSS M-B",
     "gen9vgc2026regi": "VGC Reg I",

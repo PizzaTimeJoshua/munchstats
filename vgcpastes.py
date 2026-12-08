@@ -60,6 +60,13 @@ SHEET_URL = f"https://docs.google.com/spreadsheets/d/{SHEET_ID}/"
 # "format" is the regulation's format code, which decides how its pastes
 # parse (Champions moves and abilities, stat points rather than EVs).
 REPOSITORIES = {
+    "champions-md": {
+        "sheet": "Champions M-D",
+        "display": "Champions M-D",
+        "code_label": "Replica Code",
+        "limitless_reg": "md",
+        "format": "gen9championsvgc2026regmd",
+    },
     "champions-mc": {
         "sheet": "Champions M-C",
         "display": "Champions M-C",
@@ -89,7 +96,7 @@ REPOSITORIES = {
         "format": "gen9vgc2026regi",
     },
 }
-DEFAULT_REPOSITORY = "champions-mc"
+DEFAULT_REPOSITORY = "champions-md"
 
 # Fixed column layout of every repository tab (header rows 0-2, data from 3).
 _COL_TEAM_ID = 0
