@@ -11,7 +11,8 @@ import os
 import re
 from functools import lru_cache
 
-STATS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stats")
+# stats/ at the repo root, one level up from this package.
+STATS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "stats")
 
 # Level 50 is the only level competitive doubles is played at, and singles
 # draft leagues normalise to it too. Kept as a parameter anyway because the

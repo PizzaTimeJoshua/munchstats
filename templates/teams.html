@@ -646,7 +646,7 @@
       <b>{{ _('holding') }}</b> {{ _('a Focus Sash. Use the Player Search for players, events, ranks and team IDs. Click a team to view its full sets.') }}
     </p>
     <div class="attribution-note">
-      {{ _(vgcpastes_attribution) }} &mdash; {{ _('follow') }}
+      {{ _(vgcpastes_attribution) }} · {{ _('follow') }}
       <a href="{{ vgcpastes_attribution_url }}" target="_blank" rel="noopener">@VGCPastes</a>
       {{ _('or browse the') }}
       <a href="{{ vgcpastes_sheet_url }}" target="_blank" rel="noopener">{{ _('full spreadsheet') }}</a>.
@@ -771,7 +771,7 @@
         '<div class="mon-name" title="' + esc(mon.name) + '">' + esc(mon.name) + '</div>' +
         '<div class="mon-item" title="' + esc(mon.item || 'No item') + '">' +
           itemIconHtml(mon.item_sprite) +
-          '<span>' + (mon.item ? esc(mon.item) : '&mdash;') + '</span>' +
+          '<span>' + (mon.item ? esc(mon.item) : '-') + '</span>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -951,7 +951,7 @@
   function openTeamModal(team) {
     var seq = ++modalSeq;
     var idLabel = team.source === 'limitless' ? 'Limitless' : team.team_id;
-    modalTitle.textContent = idLabel + ' — ' + (team.description || msT('Untitled Team'));
+    modalTitle.textContent = idLabel + ' · ' + (team.description || msT('Untitled Team'));
     modalMeta.innerHTML = metaHtml(team) +
       (team.date_display ? (metaHtml(team) ? ' &middot; ' : '') + esc(team.date_display) : '');
     modalLinks.innerHTML = teamLinksHtml(team);
@@ -1262,7 +1262,7 @@
         }
       })
       .catch(function() {
-        randomButton.textContent = 'Error — Try Again';
+        randomButton.textContent = 'Error: Try Again';
         setTimeout(function() { randomButton.textContent = 'Show Random Team'; }, 1500);
       });
   });

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% set active_tab = 'tools' %}
-{% set og_description = "Scout a draft league opponent's whole roster at once — who has Fake Out, priority, speed control or screens, and exactly how much Speed investment it takes to outspeed them. MunchStats Draft Scout." %}
+{% set og_description = "Scout a draft league opponent's whole roster at once: who has Fake Out, priority, speed control or screens, and exactly how much Speed investment it takes to outspeed them. MunchStats Draft Scout." %}
 
 {% block title %}Draft Scout | MunchStats{% endblock %}
 
@@ -456,7 +456,7 @@
   <div class="dr-head">
     <h2>{{ _('Draft Scout') }}</h2>
     <p class="dr-sub">
-      {{ _('Check a whole roster at once instead of one Pokémon at a time. Add your opponent\'s draft on the right and yours on the left, then ask who has Fake Out, priority, speed control or screens — and see exactly how much Speed investment it takes to outspeed each of them. It reports the numbers; the team building stays yours.') }}
+      {{ _('Check a whole roster at once instead of one Pokémon at a time. Add your opponent\'s draft on the right and yours on the left, then ask who has Fake Out, priority, speed control or screens, and see exactly how much Speed investment it takes to outspeed each of them. It reports the numbers; the team building stays yours.') }}
     </p>
   </div>
 
@@ -519,7 +519,7 @@
       <details class="dr-paste">
         <summary>{{ _('Paste a list or Showdown export') }}</summary>
         <textarea id="dr-mine-paste"
-                  placeholder="{{ _('Incineroar, Rillaboom, Amoonguss…  — or paste a full Showdown team') }}"></textarea>
+                  placeholder="{{ _('Incineroar, Rillaboom, Amoonguss… or paste a full Showdown team') }}"></textarea>
         <button type="button" class="dr-btn is-tiny" data-paste="mine" style="margin-top:6px">{{ _('Add these') }}</button>
       </details>
     </div>
@@ -538,7 +538,7 @@
       <details class="dr-paste">
         <summary>{{ _('Paste a list or Showdown export') }}</summary>
         <textarea id="dr-theirs-paste"
-                  placeholder="{{ _('Paste their whole draft — one per line, comma separated, or a Showdown export') }}"></textarea>
+                  placeholder="{{ _('Paste their whole draft: one per line, comma separated, or a Showdown export') }}"></textarea>
         <button type="button" class="dr-btn is-tiny" data-paste="theirs" style="margin-top:6px">{{ _('Add these') }}</button>
       </details>
     </div>
@@ -566,7 +566,7 @@
       </div>
     </div>
     <p class="dr-note dr-adv">
-      {{ _('Only matches are listed — a Pokémon or a move with nothing to show is summarised on one line at the end rather than filling a column with blanks. A percentage is how often that Pokémon actually runs the move on the selected ladder; “can learn” and “does run” are different questions and the second is usually the one that matters. No percentage means no usage data, which is not the same as 0%%.') }}
+      {{ _('Only matches are listed. A Pokémon or a move with nothing to show is summarised on one line at the end rather than filling a column with blanks. A percentage is how often that Pokémon actually runs the move on the selected ladder; “can learn” and “does run” are different questions and the second is usually the one that matters. No percentage means no usage data, which is not the same as 0%%.') }}
     </p>
     <div id="dr-coverage"></div>
   </div>
@@ -574,7 +574,7 @@
   <div class="dr-panel" id="dr-req-panel">
     <h3>{{ _('What it takes to outspeed') }}</h3>
     <p class="dr-note dr-adv">
-      {{ _('For every Pokémon on their side, the least investment that gets you past it — reported for a neutral and a +Speed nature separately, because whether that nature slot is free depends on what else you need it for. Turn on Choice Scarf, Tailwind or a boost above to have those options costed too, on either side. A Mega is listed alongside its pre-Mega forme, since Mega Evolution happens during the game and the slower row is a real turn.') }}
+      {{ _('For every Pokémon on their side, the least investment that gets you past it, reported for a neutral and a +Speed nature separately, because whether that nature slot is free depends on what else you need it for. Turn on Choice Scarf, Tailwind or a boost above to have those options costed too, on either side. A Mega is listed alongside its pre-Mega forme, since Mega Evolution happens during the game and the slower row is a real turn.') }}
     </p>
     <div id="dr-req"></div>
   </div>
@@ -582,7 +582,7 @@
   <div class="dr-panel dr-adv" id="dr-speed-panel">
     <h3>{{ _('Speed investment curve') }}</h3>
     <p class="dr-note">
-      {{ _('Every investment amount that actually raises the stat, and which of their benchmarks it newly beats. Investment stops paying at the last tick — past that, the points buy nothing against this roster. Speed ties are shown as ties, never as wins.') }}
+      {{ _('Every investment amount that actually raises the stat, and which of their benchmarks it newly beats. Investment stops paying at the last tick. Past that, the points buy nothing against this roster. Speed ties are shown as ties, never as wins.') }}
     </p>
     <div id="dr-speed"></div>
   </div>
@@ -590,14 +590,14 @@
   <div class="dr-panel" id="dr-ladder-panel">
     <h3>{{ _('Speed ladder') }}</h3>
     <p class="dr-note">
-      {{ _('Both rosters merged and sorted. Opponents appear at three benchmarks because their real spread is unknown — uninvested, max neutral, and max with a boosting nature.') }}
+      {{ _('Both rosters merged and sorted. Opponents appear at three benchmarks because their real spread is unknown: uninvested, max neutral, and max with a boosting nature.') }}
     </p>
     <div class="dr-scroll" id="dr-ladder"></div>
   </div>
 
   <p class="dr-foot-note dr-adv">
-    {{ _('Legality comes from Pokémon Showdown\'s published learnsets, filtered to this generation\'s sources only — a move that exists solely as a past-generation entry is not counted. Usage percentages come from Smogon monthly statistics for the selected format and rating. Opponent Speed benchmarks are assumptions, not reads: if you know a spread from a replay, the Spread Solver will pin it down.') }}
-    {{ _('Names are matched loosely, so “Hisuian Zoroark”, “Zoroark-Hisui” and “Zoroark Hisuian” all resolve to the same Pokémon — check the chips to confirm it picked what you meant. Megas are included with their own stats, typing and ability; their movepool is the base forme\'s, marked †.') }}
+    {{ _('Legality comes from Pokémon Showdown\'s published learnsets, filtered to this generation\'s sources only, so a move that exists solely as a past-generation entry is not counted. Usage percentages come from Smogon monthly statistics for the selected format and rating. Opponent Speed benchmarks are assumptions, not reads: if you know a spread from a replay, the Spread Solver will pin it down.') }}
+    {{ _('Names are matched loosely, so “Hisuian Zoroark”, “Zoroark-Hisui” and “Zoroark Hisuian” all resolve to the same Pokémon. Check the chips to confirm it picked what you meant. Megas are included with their own stats, typing and ability; their movepool is the base forme\'s, marked †.') }}
     {{ _('The roster follows the selected format, because the rule sets disagree about which Pokémon exist: Runerigus and Mr. Rime are absent from Scarlet/Violet but present in both National Dex and Champions, while Rillaboom and Flutter Mane are in the first two and not in Champions. Champions also spends 66 stat points rather than 508 EVs, so its Speed panel is measured in SP.') }}
   </p>
 </div>

@@ -14,8 +14,8 @@ on:
     branches: [main]
     paths:
       - 'stats/tournaments/**'
-      - build_tournament_packs.py
-      - tournament_packs.py
+      - scripts/build_tournament_packs.py
+      - munchstats/tournament_packs.py
       - .github/workflows/update-tournament-packs.yml
   workflow_dispatch:
 
@@ -52,7 +52,7 @@ jobs:
         working-directory: site
         env:
           MUNCHSTATS_NO_WARM: '1'
-        run: python build_tournament_packs.py
+        run: python scripts/build_tournament_packs.py
 
       - name: Check out mobile-packs
         uses: actions/checkout@v4

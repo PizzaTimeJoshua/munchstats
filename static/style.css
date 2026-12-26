@@ -566,3 +566,69 @@ body::before {
   }
   .tab-btn.tab-active { border-left-color: var(--accent); background: var(--surface); }
 }
+
+/* ── Android app banner (base.html) ──────────────────────────────────────
+   Fixed to the bottom so no page's own layout has to make room for it;
+   html.has-app-banner pads the document by its height instead (measured
+   by the banner's script into --app-banner-h), so the end of every page
+   still scrolls clear of it. Under the modals (z-index 1000)
+   and the loading overlay (9999). */
+.app-banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 4px;
+  background: var(--surface-2);
+  border-top: 1px solid var(--border-2);
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.3);
+  font-family: Arial, sans-serif;
+}
+.app-banner[hidden] { display: none; }
+html.has-app-banner { padding-bottom: var(--app-banner-h, 72px); }
+.app-banner-close {
+  flex: none;
+  width: 32px;
+  height: 36px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text-soft);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.app-banner-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 4px;
+  box-sizing: border-box;
+  background: #1e1e1e; /* the launcher icon's own tile, whatever the theme */
+  border-radius: 10px;
+  image-rendering: pixelated;
+}
+.app-banner-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.3;
+}
+.app-banner-text strong { font-size: 14px; color: var(--text-strong); }
+.app-banner-text span { font-size: 12px; color: var(--text-soft); }
+.app-banner-get {
+  flex: none;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 14px;
+  font-weight: bold;
+  text-decoration: none;
+  padding: 8px 18px;
+  border-radius: 999px;
+}

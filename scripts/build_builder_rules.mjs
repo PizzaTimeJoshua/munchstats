@@ -5,7 +5,7 @@
  * changing format definitions, tiers, learnsets, and item/move/ability data.
  * No JavaScript from a downloaded pack is executed on the device.
  *
- * node build_builder_rules.mjs --ref <Showdown SHA or branch> --output stats/builder/champions-rules.json
+ * node scripts/build_builder_rules.mjs --ref <Showdown SHA or branch> --output stats/builder/champions-rules.json
  */
 
 import { writeFileSync, mkdirSync } from 'node:fs';

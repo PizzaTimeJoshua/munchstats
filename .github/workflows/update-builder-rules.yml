@@ -9,7 +9,7 @@ on:
   push:
     branches: [main]
     paths:
-      - build_builder_rules.mjs
+      - scripts/build_builder_rules.mjs
       - .github/workflows/update-builder-rules.yml
 
 permissions:
@@ -39,7 +39,7 @@ jobs:
         working-directory: site
         run: |
           npm ci --ignore-scripts
-          node build_builder_rules.mjs --ref master
+          node scripts/build_builder_rules.mjs --ref master
 
       - name: Check out mobile-packs
         uses: actions/checkout@v4

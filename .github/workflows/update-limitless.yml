@@ -1,7 +1,7 @@
 name: Update Limitless data
 
 # Every two hours: fetch new Limitless events and publish the site's copy and
-# the app's packs to the limitless-data branch (publish_limitless.py). This is
+# the app's packs to the limitless-data branch (scripts/publish_limitless.py). This is
 # the only thing that calls the Limitless API; the site and the app both read
 # the branch.
 #
@@ -22,9 +22,9 @@ on:
   push:
     branches: [main]
     paths:
-      - publish_limitless.py
-      - limitless_stats.py
-      - tournament_packs.py
+      - scripts/publish_limitless.py
+      - munchstats/limitless_stats.py
+      - munchstats/tournament_packs.py
       - .github/workflows/update-limitless.yml
 
 permissions:
@@ -67,7 +67,7 @@ jobs:
           MUNCHSTATS_NO_WARM: '1'
           # Optional. Unset, the keyless API is used, as the site did.
           LIMITLESS_API_KEY: ${{ secrets.LIMITLESS_API_KEY }}
-        run: python publish_limitless.py --out ../out --seed ../seed
+        run: python scripts/publish_limitless.py --out ../out --seed ../seed
 
       - name: Push the snapshot
         working-directory: out

@@ -25,8 +25,8 @@ on:
   push:
     branches: [main]
     paths:
-      - build_champions_pack.py
-      - mobile_api.py
+      - scripts/build_champions_pack.py
+      - munchstats/mobile_api.py
       - .github/workflows/update-champions-packs.yml
 
 permissions:
@@ -115,7 +115,7 @@ jobs:
             curl -fsS -o /dev/null http://127.0.0.1:8765/champions/index.json && break
             sleep 1
           done
-          python build_champions_pack.py
+          python scripts/build_champions_pack.py
 
       - name: Check out mobile-packs
         uses: actions/checkout@v4

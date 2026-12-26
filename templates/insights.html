@@ -222,7 +222,7 @@
     <div class="report-section">
       <h2>{{ _('Tournament Conversion') }}</h2>
       <p class="report-sub">
-        {{ _('Win rates from tournament records (a tie counts half), with Mega forms resolved from held stones — Charizard-Mega-Y and -X count separately. Only Pokémon with at least %(min_games)s games and %(min_teams)s teams are ranked (%(qualified)s qualify). The underperforming list is limited to Pokémon with at least %(min_usage)s%% usage.', min_games=performance.min_games, min_teams=performance.min_teams, qualified=performance.qualified_count, min_usage='%g' % performance.min_under_usage) }}
+        {{ _('Win rates from tournament records (a tie counts half), with Mega forms resolved from held stones, so Charizard-Mega-Y and -X count separately. Only Pokémon with at least %(min_games)s games and %(min_teams)s teams are ranked (%(qualified)s qualify). The underperforming list is limited to Pokémon with at least %(min_usage)s%% usage.', min_games=performance.min_games, min_teams=performance.min_teams, qualified=performance.qualified_count, min_usage='%g' % performance.min_under_usage) }}
       </p>
       <div class="report-panels">
         <div class="report-panel">
@@ -270,7 +270,7 @@
         </label>
       </div>
       <p class="report-sub">
-        {{ _("Usage share among all %(from_teams)s public teams versus the %(to_teams)s that finished in their event's Top %(cut)s — the biggest gains and drops in usage share, like the tournament overview's Biggest Movers. Only Pokémon with at least %(min_usage)s%% usage on one side are ranked.", from_teams=cut_movers.from_teams, to_teams=cut_movers.to_teams, cut=cut, min_usage='%g' % cut_min_usage) }}
+        {{ _("Usage share among all %(from_teams)s public teams versus the %(to_teams)s that finished in their event's Top %(cut)s: the biggest gains and drops in usage share, like the tournament overview's Biggest Movers. Only Pokémon with at least %(min_usage)s%% usage on one side are ranked.", from_teams=cut_movers.from_teams, to_teams=cut_movers.to_teams, cut=cut, min_usage='%g' % cut_min_usage) }}
       </p>
       <div class="report-panels">
         <div class="report-panel">

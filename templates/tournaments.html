@@ -716,7 +716,7 @@
   {% if no_data %}
   <div style="text-align: center; padding: 60px 20px;">
     <h2>{{ _('No Tournament Data') }}</h2>
-    <p style="color: var(--text-dim);">{{ _('Official tournament data has not been scraped and Limitless online data is unavailable — try again shortly.') }}</p>
+    <p style="color: var(--text-dim);">{{ _('Official tournament data has not been scraped and Limitless online data is unavailable. Try again shortly.') }}</p>
   </div>
   {% else %}
   <div class="grid-container">
@@ -745,7 +745,7 @@
           </div>
           <div class="info-stat" id="info-winrate-stat">
             <span class="info-stat-label">{{ _('Win Rate') }}</span>
-            <span class="info-stat-value" id="info-winrate">{{ win_rate }}{% if win_rate != "—" %}%{% endif %}</span>
+            <span class="info-stat-value" id="info-winrate">{{ win_rate }}{% if win_rate != "-" %}%{% endif %}</span>
           </div>
           <div class="info-stat">
             <span class="info-stat-label">{{ _('Teams') }}</span>
@@ -1073,7 +1073,7 @@
   <div style="text-align: center; padding: 20px; margin-top: 20px;">
     <h6 style="color: var(--text-dim);">
       <span id="attribution-official"{% if source != "official" %} style="display:none"{% endif %}>{{ _('Tournament data from') }} <a href="https://rk9.gg" target="_blank" style="color: var(--accent);">RK9.gg</a></span>
-      <span id="attribution-limitless"{% if source == "official" %} style="display:none"{% endif %}>{{ limitless_attribution }} &mdash; <a href="{{ limitless_attribution_url }}" target="_blank" style="color: var(--accent);">play.limitlesstcg.com</a></span>
+      <span id="attribution-limitless"{% if source == "official" %} style="display:none"{% endif %}>{{ limitless_attribution }} · <a href="{{ limitless_attribution_url }}" target="_blank" style="color: var(--accent);">play.limitlesstcg.com</a></span>
     </h6>
   </div>
   {% endif %}

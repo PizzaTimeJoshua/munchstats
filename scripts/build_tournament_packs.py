@@ -19,7 +19,7 @@ Layout:
     stats/tournaments/_packs/index.json
 
 Usage:
-    python build_tournament_packs.py
+    python scripts/build_tournament_packs.py
 """
 
 import json
@@ -28,9 +28,12 @@ import sys
 import time
 
 os.environ.setdefault("MUNCHSTATS_NO_WARM", "1")
+# Run as a file (python scripts/...): put the repo root, not scripts/, first
+# on the path, so app and the munchstats package import.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import app as A  # noqa: E402
-import tournament_packs as TP  # noqa: E402
+from munchstats import tournament_packs as TP  # noqa: E402
 
 OUT_DIR = os.path.join(A.TOURNAMENT_DATA_DIR, "_packs")
 INDEX_NAME = "index.json"

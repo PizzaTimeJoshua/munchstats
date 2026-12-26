@@ -831,7 +831,7 @@ function matrixFor(sideLabel, side, res) {
           if (!hit) return `<td class="dr-no">·</td>`;
           const u = hit.usage;
           const label =
-            u == null ? "—" : u >= 0.995 ? "100%" : (u * 100).toFixed(u < 0.1 ? 1 : 0) + "%";
+            u == null ? "-" : u >= 0.995 ? "100%" : (u * 100).toFixed(u < 0.1 ? 1 : 0) + "%";
           const title =
             methodText(hit.method) +
             (u == null ? " · " + t("no usage data") : "");
@@ -848,7 +848,7 @@ function matrixFor(sideLabel, side, res) {
         .join("");
       const borrowed = p.inheritsFrom
         ? `<sup title="${esc(
-            t("Movepool follows ") + p.inheritsFrom + t(" — Megas have no learnset of their own.")
+            t("Movepool follows ") + p.inheritsFrom + t(". Megas have no learnset of their own.")
           )}" style="color:var(--text-dim);cursor:help">†</sup>`
         : "";
       return `<tr><th class="dr-rowhead"><span class="dr-mon-cell">
@@ -913,7 +913,7 @@ function planCard(plan, res) {
     verdict = t("Add some opponents to compare against.");
   } else if (plan.beats === 0) {
     verdict = `<strong>${t("Speed is not the lever here.")}</strong> ${t(
-      "Even at maximum investment this outspeeds nothing on their roster — spend the points elsewhere."
+      "Even at maximum investment this outspeeds nothing on their roster. Spend the points elsewhere."
     )}`;
   } else if (plan.enough_ev === 0) {
     verdict = `${t("Beats")} <strong>${plan.beats}/${plan.targets}</strong> ${t(
@@ -921,7 +921,7 @@ function planCard(plan, res) {
     )}`;
   } else {
     verdict =
-      `${t("Stop at")} <strong>${plan.enough_ev} ${esc(unit)}</strong> (${plan.enough_speed} ${t("Speed")}, ${natureWord}) — ` +
+      `${t("Stop at")} <strong>${plan.enough_ev} ${esc(unit)}</strong> (${plan.enough_speed} ${t("Speed")}, ${natureWord}): ` +
       `${t("that beats")} ${plan.beats}/${plan.targets} ${t("benchmarks")}. ` +
       (plan.wasted_ev > 0
         ? `<span class="dr-waste">${t("The remaining")} ${plan.wasted_ev} ${esc(unitShort)} ${t(
@@ -965,7 +965,7 @@ function planCard(plan, res) {
              <th>${t("Newly beats")}</th></tr></thead><tbody>${stepRows}</tbody></table>`
         : ""}
       ${unreachNames.length
-        ? `<p class="dr-unreach">${t("Never outspeeds:")} <b>${esc(unreachNames.join(", "))}</b> — ${t(
+        ? `<p class="dr-unreach">${t("Never outspeeds:")} <b>${esc(unreachNames.join(", "))}</b>, ${t(
             "at any investment."
           )}</p>`
         : ""}
@@ -1227,7 +1227,7 @@ function ladderTable(res) {
          <span>${hiddenCount} ${
            hiddenCount === 1 ? t("row hidden") : t("rows hidden")
          } · <span class="dr-how">${t(
-           "hidden here only — still counted in the outspeed maths"
+           "hidden here only, still counted in the outspeed maths"
          )}</span></span>
          <button type="button" class="dr-btn is-tiny" data-unhide="all">${t(
            "Show all"
@@ -1261,10 +1261,10 @@ function renderResult(res) {
   const notes = (res.unknown || []).map((name) => {
     const where = elsewhere[name];
     return where && where.length
-      ? `<b>${esc(name)}</b> — ${t("not in this format's dex; available in")} ${esc(
+      ? `<b>${esc(name)}</b>: ${t("not in this format's dex; available in")} ${esc(
           where.map((d) => DEX_NAME[d] || d).join(", ")
         )}`
-      : `<b>${esc(name)}</b> — ${t("not recognised")}`;
+      : `<b>${esc(name)}</b>: ${t("not recognised")}`;
   });
   $("dr-warn").innerHTML = notes.length
     ? `<div class="dr-warn">${notes.join("<br>")}</div>`
@@ -1279,7 +1279,7 @@ function renderResult(res) {
     : `<div class="dr-empty">${
         hasQuery
           ? t("Add some Pokémon to either roster.")
-          : t("Pick a preset — Speed Control, Fake Out, Priority — or type a move.")
+          : t("Pick a preset (Speed Control, Fake Out, Priority) or type a move.")
       }</div>`;
 
   $("dr-req").innerHTML = (res.requirements || []).length
@@ -1491,7 +1491,7 @@ function init() {
     all[name] = { savedAt: Date.now(), state: snapshotState() };
     if (!lsSet(SAVED_KEY, all)) {
       $("dr-warn").innerHTML = `<div class="dr-warn">${t(
-        "Could not save — this browser is blocking local storage."
+        "Could not save. This browser is blocking local storage."
       )}</div>`;
       return;
     }

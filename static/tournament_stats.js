@@ -204,7 +204,7 @@ $(document).ready(function () {
     $("#info-rank").text("#" + cp[2]);
     $("#info-teams").text(data.total_teams);
 
-    $("#info-winrate").text(data.win_rate === "—" ? data.win_rate : data.win_rate + "%");
+    $("#info-winrate").text(data.win_rate === "-" ? data.win_rate : data.win_rate + "%");
 
     // Source-specific card bits: context line + page title
     var cutSuffix = currentCut !== "all" ? " · Top " + currentCut : "";
@@ -972,7 +972,7 @@ $(document).ready(function () {
   }
 
   function ovDelta(delta, decorate) {
-    if (delta === null || delta === undefined) return '<td class="ov-dim">—</td>';
+    if (delta === null || delta === undefined) return '<td class="ov-dim">-</td>';
     var cls = delta > 0 ? "ov-pos" : (delta < 0 ? "ov-neg" : "ov-dim");
     var sign = delta > 0 ? "+" : "";
     return '<td class="' + (decorate || cls) + '">' + sign + delta.toFixed(1) + '</td>';
@@ -1008,7 +1008,7 @@ $(document).ready(function () {
 
     if (hubOverview.movers && hubOverview.movers.length) {
       html += '<h2 class="ov-section-title">' + t("Biggest Movers") + '</h2>' +
-        '<p class="ov-sub">' + t("Largest changes in usage share between stages — a quick read on what worked and what didn't.") + '</p>';
+        '<p class="ov-sub">' + t("Largest changes in usage share between stages: a quick read on what worked and what didn't.") + '</p>';
       html += '<div class="ov-panels">';
       hubOverview.movers.forEach(function (transition) {
         html += '<div class="ov-panel"><h3>' + escapeAttr(t(transition.label)) + '</h3>';

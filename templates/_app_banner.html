@@ -1,0 +1,46 @@
+{# Tells Android visitors there is an app (there is no iPhone version, so
+   no one else sees it). Hidden until the script below finds an Android
+   browser; closing it, or following it to the store, keeps it closed in
+   that browser. Not inside an iframe: the replay modals load the watch
+   page in one. Pages about the app, or reached from it, override
+   base.html's app_banner block (or don't include this) to leave it out. The icon is lazy so no
+   one else downloads it. Needs style.css (.app-banner). #}
+<aside id="app-banner" class="app-banner" aria-label="{{ _('MunchStats for Android') }}" hidden>
+  <button type="button" class="app-banner-close" aria-label="{{ _('Close') }}">&times;</button>
+  <img class="app-banner-icon" src="{{ asset_url('favicon.png') }}" width="40" height="40" alt="" loading="lazy">
+  <div class="app-banner-text">
+    <strong>{{ _('MunchStats for Android') }}</strong>
+    <span>{{ _('Free on Google Play, and it works offline.') }}</span>
+  </div>
+  <a class="app-banner-get" href="{{ play_store_url }}">{{ _('Get') }}</a>
+</aside>
+<script>
+(function () {
+  var KEY = "appBannerDismissed";
+  var banner = document.getElementById("app-banner");
+  try {
+    if (window.top !== window.self || localStorage.getItem(KEY)) return;
+  } catch (e) {
+    return;
+  }
+  if (!/Android/i.test(navigator.userAgent)) return;
+  var root = document.documentElement;
+  // The page is padded by the banner's height, which its text wrapping
+  // decides: measured, and again when the phone turns.
+  function fit() {
+    if (!banner.hidden) root.style.setProperty("--app-banner-h", banner.offsetHeight + "px");
+  }
+  function dismiss() {
+    banner.hidden = true;
+    root.classList.remove("has-app-banner");
+    window.removeEventListener("resize", fit);
+    try { localStorage.setItem(KEY, "1"); } catch (e) {}
+  }
+  banner.querySelector(".app-banner-close").addEventListener("click", dismiss);
+  banner.querySelector(".app-banner-get").addEventListener("click", dismiss);
+  banner.hidden = false;
+  root.classList.add("has-app-banner");
+  fit();
+  window.addEventListener("resize", fit);
+})();
+</script>

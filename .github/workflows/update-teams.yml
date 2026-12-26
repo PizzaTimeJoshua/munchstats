@@ -2,7 +2,7 @@ name: Update team packs
 
 # Every six hours: read the VGCPastes sheet, fetch the Pokepaste of each team
 # not seen before, and publish the site's copy and the app's packs to the
-# teams-data branch (publish_teams.py). The site and the app both read the
+# teams-data branch (scripts/publish_teams.py). The site and the app both read the
 # branch; the sheet and pokepast.es are asked by this job alone.
 #
 # Six hours, not the twelve the site used to cache the sheet for: a check that
@@ -22,9 +22,9 @@ on:
   push:
     branches: [main]
     paths:
-      - publish_teams.py
-      - vgcpastes.py
-      - tournament_packs.py
+      - scripts/publish_teams.py
+      - munchstats/vgcpastes.py
+      - munchstats/tournament_packs.py
       - .github/workflows/update-teams.yml
 
 permissions:
@@ -66,7 +66,7 @@ jobs:
         working-directory: site
         env:
           MUNCHSTATS_NO_WARM: '1'
-        run: python publish_teams.py --out ../out --seed ../seed
+        run: python scripts/publish_teams.py --out ../out --seed ../seed
 
       - name: Push the snapshot
         working-directory: out

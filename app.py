@@ -31,13 +31,15 @@ from flask import (
 from flask_babel import Babel, get_locale, gettext
 import pyjson5
 
-import draft_tools
-import insights
-import limitless_stats
-import mobile_api
-import og_card
-import replay_db
-import vgcpastes
+from munchstats import (
+    draft_tools,
+    insights,
+    limitless_stats,
+    mobile_api,
+    og_card,
+    replay_db,
+    vgcpastes,
+)
 
 load_dotenv()
 
@@ -95,7 +97,7 @@ JS_UI_STRINGS = [
     "players", "Standings", "Events", "All Events",
     "Day 1", "Day 2", "Top Cut", "All Teams", "Top 8", "Top 16", "Top 32",
     "Most used Pokemon at each stage of the tournament. Δ is the change in usage share (percentage points) from the previous stage. Click a Pokemon for its full stats.",
-    "Largest changes in usage share between stages — a quick read on what worked and what didn't.",
+    "Largest changes in usage share between stages: a quick read on what worked and what didn't.",
     # tooltips injected by JS
     "High-rated replays where this Pokemon was used.",
     "Replays show base form only and may not reflect this specific form.",
@@ -2190,7 +2192,7 @@ def about():
 # Bumped by hand whenever the policy text below materially changes -- Play
 # Console and the app both link here, and the date is what tells a reader
 # (and a reviewer) which version they're looking at.
-PRIVACY_LAST_UPDATED = "October 7, 2026"
+PRIVACY_LAST_UPDATED = "December 26, 2026"
 
 
 @app.route("/privacy/")
@@ -2551,7 +2553,7 @@ def _species_pool(format_code, rating, month, current_names):
 
 # Shown in the calc's Pokémon picker for entries with no usage at the chosen
 # rating. Anything non-numeric here also suppresses the "%" suffix client-side.
-CALC_NO_DATA_USAGE = "—"
+CALC_NO_DATA_USAGE = "-"
 
 
 def _calc_picker_names(format_code, rating, month, pokemon_names):
@@ -5243,7 +5245,7 @@ def compile_tournament_page_data(tournament_id="", day_filter="all", pokemon_nam
         "pokemon_names": pokemon_names,
         "selected_pokemon": selected_pokemon,
         "current_pokemon": [selected_pokemon, usage_pct, rank, get_pokemon_sprite(selected_pokemon)],
-        "win_rate": "{:.1f}".format(win_rate) if win_rate is not None else "—",
+        "win_rate": "{:.1f}".format(win_rate) if win_rate is not None else "-",
         "base_stats": base_stats,
         "pokemon_types": pokemon_types,
         "moves_list": moves_list,
@@ -5269,15 +5271,15 @@ def _hub_og_description(source, ctx, og_pokemon):
     if source == "official":
         day = _DAY_FILTER_LABELS.get(ctx.get("day_filter", "all"))
         scope = f"{teams} {day} teams" if day else f"{teams} teams"
-        head = f"{ctx['selected_tournament']['name']} — Pokemon usage stats from {scope}."
+        head = f"{ctx['selected_tournament']['name']}: Pokemon usage stats from {scope}."
     elif source == "limitless_event":
         ev = ctx["selected_event"]
         players = ev.get("players") or 0
         played = f" ({players} players)" if players else ""
-        head = f"{ev['name']}{played} — Pokemon usage stats from {teams} public teams."
+        head = f"{ev['name']}{played}: Pokemon usage stats from {teams} public teams."
     else:
         head = (
-            f"{ctx['selected_format_name']} — online usage stats from {teams} teams "
+            f"{ctx['selected_format_name']}: online usage stats from {teams} teams "
             f"across {ctx['tournament_count']} Limitless tournaments "
             f"in the last {ctx['window_days']} days."
         )
@@ -5287,7 +5289,7 @@ def _hub_og_description(source, ctx, og_pokemon):
     name, pct, rank = mon[0], mon[1], mon[2]
     if og_pokemon:
         line = f" {name}: {pct:.1f}% usage (#{rank})"
-        if ctx.get("win_rate") not in (None, "—"):
+        if ctx.get("win_rate") not in (None, "-"):
             line += f", {ctx['win_rate']}% win rate"
         return head + line + "."
     return head + f" Top pick: {name} ({pct:.1f}% of teams)."
@@ -5583,7 +5585,7 @@ def _compile_limitless_pokemon_context(pokemon_index, total_teams, pokemon_name)
         ],
         "selected_pokemon": selected_pokemon,
         "current_pokemon": [selected_pokemon, usage_pct, rank, get_pokemon_sprite(selected_pokemon)],
-        "win_rate": "{:.1f}".format(win_rate) if win_rate is not None else "—",
+        "win_rate": "{:.1f}".format(win_rate) if win_rate is not None else "-",
         "base_stats": compile_top_data({"_": 1}, selected_pokemon, "Stats") if pokedexEntries else [],
         "pokemon_types": compile_top_data({"_": 1}, selected_pokemon, "Types") if pokedexEntries else [],
         "moves_list": compile_tournament_category(poke_data, "moves", usage_count, selected_pokemon),
@@ -6136,7 +6138,7 @@ def _ctx_card_facts(ctx, format_name):
         "usage_percent": mon[1] if len(mon) > 1 else None,
         "rank": rank,
         "total": len(ctx.get("pokemon_names") or []) or None,
-        "win_rate": win_rate if win_rate not in (None, "", "—") else None,
+        "win_rate": win_rate if win_rate not in (None, "", "-") else None,
         "types": ctx.get("pokemon_types") or [],
         "moves": [(m[0], m[1]) for m in (ctx.get("moves_list") or [])[:4]],
         "item": top_pair(ctx.get("items_list")),
@@ -6710,10 +6712,9 @@ def _email_looks_valid(address):
 
 
 def _inbox_form_error():
-    """Rate limit, then captcha -- the gate the contact and tester forms
-    share. Returns the error to show, or None when the submission may go
-    out. Run it after a form's own checks, so a typo doesn't use up one of
-    the hour's sends."""
+    """Rate limit, then captcha -- the contact form's gate. Returns the
+    error to show, or None when the submission may go out. Run it after a
+    form's own checks, so a typo doesn't use up one of the hour's sends."""
     ip = _contact_client_ip()
     if _contact_rate_limited(ip):
         return gettext("Too many messages from this connection. Please try again later.")
@@ -6815,94 +6816,18 @@ def contact_page():
     return render_template("contact.html", **ctx)
 
 
-# ─── App Tester Sign-up ──────────────────────────────────────────────────
-# The Android app's page: screenshots, and an application to test it that
-# goes out like a contact message -- same captcha, rate limit and inbox.
+# ─── Android App ─────────────────────────────────────────────────────────
+# The app's page: what it does, screenshots, and the Play Store link. The
+# banner base.html shows Android visitors links to the same listing. (The
+# tester application that used to be here ended when the app was released.)
 
-# The answers an applicant can pick, in English for the email; the page
-# labels them through gettext.
-TESTER_USES = {
-    "usage": "Usage stats",
-    "teams": "Teams and teambuilder",
-    "calc": "Damage calc",
-    "replays": "Replays",
-    "tournaments": "Tournaments and insights",
-}
-TESTER_FREQUENCIES = {
-    "daily": "Every day",
-    "weekly": "A few times a week",
-    "sometimes": "Now and then",
-}
-TESTER_MAX_NOTE_LEN = 2000
+PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.munchstats.app"
+app.jinja_env.globals["play_store_url"] = PLAY_STORE_URL
 
 
-@app.route("/app/", methods=["GET", "POST"])
+@app.route("/app/")
 def app_page():
-    ctx = {
-        "enabled": contact_form_enabled(),
-        "site_key": TURNSTILE_SITE_KEY,
-        "uses": list(TESTER_USES),
-        "frequencies": list(TESTER_FREQUENCIES),
-        "sent": False,
-        "error": None,
-        "form": {"email": "", "device": "", "plays": "", "uses": [], "often": "", "note": ""},
-    }
-    if request.method == "GET" or not ctx["enabled"]:
-        return render_template("app.html", **ctx)
-
-    def one_line(name, cap):
-        # Whitespace collapsed: the device goes in the subject, where a
-        # line break would be a header injection.
-        return " ".join(request.form.get(name, "").split())[:cap]
-
-    picked = request.form.getlist("uses")
-    form = {
-        "email": one_line("email", 200),
-        "device": one_line("device", 120),
-        "plays": one_line("plays", 200),
-        "uses": [u for u in TESTER_USES if u in picked],
-        "often": request.form.get("often", ""),
-        "note": request.form.get("note", "").strip()[:TESTER_MAX_NOTE_LEN],
-    }
-    ctx["form"] = form
-
-    # Honeypot: bots fill the hidden field; pretend it worked.
-    if request.form.get("website", ""):
-        ctx["sent"] = True
-        return render_template("app.html", **ctx)
-
-    if not _email_looks_valid(form["email"]):
-        ctx["error"] = gettext("Please enter a valid email address for your invite.")
-    elif not form["device"]:
-        ctx["error"] = gettext("Please say which phone you would test on.")
-    elif form["often"] not in TESTER_FREQUENCIES:
-        ctx["error"] = gettext("Please pick how often you would use the app.")
-    else:
-        ctx["error"] = _inbox_form_error()
-    if ctx["error"]:
-        return render_template("app.html", **ctx)
-
-    try:
-        _send_to_inbox(
-            f"[MunchStats] Tester application: {form['device']}",
-            [
-                f"Email: {form['email']}",
-                f"Phone: {form['device']}",
-                f"Plays: {form['plays'] or '(not given)'}",
-                f"Would use: {', '.join(TESTER_USES[u] for u in form['uses']) or '(not given)'}",
-                f"How often: {TESTER_FREQUENCIES[form['often']]}",
-                f"Language: {get_locale()}",
-                "",
-                form["note"] or "(no note)",
-            ],
-            form["email"],
-        )
-    except Exception:
-        ctx["error"] = gettext("Something went wrong sending your application. Please try again later.")
-        return render_template("app.html", **ctx)
-
-    ctx["sent"] = True
-    return render_template("app.html", **ctx)
+    return render_template("app.html")
 
 
 # ─── Error Handlers & Index ──────────────────────────────────────────────

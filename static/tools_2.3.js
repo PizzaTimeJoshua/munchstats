@@ -1238,7 +1238,7 @@ $(document).ready(function () {
         '<span class="right-text">' +
         (pokemon[3] === "up" ? '<span class="trend-up">&#9650;</span> ' :
          pokemon[3] === "down" ? '<span class="trend-down">&#9660;</span> ' :
-         pokemon[3] === "same" ? '<span class="trend-same">&#8212;</span> ' : '') +
+         pokemon[3] === "same" ? '<span class="trend-same">-</span> ' : '') +
         pokemon[1] +
         (pokemon[1] && String(pokemon[1])[0] !== "#" ? "%" : "") +
         "</span>" +
@@ -2182,7 +2182,7 @@ $(document).ready(function () {
 
     var record = formatTeamRecord(teamData.record);
     var placement = teamData.placement ? "#" + teamData.placement + " " : "";
-    titleEl.textContent = placement + teamData.player + record + " — " + teamData.tournament_name;
+    titleEl.textContent = placement + teamData.player + record + " · " + teamData.tournament_name;
 
     // Same set-card layout as the Teams page viewer
     var html = '<div class="team-modal-grid">';

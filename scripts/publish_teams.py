@@ -30,7 +30,7 @@ Output (--out), published as one orphan commit so the branch never grows:
     app/<repo>.json.gz
 
 Usage:
-    python publish_teams.py --out out [--seed previous-snapshot]
+    python scripts/publish_teams.py --out out [--seed previous-snapshot]
 """
 
 import argparse
@@ -46,12 +46,15 @@ os.environ.setdefault("MUNCHSTATS_NO_WARM", "1")
 # Read before app imports vgcpastes: the published copy is made from the live
 # sheet, not from itself.
 os.environ["VGCPASTES_SOURCE"] = "live"
+# Run as a file (python scripts/...): put the repo root, not scripts/, first
+# on the path, so app and the munchstats package import.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import requests  # noqa: E402
 
 import app as A  # noqa: E402
-import tournament_packs as TP  # noqa: E402
-import vgcpastes as V  # noqa: E402
+from munchstats import tournament_packs as TP  # noqa: E402
+from munchstats import vgcpastes as V  # noqa: E402
 
 PASTE_URL = "https://pokepast.es/%s/raw"
 USER_AGENT = "MunchStats (+https://munchstats.com)"

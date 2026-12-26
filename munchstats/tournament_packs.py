@@ -21,7 +21,7 @@ import json
 import os
 import re
 
-import mobile_api
+from munchstats import mobile_api
 
 # Placement cuts, in the order the app offers them. Official events have Day 2
 # information; online events do not, so their cuts are top placements only.
@@ -138,7 +138,7 @@ def dataset(A, pokemon_index, total_teams, pdict, win_rates=None):
             "name": name,
             "pct": "{:.1f}".format(counts.get("usage_pct", 0)),
             "count": counts.get("usage_count", 0),
-            "win": None if win in (None, "—") else win,
+            "win": None if win in (None, "-") else win,
             "moves": _named(ctx["moves_list"], pdict.moves, limit=LIST_LIMITS["moves"]),
             "items": _named(ctx["items_list"], pdict.items, icon_at=3,
                             limit=LIST_LIMITS["items"]),

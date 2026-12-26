@@ -47,7 +47,11 @@ import sys
 import time
 from datetime import datetime, timezone
 
-import battle_codec as B
+# Run as a file (python scripts/...): put the repo root, not scripts/, first
+# on the path, so the munchstats package imports.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from munchstats import battle_codec as B  # noqa: E402
 
 TRAIN_GAMES = 3000        # a model's training games: the format's latest
 MIN_TRAIN = 300           # fewer than this and a format waits for more

@@ -505,7 +505,7 @@
 <div class="sv-wrap">
   <div class="sv-head">
     <h2>{{ _('Spread Solver') }}</h2>
-    <p class="sv-sub">{{ _('Work backwards from a battle. Enter the teams you know, log what each attack actually did and who moved first, and the solver keeps only the EV spreads that could have produced every number you saw — ranked by how likely the damage rolls were and how often real players run that spread.') }}</p>
+    <p class="sv-sub">{{ _('Work backwards from a battle. Enter the teams you know, log what each attack actually did and who moved first, and the solver keeps only the EV spreads that could have produced every number you saw, ranked by how likely the damage rolls were and how often real players run that spread.') }}</p>
     <div class="sv-controls">
       <label class="sv-field">
         <span>{{ _('Format') }}</span>
@@ -531,15 +531,15 @@
     <summary>{{ _('How this works') }}</summary>
     <div class="sv-help-body">
       <ol>
-        <li>{{ _('Add every team involved — paste the teamsheets. Open Team Sheets give you species, item, ability, Tera and nature but no EVs, which is exactly the gap this fills. Leave an EV box blank to mark it unknown; type a number to pin it.') }}</li>
+        <li>{{ _('Add every team involved and paste the teamsheets. Open Team Sheets give you species, item, ability, Tera and nature but no EVs, which is exactly the gap this fills. Leave an EV box blank to mark it unknown; type a number to pin it.') }}</li>
         <li>{{ _('Log the interactions. Every attack you saw is a constraint: "this move took Dragonite from 100%% to 35%%" rules out every spread that could not land in that window.') }}</li>
         <li>{{ _('Log speed order too. Who moved first is often the sharpest constraint on a Speed EV, and it costs nothing to record.') }}</li>
         <li>{{ _('Hit Solve. Damage is calculated in your browser with the same @smogon/calc engine the site\'s calculator uses; the priors come from ladder usage and published team pastes.') }}</li>
       </ol>
-      <p><strong>{{ _('Reading the results.') }}</strong> {{ _('Fit is the chance a spread produces every number you logged (a spread that needs the maximum roll four times running scores badly). Prior is how often that spread actually shows up in ladder usage and in published EV spreads for this format. The headline spread is the best combination of the two — when two spreads fit equally well, the one players actually run wins.') }}</p>
-      <p><strong>{{ _('Damage rolls.') }}</strong> {{ _('A single observation rarely pins a stat down; several overlapping ones do. Log spread moves, hits on your own ally, resisted hits and chip damage — every one of them narrows the range.') }}</p>
+      <p><strong>{{ _('Reading the results.') }}</strong> {{ _('Fit is the chance a spread produces every number you logged (a spread that needs the maximum roll four times running scores badly). Prior is how often that spread actually shows up in ladder usage and in published EV spreads for this format. The headline spread is the best combination of the two: when two spreads fit equally well, the one players actually run wins.') }}</p>
+      <p><strong>{{ _('Damage rolls.') }}</strong> {{ _('A single observation rarely pins a stat down; several overlapping ones do. Log spread moves, hits on your own ally, resisted hits and chip damage. Every one of them narrows the range.') }}</p>
       <p><strong>{{ _('Accuracy.') }}</strong> {{ _('Enter exact HP numbers when you have them. Percentages carry a tolerance (default ±1%%) because Showdown rounds what it shows you; loosen it if you are reading a number off a stream.') }}</p>
-      <p>{{ _('Everything is stored in this browser only — nothing is uploaded. Use Export JSON to move a case between devices.') }}</p>
+      <p>{{ _('Everything is stored in this browser only. Nothing is uploaded. Use Export JSON to move a case between devices.') }}</p>
     </div>
   </details>
 
@@ -591,7 +591,7 @@
     <div class="sv-panel-head">
       <span class="sv-step">4</span>
       <h3>{{ _('Team output') }}</h3>
-      <span class="sv-hint">{{ _('A complete, legal set for every Pokémon — solved where the rolls settled it, inferred everywhere else.') }}</span>
+      <span class="sv-hint">{{ _('A complete, legal set for every Pokémon: solved where the rolls settled it, inferred everywhere else.') }}</span>
       <button type="button" class="sv-btn" id="sv-build-sets">{{ _('Build sets') }}</button>
     </div>
     <div class="sv-panel-body">
@@ -602,7 +602,7 @@
   <p class="sv-foot-note">
     {{ _('Damage is calculated locally with @smogon/calc. Ladder spread usage comes from Smogon monthly stats; published EV spreads come from') }}
     <a href="{{ vgcpastes_attribution_url }}" target="_blank" rel="noopener">{{ vgcpastes_attribution }}</a>.
-    {{ _('Estimates are only as good as the interactions you log — treat a spread with one supporting roll as a guess, not a read.') }}
+    {{ _('Estimates are only as good as the interactions you log. Treat a spread with one supporting roll as a guess, not a read.') }}
   </p>
 </div>
 

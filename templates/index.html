@@ -1832,7 +1832,7 @@
                 <div class="image-pokemon" style="background-position: {{ pokemon[2][1] * -40 }}px {{ pokemon[2][0] * -30 }}px;">
                   <span class="left-text" style="padding-left: 48px;">{{ pokemon[0] }}</span>
                 </div>
-                <span class="right-text">{% if pokemon[3] == 'up' %}<span class="trend-up">&#9650;</span> {% elif pokemon[3] == 'down' %}<span class="trend-down">&#9660;</span> {% elif pokemon[3] == 'same' %}<span class="trend-same">&#8212;</span> {% endif %}{{ pokemon[1] }}{% if pokemon[1] and pokemon[1][0] != '#' %}%{% endif %}</span>
+                <span class="right-text">{% if pokemon[3] == 'up' %}<span class="trend-up">&#9650;</span> {% elif pokemon[3] == 'down' %}<span class="trend-down">&#9660;</span> {% elif pokemon[3] == 'same' %}<span class="trend-same">-</span> {% endif %}{{ pokemon[1] }}{% if pokemon[1] and pokemon[1][0] != '#' %}%{% endif %}</span>
               </button>
             </li>
             {% endfor %}
@@ -1903,8 +1903,8 @@
             </button>
             <div class="calc-explainer-body" id="calc-explainer-body">
               <p><strong>{{ _('Unlike a standard damage calc,') }}</strong> {{ _('this calculator runs your move against every spread your opponent actually uses on ladder, weighted by popularity. Instead of guessing one EV spread, you see your real odds of getting the KO.') }}</p>
-              <p><strong>{{ _('KO breakpoints:') }}</strong> {{ _('Opponent spreads are grouped by outcome — which sets you can OHKO, which need two hits (2HKO), three hits (3HKO), and which survive. Each group shows what percentage of ladder sets fall into that range.') }}</p>
-              <p><strong>{{ _('Weighted overall:') }}</strong> {{ _("The final KO chance is averaged across all spreads by usage weight — giving you a single realistic number for how often you'll get the KO on ladder.") }}</p>
+              <p><strong>{{ _('KO breakpoints:') }}</strong> {{ _('Opponent spreads are grouped by outcome: which sets you can OHKO, which need two hits (2HKO), three hits (3HKO), and which survive. Each group shows what percentage of ladder sets fall into that range.') }}</p>
+              <p><strong>{{ _('Weighted overall:') }}</strong> {{ _("The final KO chance is averaged across all spreads by usage weight, giving you a single realistic number for how often you'll get the KO on ladder.") }}</p>
             </div>
           </div>
 
@@ -1931,14 +1931,14 @@
                 <div class="calc-control-row">
                   <label for="calc-attacker-form">{{ _('Form') }}</label>
                   <select id="calc-attacker-form" onchange="onAttackerFormChange()">
-                    <option value="">—</option>
+                    <option value="">-</option>
                   </select>
                 </div>
               </div>
 
               <div class="calc-type-row">
                 <label>{{ _('Type') }}</label>
-                <select id="calc-attacker-type1" onchange="onAttackerTypeChange()"><option value="">—</option></select>
+                <select id="calc-attacker-type1" onchange="onAttackerTypeChange()"><option value="">-</option></select>
                 <select id="calc-attacker-type2" onchange="onAttackerTypeChange()"><option value="None">{{ _('None') }}</option></select>
               </div>
               <div class="calc-tera-row">
@@ -1950,7 +1950,7 @@
               <div class="calc-control-row">
                 <label>{{ _('Spread') }}</label>
                 <div class="calc-preset-wrap" id="calc-attacker-preset-wrap">
-                  <div class="calc-preset-selected" id="calc-attacker-preset-display" tabindex="0">— load a Pokémon first —</div>
+                  <div class="calc-preset-selected" id="calc-attacker-preset-display" tabindex="0">Load a Pokémon first</div>
                   <div class="calc-ac-dropdown calc-preset-dropdown" id="calc-attacker-preset-dropdown"></div>
                 </div>
               </div>
@@ -1967,12 +1967,12 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr class="calc-ev-row"><td>HP</td><td class="ev-base"><span id="calc-atk-base-hp">—</span></td><td class="calc-atk-iv-col"><input type="number" id="calc-atk-iv-hp" class="calc-iv-input" min="0" max="31" value="31" oninput="onAttackerStatChange()"></td><td><input type="number" id="calc-atk-ev-hp" class="calc-ev-input" min="0" max="252" value="0" oninput="onAttackerStatChange()"></td><td></td><td class="ev-final"><span id="calc-atk-final-hp">—</span></td></tr>
-                  <tr class="calc-ev-row"><td>Atk</td><td class="ev-base"><span id="calc-atk-base-atk">—</span></td><td class="calc-atk-iv-col"><input type="number" id="calc-atk-iv-atk" class="calc-iv-input" min="0" max="31" value="31" oninput="onAttackerStatChange()"></td><td><input type="number" id="calc-atk-ev-atk" class="calc-ev-input" min="0" max="252" value="0" oninput="onAttackerStatChange()"></td><td><select id="calc-boost-atk" class="calc-boost-sel" onchange="onBoostChange('atk',true)"></select></td><td class="ev-final"><span id="calc-atk-final-atk">—</span></td></tr>
-                  <tr class="calc-ev-row"><td>Def</td><td class="ev-base"><span id="calc-atk-base-def">—</span></td><td class="calc-atk-iv-col"><input type="number" id="calc-atk-iv-def" class="calc-iv-input" min="0" max="31" value="31" oninput="onAttackerStatChange()"></td><td><input type="number" id="calc-atk-ev-def" class="calc-ev-input" min="0" max="252" value="0" oninput="onAttackerStatChange()"></td><td><select id="calc-boost-def" class="calc-boost-sel" onchange="onBoostChange('def',true)"></select></td><td class="ev-final"><span id="calc-atk-final-def">—</span></td></tr>
-                  <tr class="calc-ev-row"><td>SpA</td><td class="ev-base"><span id="calc-atk-base-spa">—</span></td><td class="calc-atk-iv-col"><input type="number" id="calc-atk-iv-spa" class="calc-iv-input" min="0" max="31" value="31" oninput="onAttackerStatChange()"></td><td><input type="number" id="calc-atk-ev-spa" class="calc-ev-input" min="0" max="252" value="0" oninput="onAttackerStatChange()"></td><td><select id="calc-boost-spa" class="calc-boost-sel" onchange="onBoostChange('spa',true)"></select></td><td class="ev-final"><span id="calc-atk-final-spa">—</span></td></tr>
-                  <tr class="calc-ev-row"><td>SpD</td><td class="ev-base"><span id="calc-atk-base-spd">—</span></td><td class="calc-atk-iv-col"><input type="number" id="calc-atk-iv-spd" class="calc-iv-input" min="0" max="31" value="31" oninput="onAttackerStatChange()"></td><td><input type="number" id="calc-atk-ev-spd" class="calc-ev-input" min="0" max="252" value="0" oninput="onAttackerStatChange()"></td><td><select id="calc-boost-spd" class="calc-boost-sel" onchange="onBoostChange('spd',true)"></select></td><td class="ev-final"><span id="calc-atk-final-spd">—</span></td></tr>
-                  <tr class="calc-ev-row"><td>Spe</td><td class="ev-base"><span id="calc-atk-base-spe">—</span></td><td class="calc-atk-iv-col"><input type="number" id="calc-atk-iv-spe" class="calc-iv-input" min="0" max="31" value="31" oninput="onAttackerStatChange()"></td><td><input type="number" id="calc-atk-ev-spe" class="calc-ev-input" min="0" max="252" value="0" oninput="onAttackerStatChange()"></td><td><select id="calc-boost-spe" class="calc-boost-sel" onchange="onBoostChange('spe',true)"></select></td><td class="ev-final"><span id="calc-atk-final-spe">—</span></td></tr>
+                  <tr class="calc-ev-row"><td>HP</td><td class="ev-base"><span id="calc-atk-base-hp">-</span></td><td class="calc-atk-iv-col"><input type="number" id="calc-atk-iv-hp" class="calc-iv-input" min="0" max="31" value="31" oninput="onAttackerStatChange()"></td><td><input type="number" id="calc-atk-ev-hp" class="calc-ev-input" min="0" max="252" value="0" oninput="onAttackerStatChange()"></td><td></td><td class="ev-final"><span id="calc-atk-final-hp">-</span></td></tr>
+                  <tr class="calc-ev-row"><td>Atk</td><td class="ev-base"><span id="calc-atk-base-atk">-</span></td><td class="calc-atk-iv-col"><input type="number" id="calc-atk-iv-atk" class="calc-iv-input" min="0" max="31" value="31" oninput="onAttackerStatChange()"></td><td><input type="number" id="calc-atk-ev-atk" class="calc-ev-input" min="0" max="252" value="0" oninput="onAttackerStatChange()"></td><td><select id="calc-boost-atk" class="calc-boost-sel" onchange="onBoostChange('atk',true)"></select></td><td class="ev-final"><span id="calc-atk-final-atk">-</span></td></tr>
+                  <tr class="calc-ev-row"><td>Def</td><td class="ev-base"><span id="calc-atk-base-def">-</span></td><td class="calc-atk-iv-col"><input type="number" id="calc-atk-iv-def" class="calc-iv-input" min="0" max="31" value="31" oninput="onAttackerStatChange()"></td><td><input type="number" id="calc-atk-ev-def" class="calc-ev-input" min="0" max="252" value="0" oninput="onAttackerStatChange()"></td><td><select id="calc-boost-def" class="calc-boost-sel" onchange="onBoostChange('def',true)"></select></td><td class="ev-final"><span id="calc-atk-final-def">-</span></td></tr>
+                  <tr class="calc-ev-row"><td>SpA</td><td class="ev-base"><span id="calc-atk-base-spa">-</span></td><td class="calc-atk-iv-col"><input type="number" id="calc-atk-iv-spa" class="calc-iv-input" min="0" max="31" value="31" oninput="onAttackerStatChange()"></td><td><input type="number" id="calc-atk-ev-spa" class="calc-ev-input" min="0" max="252" value="0" oninput="onAttackerStatChange()"></td><td><select id="calc-boost-spa" class="calc-boost-sel" onchange="onBoostChange('spa',true)"></select></td><td class="ev-final"><span id="calc-atk-final-spa">-</span></td></tr>
+                  <tr class="calc-ev-row"><td>SpD</td><td class="ev-base"><span id="calc-atk-base-spd">-</span></td><td class="calc-atk-iv-col"><input type="number" id="calc-atk-iv-spd" class="calc-iv-input" min="0" max="31" value="31" oninput="onAttackerStatChange()"></td><td><input type="number" id="calc-atk-ev-spd" class="calc-ev-input" min="0" max="252" value="0" oninput="onAttackerStatChange()"></td><td><select id="calc-boost-spd" class="calc-boost-sel" onchange="onBoostChange('spd',true)"></select></td><td class="ev-final"><span id="calc-atk-final-spd">-</span></td></tr>
+                  <tr class="calc-ev-row"><td>Spe</td><td class="ev-base"><span id="calc-atk-base-spe">-</span></td><td class="calc-atk-iv-col"><input type="number" id="calc-atk-iv-spe" class="calc-iv-input" min="0" max="31" value="31" oninput="onAttackerStatChange()"></td><td><input type="number" id="calc-atk-ev-spe" class="calc-ev-input" min="0" max="252" value="0" oninput="onAttackerStatChange()"></td><td><select id="calc-boost-spe" class="calc-boost-sel" onchange="onBoostChange('spe',true)"></select></td><td class="ev-final"><span id="calc-atk-final-spe">-</span></td></tr>
                 </tbody>
                 <tfoot>
                   <tr class="calc-ev-row calc-ev-total-row">
@@ -1988,7 +1988,7 @@
                   <label>{{ _('Ability') }}</label>
                   <div class="calc-ability-cell">
                     <div class="calc-autocomplete-wrap">
-                      <input type="text" id="calc-attacker-ability" placeholder="—" autocomplete="off">
+                      <input type="text" id="calc-attacker-ability" placeholder="-" autocomplete="off">
                       <div class="calc-ac-dropdown" id="calc-attacker-ability-dropdown"></div>
                     </div>
                     <label class="calc-ability-activate" id="calc-attacker-ability-activate" style="display:none" title="">
@@ -2017,7 +2017,7 @@
                 </div>
               </div>
 
-              <div class="calc-moves-label">Moves <span style="color:var(--text-ghost)">— click to analyze</span></div>
+              <div class="calc-moves-label">Moves <span style="color:var(--text-ghost)">(click to analyze)</span></div>
               <div class="calc-move-list" id="calc-atk-movelist">
                 <div style="color:var(--text-ghost-2);font-size:11px">Load a Pokémon to see moves</div>
               </div>
@@ -2138,14 +2138,14 @@
                 <div class="calc-control-row">
                   <label for="calc-defender-form">{{ _('Form') }}</label>
                   <select id="calc-defender-form" onchange="onDefenderFormChange()">
-                    <option value="">—</option>
+                    <option value="">-</option>
                   </select>
                 </div>
               </div>
 
               <div class="calc-type-row">
                 <label>{{ _('Type') }}</label>
-                <select id="calc-defender-type1" onchange="onDefenderTypeChange()"><option value="">—</option></select>
+                <select id="calc-defender-type1" onchange="onDefenderTypeChange()"><option value="">-</option></select>
                 <select id="calc-defender-type2" onchange="onDefenderTypeChange()"><option value="None">{{ _('None') }}</option></select>
               </div>
               <div class="calc-tera-row">
@@ -2157,7 +2157,7 @@
               <div class="calc-control-row">
                 <label>{{ _('Spread') }}</label>
                 <div class="calc-preset-wrap" id="calc-defender-preset-wrap">
-                  <div class="calc-preset-selected" id="calc-defender-preset-display" tabindex="0">— load a Pokémon first —</div>
+                  <div class="calc-preset-selected" id="calc-defender-preset-display" tabindex="0">Load a Pokémon first</div>
                   <div class="calc-ac-dropdown calc-preset-dropdown" id="calc-defender-preset-dropdown"></div>
                 </div>
               </div>
@@ -2176,12 +2176,12 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr class="calc-ev-row"><td>HP</td><td class="ev-base"><span id="calc-def-base-hp">—</span></td><td class="calc-def-iv-col"><input type="number" id="calc-def-iv-hp" class="calc-iv-input" min="0" max="31" value="31" oninput="onDefenderStatChange()"></td><td class="ev-base"><span id="calc-def-avg-hp" class="def-avg-cell">—</span><input type="number" id="calc-def-ev-hp" class="calc-ev-input def-ev-cell" min="0" max="252" value="0" oninput="onDefenderStatChange()" style="display:none"></td><td></td><td class="ev-final"><span id="calc-def-final-hp">—</span></td></tr>
-                  <tr class="calc-ev-row"><td>Atk</td><td class="ev-base"><span id="calc-def-base-atk">—</span></td><td class="calc-def-iv-col"><input type="number" id="calc-def-iv-atk" class="calc-iv-input" min="0" max="31" value="31" oninput="onDefenderStatChange()"></td><td class="ev-base"><span id="calc-def-avg-atk" class="def-avg-cell">—</span><input type="number" id="calc-def-ev-atk" class="calc-ev-input def-ev-cell" min="0" max="252" value="0" oninput="onDefenderStatChange()" style="display:none"></td><td><select id="calc-boost-opp-atk" class="calc-boost-sel" onchange="onBoostChange('atk',false)"></select></td><td class="ev-final"><span id="calc-def-final-atk">—</span></td></tr>
-                  <tr class="calc-ev-row"><td>Def</td><td class="ev-base"><span id="calc-def-base-def">—</span></td><td class="calc-def-iv-col"><input type="number" id="calc-def-iv-def" class="calc-iv-input" min="0" max="31" value="31" oninput="onDefenderStatChange()"></td><td class="ev-base"><span id="calc-def-avg-def" class="def-avg-cell">—</span><input type="number" id="calc-def-ev-def" class="calc-ev-input def-ev-cell" min="0" max="252" value="0" oninput="onDefenderStatChange()" style="display:none"></td><td><select id="calc-boost-opp-def" class="calc-boost-sel" onchange="onBoostChange('def',false)"></select></td><td class="ev-final"><span id="calc-def-final-def">—</span></td></tr>
-                  <tr class="calc-ev-row"><td>SpA</td><td class="ev-base"><span id="calc-def-base-spa">—</span></td><td class="calc-def-iv-col"><input type="number" id="calc-def-iv-spa" class="calc-iv-input" min="0" max="31" value="31" oninput="onDefenderStatChange()"></td><td class="ev-base"><span id="calc-def-avg-spa" class="def-avg-cell">—</span><input type="number" id="calc-def-ev-spa" class="calc-ev-input def-ev-cell" min="0" max="252" value="0" oninput="onDefenderStatChange()" style="display:none"></td><td><select id="calc-boost-opp-spa" class="calc-boost-sel" onchange="onBoostChange('spa',false)"></select></td><td class="ev-final"><span id="calc-def-final-spa">—</span></td></tr>
-                  <tr class="calc-ev-row"><td>SpD</td><td class="ev-base"><span id="calc-def-base-spd">—</span></td><td class="calc-def-iv-col"><input type="number" id="calc-def-iv-spd" class="calc-iv-input" min="0" max="31" value="31" oninput="onDefenderStatChange()"></td><td class="ev-base"><span id="calc-def-avg-spd" class="def-avg-cell">—</span><input type="number" id="calc-def-ev-spd" class="calc-ev-input def-ev-cell" min="0" max="252" value="0" oninput="onDefenderStatChange()" style="display:none"></td><td><select id="calc-boost-opp-spd" class="calc-boost-sel" onchange="onBoostChange('spd',false)"></select></td><td class="ev-final"><span id="calc-def-final-spd">—</span></td></tr>
-                  <tr class="calc-ev-row"><td>Spe</td><td class="ev-base"><span id="calc-def-base-spe">—</span></td><td class="calc-def-iv-col"><input type="number" id="calc-def-iv-spe" class="calc-iv-input" min="0" max="31" value="31" oninput="onDefenderStatChange()"></td><td class="ev-base"><span id="calc-def-avg-spe" class="def-avg-cell">—</span><input type="number" id="calc-def-ev-spe" class="calc-ev-input def-ev-cell" min="0" max="252" value="0" oninput="onDefenderStatChange()" style="display:none"></td><td><select id="calc-boost-opp-spe" class="calc-boost-sel" onchange="onBoostChange('spe',false)"></select></td><td class="ev-final"><span id="calc-def-final-spe">—</span></td></tr>
+                  <tr class="calc-ev-row"><td>HP</td><td class="ev-base"><span id="calc-def-base-hp">-</span></td><td class="calc-def-iv-col"><input type="number" id="calc-def-iv-hp" class="calc-iv-input" min="0" max="31" value="31" oninput="onDefenderStatChange()"></td><td class="ev-base"><span id="calc-def-avg-hp" class="def-avg-cell">-</span><input type="number" id="calc-def-ev-hp" class="calc-ev-input def-ev-cell" min="0" max="252" value="0" oninput="onDefenderStatChange()" style="display:none"></td><td></td><td class="ev-final"><span id="calc-def-final-hp">-</span></td></tr>
+                  <tr class="calc-ev-row"><td>Atk</td><td class="ev-base"><span id="calc-def-base-atk">-</span></td><td class="calc-def-iv-col"><input type="number" id="calc-def-iv-atk" class="calc-iv-input" min="0" max="31" value="31" oninput="onDefenderStatChange()"></td><td class="ev-base"><span id="calc-def-avg-atk" class="def-avg-cell">-</span><input type="number" id="calc-def-ev-atk" class="calc-ev-input def-ev-cell" min="0" max="252" value="0" oninput="onDefenderStatChange()" style="display:none"></td><td><select id="calc-boost-opp-atk" class="calc-boost-sel" onchange="onBoostChange('atk',false)"></select></td><td class="ev-final"><span id="calc-def-final-atk">-</span></td></tr>
+                  <tr class="calc-ev-row"><td>Def</td><td class="ev-base"><span id="calc-def-base-def">-</span></td><td class="calc-def-iv-col"><input type="number" id="calc-def-iv-def" class="calc-iv-input" min="0" max="31" value="31" oninput="onDefenderStatChange()"></td><td class="ev-base"><span id="calc-def-avg-def" class="def-avg-cell">-</span><input type="number" id="calc-def-ev-def" class="calc-ev-input def-ev-cell" min="0" max="252" value="0" oninput="onDefenderStatChange()" style="display:none"></td><td><select id="calc-boost-opp-def" class="calc-boost-sel" onchange="onBoostChange('def',false)"></select></td><td class="ev-final"><span id="calc-def-final-def">-</span></td></tr>
+                  <tr class="calc-ev-row"><td>SpA</td><td class="ev-base"><span id="calc-def-base-spa">-</span></td><td class="calc-def-iv-col"><input type="number" id="calc-def-iv-spa" class="calc-iv-input" min="0" max="31" value="31" oninput="onDefenderStatChange()"></td><td class="ev-base"><span id="calc-def-avg-spa" class="def-avg-cell">-</span><input type="number" id="calc-def-ev-spa" class="calc-ev-input def-ev-cell" min="0" max="252" value="0" oninput="onDefenderStatChange()" style="display:none"></td><td><select id="calc-boost-opp-spa" class="calc-boost-sel" onchange="onBoostChange('spa',false)"></select></td><td class="ev-final"><span id="calc-def-final-spa">-</span></td></tr>
+                  <tr class="calc-ev-row"><td>SpD</td><td class="ev-base"><span id="calc-def-base-spd">-</span></td><td class="calc-def-iv-col"><input type="number" id="calc-def-iv-spd" class="calc-iv-input" min="0" max="31" value="31" oninput="onDefenderStatChange()"></td><td class="ev-base"><span id="calc-def-avg-spd" class="def-avg-cell">-</span><input type="number" id="calc-def-ev-spd" class="calc-ev-input def-ev-cell" min="0" max="252" value="0" oninput="onDefenderStatChange()" style="display:none"></td><td><select id="calc-boost-opp-spd" class="calc-boost-sel" onchange="onBoostChange('spd',false)"></select></td><td class="ev-final"><span id="calc-def-final-spd">-</span></td></tr>
+                  <tr class="calc-ev-row"><td>Spe</td><td class="ev-base"><span id="calc-def-base-spe">-</span></td><td class="calc-def-iv-col"><input type="number" id="calc-def-iv-spe" class="calc-iv-input" min="0" max="31" value="31" oninput="onDefenderStatChange()"></td><td class="ev-base"><span id="calc-def-avg-spe" class="def-avg-cell">-</span><input type="number" id="calc-def-ev-spe" class="calc-ev-input def-ev-cell" min="0" max="252" value="0" oninput="onDefenderStatChange()" style="display:none"></td><td><select id="calc-boost-opp-spe" class="calc-boost-sel" onchange="onBoostChange('spe',false)"></select></td><td class="ev-final"><span id="calc-def-final-spe">-</span></td></tr>
                 </tbody>
                 <tfoot id="calc-def-ev-total-row" style="display:none">
                   <tr class="calc-ev-row calc-ev-total-row">
@@ -2197,7 +2197,7 @@
                   <label>{{ _('Ability') }}</label>
                   <div class="calc-ability-cell">
                     <div class="calc-autocomplete-wrap">
-                      <input type="text" id="calc-defender-ability" placeholder="—" autocomplete="off">
+                      <input type="text" id="calc-defender-ability" placeholder="-" autocomplete="off">
                       <div class="calc-ac-dropdown" id="calc-defender-ability-dropdown"></div>
                     </div>
                     <label class="calc-ability-activate" id="calc-defender-ability-activate" style="display:none" title="">
@@ -2226,7 +2226,7 @@
                 </div>
               </div>
 
-              <div class="calc-moves-label">{{ _("Opponent's Moves") }} <span style="color:var(--text-ghost)">— click to analyze</span></div>
+              <div class="calc-moves-label">{{ _("Opponent's Moves") }} <span style="color:var(--text-ghost)">(click to analyze)</span></div>
               <div class="calc-move-list" id="calc-def-movelist">
                 <div style="color:var(--text-ghost-2);font-size:11px">Load an opponent to see moves</div>
               </div>
@@ -2595,7 +2595,7 @@
     <footer style="text-align: center; padding: 6px 20px 20px; color: var(--text-disabled); font-size: 12px;">
       <p><a href="/about" style="color: var(--accent); text-decoration: none;">{{ _('About') }}</a> &middot; <a href="{{ url_for('contact_page') }}" style="color: var(--accent); text-decoration: none;">{{ _('Contact') }}</a></p>
       <p id="champions-updated" style="display: {% if is_champions_game | default(false) %}block{% else %}none{% endif %}; color: var(--text-dim);">{{ _('Game data last scraped:') }} <span id="champions-updated-value">{{ champions_updated | default('') }}</span></p>
-      <p id="champions-attribution" style="display: {% if is_champions_game | default(false) %}block{% else %}none{% endif %};">{{ champions_attribution | default('Battle data captured in-game by MunchStats') }}{% if champions_attribution_url %} &mdash; <a href="{{ champions_attribution_url }}" target="_blank" rel="noopener" style="color: var(--accent); text-decoration: none;">{{ champions_attribution_url | replace('https://', '') | replace('http://', '') | trim('/') }}</a>{% endif %}</p>
+      <p id="champions-attribution" style="display: {% if is_champions_game | default(false) %}block{% else %}none{% endif %};">{{ champions_attribution | default('Battle data captured in-game by MunchStats') }}{% if champions_attribution_url %} · <a href="{{ champions_attribution_url }}" target="_blank" rel="noopener" style="color: var(--accent); text-decoration: none;">{{ champions_attribution_url | replace('https://', '') | replace('http://', '') | trim('/') }}</a>{% endif %}</p>
       <p>{{ _('Pokémon and All Respective Names are Trademark & © of Nintendo 1996-2026') }}</p>
     </footer>
     <div class="tooltip" id="tooltip"></div>

@@ -42,7 +42,7 @@ const TYPES = [
 const STATUSES = ["", "Burned", "Poisoned", "Badly Poisoned", "Paralyzed", "Asleep", "Frozen"];
 // Speed multipliers a player can usually identify from the battle itself.
 const SPEED_MODS = [
-  ["", "—", 1],
+  ["", "None", 1],
   ["scarf", "Choice Scarf (×1.5)", 1.5],
   ["booster", "Booster Energy / Quark Drive (×1.5)", 1.5],
   ["weather", "Swift Swim / Chlorophyll / Sand Rush (×2)", 2],
@@ -1501,7 +1501,7 @@ async function runSolve() {
       (obs.kind === "damage" ? damagePlans : speedPlans).push(plan);
     }
     if (!damagePlans.length && !speedPlans.length) {
-      setStatus(t("Log at least one complete interaction — an attack with a damage figure, or a speed order."), true);
+      setStatus(t("Log at least one complete interaction: an attack with a damage figure, or a speed order."), true);
       renderResults(null);
       return;
     }
@@ -1511,7 +1511,7 @@ async function runSolve() {
     const dead = damagePlans.filter(
       (p) => !rollsFor(p, p.atkBase[p.offKey], p.defBase[p.defKey]).length);
     if (dead.length === damagePlans.length && damagePlans.length) {
-      setStatus(`${t("The damage engine could not calculate any of these attacks — check the move and Pokémon names.")}`, true);
+      setStatus(`${t("The damage engine could not calculate any of these attacks. Check the move and Pokémon names.")}`, true);
       renderResults(null);
       return;
     }
@@ -1522,7 +1522,7 @@ async function runSolve() {
 
     const targets = Array.from(units.values()).filter((u) => u.unknown.length);
     if (!targets.length) {
-      setStatus(t("Every spread is already filled in — clear an EV box to solve for it."), true);
+      setStatus(t("Every spread is already filled in. Clear an EV box to solve for it."), true);
       renderResults(null);
       return;
     }
@@ -1541,7 +1541,7 @@ async function runSolve() {
     for (let pass = 0; pass < passes; pass++) {
       for (const unit of targets) {
         setStatus(passes > 1
-          ? `${t("Pass")} ${pass + 1}/${passes} — ${t("solving")} ${monLabel(unit.mon)}…`
+          ? `${t("Pass")} ${pass + 1}/${passes}: ${t("solving")} ${monLabel(unit.mon)}…`
           : `${t("Solving")} ${monLabel(unit.mon)}…`);
         await sleep(0);
 
@@ -1578,10 +1578,10 @@ async function runSolve() {
 
     setProgress(1);
     let note = broken.length
-      ? `${t("Solved.")} ${broken.length} ${t("interaction(s) were skipped — fill in every field.")}`
+      ? `${t("Solved.")} ${broken.length} ${t("interaction(s) were skipped. Fill in every field.")}`
       : t("Solved.");
     if (failed.length) {
-      note += ` ${failed.length} ${t("interaction(s) still do not fit — see the consistency check.")}`;
+      note += ` ${failed.length} ${t("interaction(s) still do not fit. See the consistency check.")}`;
     }
     setStatus(note, failed.length > 0);
     lastResults = results;
@@ -1761,7 +1761,7 @@ function renderResults(payload) {
       html.push(`<div class="sv-flag is-note">${t("Nothing in the log involves this Pokémon, so its EVs are still whatever usage says they are. Add an interaction it took part in.")}</div>`);
     } else if (!result.candidates.length) {
       html.push(`<div class="sv-flag"><b>${t("No spread can produce every number logged.")}</b>${
-        t("Usually one of the interactions is missing context — a screen that was up, a crit, a spread move counted as single-target, the wrong item or ability, or a percentage read a little off. Loosen the tolerance on the tightest reading, or disable interactions one at a time to find the culprit.")}</div>`);
+        t("Usually one of the interactions is missing context: a screen that was up, a crit, a spread move counted as single-target, the wrong item or ability, or a percentage read a little off. Loosen the tolerance on the tightest reading, or disable interactions one at a time to find the culprit.")}</div>`);
     } else {
       const picked = slot;
       const ranked = order;
@@ -1785,7 +1785,7 @@ function renderResults(payload) {
         html.push(`<div class="sv-flag"><b>${
           t("No spread for this Pokémon can produce every roll logged.")}</b>${
           t("The best available answer still fails")} ${unfit.length} ${
-          t("interaction(s), listed above. Either some context is missing from one of them — a screen, a crit, an item or ability, a spread move counted as single-target — or the reading is off. If you are confident in all of them, the set may use something the calculator has not been told about.")}</div>`);
+          t("interaction(s), listed above. Either some context is missing from one of them (a screen, a crit, an item or ability, a spread move counted as single-target) or the reading is off. If you are confident in all of them, the set may use something the calculator has not been told about.")}</div>`);
       }
       html.push(`<div class="sv-headline">
         <span class="spread">${esc(evString(filled.evs, rules, headBest.speIv, freeSet))}</span>
@@ -1796,11 +1796,11 @@ function renderResults(payload) {
       </div>`);
       if (filled.over) {
         html.push(`<div class="sv-flag"><b>${t("This spread is over the legal limit.")}</b>${
-          t("The EVs you pinned by hand already exceed the budget — clear one of the boxes and solve again.")}</div>`);
+          t("The EVs you pinned by hand already exceed the budget. Clear one of the boxes and solve again.")}</div>`);
       } else if (filled.shortfall > 0) {
         html.push(`<div class="sv-flag"><b>${filled.shortfall} ${esc(rules.label)} ${
           t("cannot be placed anywhere.")}</b>${
-          t("Even with every unconstrained stat maxed, the solved stats leave more budget than there is room for — so one of the solved stats is too low. Check the interactions feeding this Pokémon.")}</div>`);
+          t("Even with every unconstrained stat maxed, the solved stats leave more budget than there is room for, so one of the solved stats is too low. Check the interactions feeding this Pokémon.")}</div>`);
       }
 
       // A percentage read to the nearest point cannot separate two HP values a
@@ -1810,7 +1810,7 @@ function renderResults(payload) {
         (r) => r.kind === "speed" || (r.plan.obs.mode === "pct" && !knownMaxHP(r.plan.obs)));
       if (pctOnly && share[0] < 0.25 && result.candidates.length > 200) {
         html.push(`<div class="sv-flag is-note">${
-          t("Every reading here is a percentage. Percentages cannot tell apart max HP values a few points apart, which is what usually leaves a case this wide. If you can get one exact HP number for this Pokémon — from a replay, or the damage figure in your own battle log — switch that interaction to Exact HP and give its max: it pins HP on its own and typically cuts the search by an order of magnitude.")}</div>`);
+          t("Every reading here is a percentage. Percentages cannot tell apart max HP values a few points apart, which is what usually leaves a case this wide. If you can get one exact HP number for this Pokémon (from a replay, or the damage figure in your own battle log), switch that interaction to Exact HP and give its max: it pins HP on its own and typically cuts the search by an order of magnitude.")}</div>`);
       }
 
       if (result.free.length) {
@@ -1822,7 +1822,7 @@ function renderResults(payload) {
             ? `${t("The solved stats leave")} <b style="display:inline">${spare} ${esc(rules.label)}</b> ${
                 result.free.length === 1
                   ? t("which can only be in that stat.")
-                  : t("to split between them — placed where usage and the nature say they most likely went.")}`
+                  : t("to split between them, placed where usage and the nature say they most likely went.")}`
             : t("The solved stats already account for the whole budget, so these are empty.")}
           ${t("Log a hit that uses them to pin them down.")}</div>`);
       }
@@ -1832,7 +1832,7 @@ function renderResults(payload) {
 
       html.push(`<div class="sv-sub-h">${t("Candidate spreads")}</div>`);
       html.push(`<div class="sv-msg" style="margin-bottom:7px">${
-        t("Ranked by fit and prior together, so the row at the top is the spread above. A common spread that fits decently can outrank a novel one that fits a little better — that is the Prior column earning its place.")}</div>`);
+        t("Ranked by fit and prior together, so the row at the top is the spread above. A common spread that fits decently can outrank a novel one that fits a little better. That is the Prior column earning its place.")}</div>`);
       html.push(`<table class="sv-table"><thead><tr>
         <th>${t("Spread")}</th><th>${t("Share")}</th><th>${t("Fit")}</th>
         <th>${t("Prior")}</th><th>${rules.label}</th><th>${t("Seen in")}</th></tr></thead><tbody>`);
@@ -1856,7 +1856,7 @@ function renderResults(payload) {
       for (const stat of STATS) {
         if (unit.mon.evs[stat] != null) {
           html.push(`<div class="sv-marg is-free"><b>${STAT_LABEL[stat]}</b><div class="free-note">${
-            unit.mon.evs[stat]} ${esc(rules.label)} — ${t("given")}</div></div>`);
+            unit.mon.evs[stat]} ${esc(rules.label)} (${t("given")})</div></div>`);
           continue;
         }
         if (!(result.solving || []).includes(stat)) {
@@ -1940,7 +1940,7 @@ function interactionRow(r, highlightFailure) {
     <td>${esc(r.label)}</td>
     <td class="num">${esc(predicted)}</td>
     <td class="num">${esc(r.observed)}</td>
-    <td class="num">${r.total == null ? "—" : `${r.matches}/${r.total}`}</td>
+    <td class="num">${r.total == null ? "-" : `${r.matches}/${r.total}`}</td>
     <td class="num" style="color:${colour}">${pct(r.fit, 0)}</td>
   </tr>`;
 }
@@ -1972,10 +1972,10 @@ function renderConsistency(rows) {
   const head = failed.length
     ? `<div class="sv-flag"><b>${failed.length} ${t("of")} ${rows.length} ${
         t("interactions cannot happen with these spreads.")}</b>${
-        t("No legal combination reproduces them all, so either a logged interaction is missing context — a screen, a crit, an item or ability, a spread move counted as single-target — or a reading is off. Until that is settled the spreads below are the closest fit, not an answer.")}</div>`
+        t("No legal combination reproduces them all, so either a logged interaction is missing context (a screen, a crit, an item or ability, a spread move counted as single-target) or a reading is off. Until that is settled the spreads below are the closest fit, not an answer.")}</div>`
     : tight.length
       ? `<div class="sv-flag is-note">${t("Every interaction fits, but")} ${tight.length} ${
-          t("of them need a roll at the very edge of the range — one more observation would firm this up.")}</div>`
+          t("of them need a roll at the very edge of the range. One more observation would firm this up.")}</div>`
       : `<div class="sv-flag is-note">${t("Every interaction logged is reproducible with the spreads below.")}</div>`;
 
   return `<div class="sv-result">
@@ -2164,7 +2164,7 @@ async function buildOutputOnly() {
     renderTeamOutput(buildTeamOutput(buildUnits(), lastResults, lastAssignment));
     setStatus(lastResults
       ? t("Sets rebuilt from the last solve.")
-      : t("Sets built from usage and the teamsheets — log interactions and solve to pin them down."));
+      : t("Sets built from usage and the teamsheets. Log interactions and solve to pin them down."));
   } catch (err) {
     setStatus(err.message || String(err), true);
   } finally {
@@ -2179,7 +2179,7 @@ function renderTeams() {
   const body = $("sv-team-body");
   if (!S.teams.length) {
     tabs.innerHTML = "";
-    body.innerHTML = `<div class="sv-empty">${t("No teams yet. Add one and paste a teamsheet — Open Team Sheets from the stream work fine, EVs and all missing.")}</div>`;
+    body.innerHTML = `<div class="sv-empty">${t("No teams yet. Add one and paste a teamsheet. Open Team Sheets from the stream work fine, EVs and all missing.")}</div>`;
     return;
   }
   if (!S.teams.some((x) => x.id === S.activeTeam)) S.activeTeam = S.teams[0].id;
@@ -2263,7 +2263,7 @@ function renderMon(team, mon) {
     <div class="sv-ev-foot">
       <span>${unknownCount
         ? `${unknownCount} ${t("unknown")} · ${t("blank = solve for it")}`
-        : t("fully known — used as a reference")}</span>
+        : t("fully known, used as a reference")}</span>
       <span class="${over ? "over" : ""}">${spent}/${rules.total} ${esc(rules.label)}</span>
     </div>
   </div>`;
@@ -2399,7 +2399,7 @@ function obsSummary(obs) {
   if (obs.auroraVeil) tags.push("Aurora Veil");
   if (obs.friendGuard) tags.push("Friend Guard");
   if (obs.atkTera || obs.defTera) tags.push("Tera");
-  return `${monLabel(atk.mon)} — ${obs.move.name} → ${monLabel(def.mon)} · ${observedLabel(obs)}`
+  return `${monLabel(atk.mon)}: ${obs.move.name} → ${monLabel(def.mon)} · ${observedLabel(obs)}`
     + (tags.length ? ` · ${tags.join(", ")}` : "");
 }
 
@@ -2411,7 +2411,7 @@ function collapseButton(obs) {
 
 function slotOptions(ref) {
   const slots = allSlots();
-  const opts = [`<option value="">${t("— pick —")}</option>`];
+  const opts = [`<option value="">${t("Pick…")}</option>`];
   for (const s of slots) {
     const value = s.teamId + "|" + s.monId;
     const selected = ref && ref.teamId === s.teamId && ref.monId === s.monId;
@@ -2424,7 +2424,7 @@ function moveOptions(obs) {
   const slot = slotOf(obs.atk);
   const moves = slot ? slot.mon.moves || [] : [];
   const current = obs.move;
-  const opts = [`<option value="">${t("— move —")}</option>`];
+  const opts = [`<option value="">${t("Move…")}</option>`];
   const seen = new Set();
   for (const m of moves) {
     if (m.category === "Status") continue;
@@ -2440,7 +2440,7 @@ function moveOptions(obs) {
 function renderObs() {
   const host = $("sv-obs-list");
   if (!S.obs.length) {
-    host.innerHTML = `<div class="sv-empty">${t("No interactions logged. Add the first attack you remember — even a rough percentage narrows things down.")}</div>`;
+    host.innerHTML = `<div class="sv-empty">${t("No interactions logged. Add the first attack you remember. Even a rough percentage narrows things down.")}</div>`;
     return;
   }
   host.innerHTML = S.obs.map((o, i) => o.kind === "damage" ? renderDamageObs(o, i) : renderSpeedObs(o, i)).join("");
@@ -2488,7 +2488,7 @@ function renderDamageObs(obs, i) {
       ${collapseButton(obs)}
       <span class="sv-obs-tag dmg">${t("Damage")} ${i + 1}</span>
       <span class="sv-obs-title">${esc(obsSummary(obs))}</span>
-      ${checkbox(obs, "disabled", t("Ignore"), t("Leave the interaction logged but out of the solve — useful for finding a contradictory reading."))}
+      ${checkbox(obs, "disabled", t("Ignore"), t("Leave the interaction logged but out of the solve. Useful for finding a contradictory reading."))}
       <button type="button" class="sv-btn is-small is-danger" data-remove-obs="${obs.id}">&times;</button>
     </div>
     <div class="sv-obs-body">
@@ -2673,7 +2673,7 @@ function wire() {
     communityLoaded.clear();
     rollCache.clear();
     save();
-    setStatus(t("Format changed — reloading Pokémon data…"));
+    setStatus(t("Format changed. Reloading Pokémon data…"));
     await hydrateAll();
     setStatus("");
   });
@@ -2998,7 +2998,7 @@ function updateEvFoot(card, mon) {
   if (!foot) return;
   foot.children[0].textContent = unknown
     ? `${unknown} ${t("unknown")} · ${t("blank = solve for it")}`
-    : t("fully known — used as a reference");
+    : t("fully known, used as a reference");
   foot.children[1].textContent = `${spent}/${rules.total} ${rules.label}`;
   foot.children[1].className = spent > rules.total ? "over" : "";
   card.classList.toggle("is-unknown", unknown > 0);

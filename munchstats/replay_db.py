@@ -6,7 +6,7 @@ The update-replay-stats workflow builds them from the search-replays-list and
 team-rankings JSONs the scraper writes, compresses them with xz, and publishes
 them to the replay-data branch beside the gzipped JSONs:
 
-    python replay_db.py --src site-data/stats/replays --out site-data/stats/replays
+    python scripts/build_replay_db.py --src site-data/stats/replays --out site-data/stats/replays
 
 app.py fetches one like any other replay data file and reads it through
 replays() and teams() below. The JSONs stay published: they are what the site
@@ -527,7 +527,3 @@ def main(argv=None):
         built += 1
     if not built:
         print("no search-replays-list-*.json in %s" % opts.src)
-
-
-if __name__ == "__main__":
-    main()

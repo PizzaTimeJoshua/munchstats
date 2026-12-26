@@ -1,0 +1,2262 @@
+# Translations template for PROJECT.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-26 15:31-0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: app.py:6720
+msgid "Too many messages from this connection. Please try again later."
+msgstr ""
+
+#: app.py:6722
+msgid "Captcha verification failed. Please try again."
+msgstr ""
+
+#: app.py:6792
+msgid "Please write a few more details in the message."
+msgstr ""
+
+#: app.py:6795
+msgid "That email address doesn't look valid."
+msgstr ""
+
+#: app.py:6811
+msgid "Something went wrong sending your message. Please try again later."
+msgstr ""
+
+#: templates/_app_banner.html:8 templates/_app_banner.html:12
+#: templates/app.html:5 templates/app.html:201
+msgid "MunchStats for Android"
+msgstr ""
+
+#: templates/_app_banner.html:9 templates/teams.html:689
+msgid "Close"
+msgstr ""
+
+#: templates/_app_banner.html:13
+msgid "Free on Google Play, and it works offline."
+msgstr ""
+
+#: templates/_app_banner.html:15
+msgid "Get"
+msgstr ""
+
+#: templates/_tabs.html:7 templates/tournaments.html:861
+msgid "Usage Stats"
+msgstr ""
+
+#: templates/_tabs.html:8
+msgid "Tournaments"
+msgstr ""
+
+#: templates/_tabs.html:9
+msgid "Insights"
+msgstr ""
+
+#: templates/_tabs.html:10 templates/tools_solver.html:549
+#: templates/tournaments.html:751
+msgid "Teams"
+msgstr ""
+
+#: templates/_tabs.html:13
+msgid "Calc"
+msgstr ""
+
+#: templates/_tabs.html:14
+msgid "Replays"
+msgstr ""
+
+#: templates/_tabs.html:15
+msgid "Tools"
+msgstr ""
+
+#: templates/_tabs.html:18 templates/index.html:2596
+#: templates/insights.html:476 templates/replays.html:671
+#: templates/teams.html:712
+msgid "About"
+msgstr ""
+
+#: templates/_tabs.html:24
+msgid "Choose theme"
+msgstr ""
+
+#: templates/_tabs.html:26
+msgid "Theme"
+msgstr ""
+
+#: templates/_tabs.html:29
+msgid "Classic"
+msgstr ""
+
+#: templates/_tabs.html:30
+msgid "Light"
+msgstr ""
+
+#: templates/_tabs.html:31
+msgid "Starry Night"
+msgstr ""
+
+#: templates/_tabs.html:55
+msgid "Follow"
+msgstr ""
+
+#: templates/_tools_subtabs.html:48
+msgid "Tools sections"
+msgstr ""
+
+#: templates/_tools_subtabs.html:50 templates/tools.html:84
+msgid "Extensions"
+msgstr ""
+
+#: templates/_tools_subtabs.html:52 templates/tools_solver.html:507
+msgid "Spread Solver"
+msgstr ""
+
+#: templates/_tools_subtabs.html:54 templates/tools_draft.html:457
+msgid "Draft Scout"
+msgstr ""
+
+#: templates/about.html:122 templates/privacy.html:309
+msgid "About MunchStats"
+msgstr ""
+
+#: templates/about.html:124
+msgid ""
+"This here is a side project that I've worked on just for fun. It runs ad-"
+"free, with no analytics and no trackers of any kind. We collect no "
+"personal data. If I receive any kind of donation, it'll go directly to "
+"keeping this site up. This site was created because \"Pikalytics is "
+"taking a while to update its usage stats.\" So instead of waiting, I made"
+" this site."
+msgstr ""
+
+#: templates/about.html:128
+msgid "FAQ"
+msgstr ""
+
+#: templates/about.html:130
+msgid "Where does the data come from?"
+msgstr ""
+
+#: templates/about.html:131
+msgid ""
+"It comes from Pokemon Showdown's Monthly Usage Stats, the same place as "
+"Pikalytics!"
+msgstr ""
+
+#: templates/about.html:134
+msgid "How often does this get updated?"
+msgstr ""
+
+#: templates/about.html:135
+msgid ""
+"Once a month. Near the beginning of the month when Showdown releases its "
+"usage stats."
+msgstr ""
+
+#: templates/about.html:138
+msgid "Is there a MunchStats app?"
+msgstr ""
+
+#: templates/about.html:139
+msgid ""
+"Yes, for Android phones. It is free on Google Play, and the formats you "
+"download work offline. There is no iPhone version yet."
+msgstr ""
+
+#: templates/about.html:139
+msgid "See the app"
+msgstr ""
+
+#: templates/about.html:142
+msgid "I found a bug! / I want to suggest a feature!"
+msgstr ""
+
+#: templates/about.html:143
+msgid "Contact me below!"
+msgstr ""
+
+#: templates/about.html:148
+msgid "Pokémon Champions FAQ"
+msgstr ""
+
+#: templates/about.html:150
+msgid "Where does the Pokémon Champions in-game data come from?"
+msgstr ""
+
+#: templates/about.html:151
+msgid ""
+"The in-game usage data (the \"[Champions] In-Game\" formats) is not from "
+"Pokémon Showdown, and it is not from a third-party API. We capture it "
+"ourselves: an automated system runs the game and reads the in-game Battle"
+" Data screens directly, one Pokémon at a time, for both Singles and "
+"Doubles."
+msgstr ""
+
+#: templates/about.html:154
+msgid "How often does the Pokémon Champions data get updated?"
+msgstr ""
+
+#: templates/about.html:155
+msgid ""
+"Once a day. A full sweep covers all ranked Pokémon in both formats and "
+"takes a few hours, after which the site updates automatically. Each "
+"Champions page shows when the data was captured, so you know how recent "
+"the data is."
+msgstr ""
+
+#: templates/about.html:158
+msgid "What is the usage rank trend on the Champions pages?"
+msgstr ""
+
+#: templates/about.html:159
+msgid ""
+"The usage data provides the rank of each Pokemon. The trend shows how the"
+" rank changes over time."
+msgstr ""
+
+#: templates/about.html:162
+msgid "How accurate is it?"
+msgstr ""
+
+#: templates/about.html:163
+msgid ""
+"Likely 99.9% accurate. Every value is read off the screen, then verified "
+"automatically. Move, item, ability and nature names are matched against "
+"the list of what is actually legal, and stat spreads are verified against"
+" the game's 66-point budget. Pokémon the game lists under one name, the "
+"four Gourgeist sizes, the two Meowstic, the Paldean Tauros breeds are "
+"differentiated from their sprites and movepools, abilities, or sprite "
+"color."
+msgstr ""
+
+#: templates/about.html:166
+msgid "Attribution"
+msgstr ""
+
+#: templates/about.html:167
+msgid ""
+"MunchStats is not affiliated with Pokémon, Nintendo, GAME FREAK, "
+"Creatures Inc., or The Pokémon Company."
+msgstr ""
+
+#: templates/about.html:172
+msgid "Replays FAQ"
+msgstr ""
+
+#: templates/about.html:174
+msgid "What replays are available here?"
+msgstr ""
+
+#: templates/about.html:175
+msgid ""
+"Only publicly available replays from Pokemon Showdown. We do not collect "
+"private replays. If a replay should not be shown, please contact us. "
+"Replays featuring bots are collected but automatically filtered out. You "
+"can enable the replays in the replay filter."
+msgstr ""
+
+#: templates/about.html:178
+msgid "How often does the replay data get updated?"
+msgstr ""
+
+#: templates/about.html:179
+msgid "Every 12 hours automatically."
+msgstr ""
+
+#: templates/about.html:182
+msgid "Can you show replays from over a month ago?"
+msgstr ""
+
+#: templates/about.html:183
+msgid ""
+"No. Due to memory constraints, only the last month of replays is "
+"available."
+msgstr ""
+
+#: templates/about.html:188
+msgid "Data Sources & Attributions"
+msgstr ""
+
+#: templates/about.html:191
+msgid "The teams on the Teams page come from the community-run"
+msgstr ""
+
+#: templates/about.html:191
+msgid ""
+"repository spreadsheet. Follow them for new tournament-proven teams, "
+"pokepastes and rental codes."
+msgstr ""
+
+#: templates/about.html:195
+msgid "Online tournament results, standings and open teamsheets come from"
+msgstr ""
+
+#: templates/about.html:195
+msgid ""
+"(play.limitlesstcg.com), the platform where most competitive online VGC "
+"events are hosted."
+msgstr ""
+
+#: templates/about.html:199
+msgid ""
+"Official tournament data (Regionals, Internationals, Worlds) is collected"
+" from public pairings and roster pages on"
+msgstr ""
+
+#: templates/about.html:199
+msgid "the official events' tournament software."
+msgstr ""
+
+#: templates/about.html:202
+msgid "Pokémon Champions (in-game)"
+msgstr ""
+
+#: templates/about.html:203
+msgid ""
+"Champions in-game usage data is captured from the game itself by "
+"MunchStats."
+msgstr ""
+
+#: templates/about.html:208 templates/contact.html:2 templates/contact.html:154
+#: templates/index.html:2596 templates/insights.html:476
+#: templates/privacy.html:301 templates/replays.html:671
+#: templates/teams.html:712
+msgid "Contact"
+msgstr ""
+
+#: templates/about.html:210 templates/privacy.html:303
+msgid "Send feedback / report a bug"
+msgstr ""
+
+#: templates/about.html:216 templates/app.html:223 templates/privacy.html:151
+msgid "Privacy Policy"
+msgstr ""
+
+#: templates/about.html:217 templates/app.html:233 templates/contact.html:216
+#: templates/privacy.html:310
+msgid "Go back to the homepage"
+msgstr ""
+
+#: templates/app.html:188
+msgid "Usage for every format, at every rating"
+msgstr ""
+
+#: templates/app.html:189
+msgid "Spreads and stat distributions for each Pokémon"
+msgstr ""
+
+#: templates/app.html:190
+msgid "Thousands of tournament teams, searchable"
+msgstr ""
+
+#: templates/app.html:191
+msgid "Full sets, replica codes and Pokepastes"
+msgstr ""
+
+#: templates/app.html:192
+msgid "A teambuilder that starts from the common set"
+msgstr ""
+
+#: templates/app.html:193
+msgid "A damage calc against usage sets"
+msgstr ""
+
+#: templates/app.html:194
+msgid "Replays, turn by turn"
+msgstr ""
+
+#: templates/app.html:195
+msgid "Which Pokémon win tournaments, not just get used"
+msgstr ""
+
+#: templates/app.html:200
+msgid "Now on Google Play"
+msgstr ""
+
+#: templates/app.html:202
+msgid ""
+"Competitive Pokémon stats, teams, replays and a damage calc in your "
+"pocket. Download the formats you play and it all works offline."
+msgstr ""
+
+#: templates/app.html:203 templates/app.html:228
+msgid "Get it on Google Play"
+msgstr ""
+
+#: templates/app.html:204
+msgid "Free, for Android phones. There is no iPhone version yet."
+msgstr ""
+
+#: templates/app.html:207
+msgid "Screenshots"
+msgstr ""
+
+#: templates/app.html:219
+msgid "Good to know"
+msgstr ""
+
+#: templates/app.html:221
+msgid ""
+"New usage stats, teams and replays reach the app without an update. When "
+"a new regulation needs a new version, the app tells you."
+msgstr ""
+
+#: templates/app.html:222
+msgid "There are no ads and no accounts."
+msgstr ""
+
+#: templates/app.html:223
+msgid "The app collects no personal data: no analytics and no tracking. See the"
+msgstr ""
+
+#: templates/app.html:224
+msgid ""
+"Found a bug or have an idea? Send it from the app: Settings → Report a "
+"bug or send feedback."
+msgstr ""
+
+#: templates/app.html:232 templates/contact.html:215
+msgid "About page"
+msgstr ""
+
+#: templates/contact.html:146
+msgid "Bug report"
+msgstr ""
+
+#: templates/contact.html:147
+msgid "Mobile app"
+msgstr ""
+
+#: templates/contact.html:148
+msgid "Feature suggestion"
+msgstr ""
+
+#: templates/contact.html:149
+msgid "Improvement"
+msgstr ""
+
+#: templates/contact.html:150
+msgid "Translation error"
+msgstr ""
+
+#: templates/contact.html:151
+msgid "Other"
+msgstr ""
+
+#: templates/contact.html:156
+msgid ""
+"Found a bug? Have a feature idea? Spotted a translation mistake? Let me "
+"know here. Every message goes straight to my inbox. Leave your email if "
+"you would like a reply."
+msgstr ""
+
+#: templates/contact.html:161
+msgid "MunchStats is on Android too."
+msgstr ""
+
+#: templates/contact.html:161
+msgid "Get the app"
+msgstr ""
+
+#: templates/contact.html:167
+msgid "Thanks! Your message has been sent."
+msgstr ""
+
+#: templates/contact.html:177
+msgid ""
+"The contact form is temporarily unavailable. You can still reach me by "
+"email:"
+msgstr ""
+
+#: templates/contact.html:183
+msgid "What is this about?"
+msgstr ""
+
+#: templates/contact.html:191
+msgid "Message"
+msgstr ""
+
+#: templates/contact.html:195
+msgid "Page it happened on (optional)"
+msgstr ""
+
+#: templates/contact.html:199
+msgid "Your email (optional)"
+msgstr ""
+
+#: templates/contact.html:201
+msgid "Only used to reply to you. Never shared."
+msgstr ""
+
+#: templates/contact.html:210
+msgid "Send message"
+msgstr ""
+
+#: templates/index.html:1760 templates/tournaments.html:712
+msgid "Loading stats..."
+msgstr ""
+
+#: templates/index.html:1763
+msgid "You are viewing data from"
+msgstr ""
+
+#: templates/index.html:1764
+msgid "Jump to latest"
+msgstr ""
+
+#: templates/index.html:1785 templates/index.html:2503
+#: templates/insights.html:231 templates/insights.html:245
+#: templates/insights.html:375 templates/tournaments.html:739
+msgid "Usage"
+msgstr ""
+
+#: templates/index.html:1791 templates/tournaments.html:743
+msgid "Rank"
+msgstr ""
+
+#: templates/index.html:1797 templates/index.html:1859
+#: templates/replays.html:640 templates/tools_draft.html:473
+#: templates/tools_solver.html:519
+msgid "Rating"
+msgstr ""
+
+#: templates/index.html:1805
+msgid "Search for a Format"
+msgstr ""
+
+#: templates/index.html:1824 templates/tournaments.html:838
+msgid "Search for a Pokemon"
+msgstr ""
+
+#: templates/index.html:1851 templates/index.html:2039
+#: templates/tools_solver.html:511
+msgid "Format"
+msgstr ""
+
+#: templates/index.html:1872
+msgid "Import a team"
+msgstr ""
+
+#: templates/index.html:1878
+msgid "Paste a Showdown export or a pokepast.es link…"
+msgstr ""
+
+#: templates/index.html:1880
+msgid "Load as your team"
+msgstr ""
+
+#: templates/index.html:1881
+msgid "Load as opponent's team"
+msgstr ""
+
+#: templates/index.html:1882
+msgid "Click a sprite in either panel to switch to that Pokémon."
+msgstr ""
+
+#: templates/index.html:1902
+msgid "How does this damage calculator work?"
+msgstr ""
+
+#: templates/index.html:1905
+msgid "Unlike a standard damage calc,"
+msgstr ""
+
+#: templates/index.html:1905
+msgid ""
+"this calculator runs your move against every spread your opponent "
+"actually uses on ladder, weighted by popularity. Instead of guessing one "
+"EV spread, you see your real odds of getting the KO."
+msgstr ""
+
+#: templates/index.html:1906
+msgid "KO breakpoints:"
+msgstr ""
+
+#: templates/index.html:1906
+msgid ""
+"Opponent spreads are grouped by outcome: which sets you can OHKO, which "
+"need two hits (2HKO), three hits (3HKO), and which survive. Each group "
+"shows what percentage of ladder sets fall into that range."
+msgstr ""
+
+#: templates/index.html:1907
+msgid "Weighted overall:"
+msgstr ""
+
+#: templates/index.html:1907
+msgid ""
+"The final KO chance is averaged across all spreads by usage weight, "
+"giving you a single realistic number for how often you'll get the KO on "
+"ladder."
+msgstr ""
+
+#: templates/index.html:1916
+msgid "Your Pokémon"
+msgstr ""
+
+#: templates/index.html:1932 templates/index.html:2139
+msgid "Form"
+msgstr ""
+
+#: templates/index.html:1940 templates/index.html:2147
+msgid "Type"
+msgstr ""
+
+#: templates/index.html:1942 templates/index.html:1946
+#: templates/index.html:2055 templates/index.html:2066
+#: templates/index.html:2149 templates/index.html:2153
+msgid "None"
+msgstr ""
+
+#: templates/index.html:1945 templates/index.html:1947
+#: templates/index.html:2152 templates/index.html:2154
+msgid "Tera"
+msgstr ""
+
+#: templates/index.html:1951 templates/index.html:2158
+msgid "Spread"
+msgstr ""
+
+#: templates/index.html:1959 templates/index.html:2166
+msgid "Nature"
+msgstr ""
+
+#: templates/index.html:1988 templates/index.html:2197
+msgid "Ability"
+msgstr ""
+
+#: templates/index.html:2000 templates/index.html:2209
+msgid "Item"
+msgstr ""
+
+#: templates/index.html:2007 templates/index.html:2216
+msgid "Status"
+msgstr ""
+
+#: templates/index.html:2009 templates/index.html:2218
+msgid "Healthy"
+msgstr ""
+
+#: templates/index.html:2010 templates/index.html:2219
+msgid "Burned"
+msgstr ""
+
+#: templates/index.html:2011 templates/index.html:2220
+msgid "Poisoned"
+msgstr ""
+
+#: templates/index.html:2012 templates/index.html:2221
+msgid "Badly Poisoned"
+msgstr ""
+
+#: templates/index.html:2013 templates/index.html:2222
+msgid "Paralyzed"
+msgstr ""
+
+#: templates/index.html:2014 templates/index.html:2223
+msgid "Asleep"
+msgstr ""
+
+#: templates/index.html:2015 templates/index.html:2224
+msgid "Frozen"
+msgstr ""
+
+#: templates/index.html:2036
+msgid "Field"
+msgstr ""
+
+#: templates/index.html:2043 templates/tools_draft.html:480
+msgid "Singles"
+msgstr ""
+
+#: templates/index.html:2047
+msgid "Doubles"
+msgstr ""
+
+#: templates/index.html:2053
+msgid "Terrain"
+msgstr ""
+
+#: templates/index.html:2064
+msgid "Weather"
+msgstr ""
+
+#: templates/index.html:2067
+msgid "Sun"
+msgstr ""
+
+#: templates/index.html:2068
+msgid "Rain"
+msgstr ""
+
+#: templates/index.html:2069
+msgid "Sand"
+msgstr ""
+
+#: templates/index.html:2070
+msgid "Snow"
+msgstr ""
+
+#: templates/index.html:2075
+msgid "Global"
+msgstr ""
+
+#: templates/index.html:2085
+msgid "Attacker's Side"
+msgstr ""
+
+#: templates/index.html:2090
+msgid "Defender's Side"
+msgstr ""
+
+#: templates/index.html:2123
+msgid "Average Opponent"
+msgstr ""
+
+#: templates/index.html:2229
+msgid "Opponent's Moves"
+msgstr ""
+
+#: templates/index.html:2248
+msgid ""
+"Select a Pokémon and opponent, then click a move to see the full damage "
+"breakdown."
+msgstr ""
+
+#: templates/index.html:2253
+#, python-format
+msgid ""
+"KO%% is weighted across usage spreads. Frail/Average/Bulky tiers are "
+"split by defensive stat percentile."
+msgstr ""
+
+#: templates/index.html:2262 templates/tournaments.html:875
+msgid "Base Stats"
+msgstr ""
+
+#: templates/index.html:2310
+msgid "Usage Rank Trend"
+msgstr ""
+
+#: templates/index.html:2310
+msgid "Usage Trend"
+msgstr ""
+
+#: templates/index.html:2319 templates/tournaments.html:893
+msgid "Moves"
+msgstr ""
+
+#: templates/index.html:2336 templates/tournaments.html:912
+msgid "Teammates"
+msgstr ""
+
+#: templates/index.html:2357 templates/tournaments.html:933
+msgid "Items"
+msgstr ""
+
+#: templates/index.html:2378 templates/tournaments.html:954
+msgid "Abilities"
+msgstr ""
+
+#: templates/index.html:2396
+msgid "Stat Point Spreads"
+msgstr ""
+
+#: templates/index.html:2396
+msgid "EV Spreads"
+msgstr ""
+
+#: templates/index.html:2413 templates/tournaments.html:992
+msgid "Natures"
+msgstr ""
+
+#: templates/index.html:2432
+msgid "Top Points By Category"
+msgstr ""
+
+#: templates/index.html:2432
+msgid "Top EVs By Category"
+msgstr ""
+
+#: templates/index.html:2492
+msgid "Stats Graph (Beta)"
+msgstr ""
+
+#: templates/index.html:2504
+msgid "Cumulative"
+msgstr ""
+
+#: templates/index.html:2505
+msgid "Reverse"
+msgstr ""
+
+#: templates/index.html:2514 templates/tournaments.html:973
+msgid "Tera Types"
+msgstr ""
+
+#: templates/index.html:2531 templates/replays.html:633
+#: templates/tournaments.html:865
+msgid "Top Teams"
+msgstr ""
+
+#: templates/index.html:2533
+msgid "Loading tournament data..."
+msgstr ""
+
+#: templates/index.html:2539
+msgid "Recent Replays"
+msgstr ""
+
+#: templates/index.html:2541
+msgid "Loading replays..."
+msgstr ""
+
+#: templates/index.html:2547 templates/tournaments.html:1011
+msgid "Export Pokemon"
+msgstr ""
+
+#: templates/index.html:2547
+msgid ""
+"Click on Moves, Items, Stat Point Spreads and Abilities to change the "
+"Export!"
+msgstr ""
+
+#: templates/index.html:2547
+msgid "Click on Moves, Items, EV Spreads and Abilities to change the Export!"
+msgstr ""
+
+#: templates/index.html:2549 templates/tournaments.html:1013
+msgid "Copy Pokemon to Clipboard"
+msgstr ""
+
+#: templates/index.html:2554
+msgid "Checks and Counters"
+msgstr ""
+
+#: templates/index.html:2576
+msgid "Usage stats data from"
+msgstr ""
+
+#: templates/index.html:2597
+msgid "Game data last scraped:"
+msgstr ""
+
+#: templates/index.html:2599 templates/insights.html:477
+#: templates/replays.html:672 templates/teams.html:713
+msgid "Pokémon and All Respective Names are Trademark & © of Nintendo 1996-2026"
+msgstr ""
+
+#: templates/index.html:2800 templates/replays.html:662
+msgid "Replay Viewer"
+msgstr ""
+
+#: templates/index.html:2802 templates/replays.html:664
+#: templates/teams.html:705
+msgid "Open in New Tab"
+msgstr ""
+
+#: templates/index.html:2812
+msgid "Team Details"
+msgstr ""
+
+#: templates/index.html:2813 templates/teams.html:687
+msgid "Copy Team"
+msgstr ""
+
+#: templates/insights.html:175
+msgid "No insight data available yet"
+msgstr ""
+
+#: templates/insights.html:176
+msgid ""
+"Insights need recent online tournament data, which is still being "
+"fetched. Check back in a few minutes."
+msgstr ""
+
+#: templates/insights.html:188
+msgid "Meta Insights"
+msgstr ""
+
+#: templates/insights.html:189
+msgid "Regulation"
+msgstr ""
+
+#: templates/insights.html:195
+msgid "Tournament Size"
+msgstr ""
+
+#: templates/insights.html:202
+msgid "Ladder Rating Cutoff"
+msgstr ""
+
+#: templates/insights.html:210
+#, python-format
+msgid ""
+"Tournament data covers %(count)s online events (%(min)s+ players) from "
+"the last %(days)s days: %(teams)s public team lists."
+msgstr ""
+
+#: templates/insights.html:211
+#, python-format
+msgid "Ladder data is the Showdown %(fmt)s ladder for %(month)s."
+msgstr ""
+
+#: templates/insights.html:212
+msgid "Click any Pokémon for its full stats."
+msgstr ""
+
+#: templates/insights.html:215
+msgid "Tournament data:"
+msgstr ""
+
+#: templates/insights.html:216
+msgid "Ladder data:"
+msgstr ""
+
+#: templates/insights.html:216
+msgid "Smogon usage stats"
+msgstr ""
+
+#: templates/insights.html:223
+msgid "Tournament Conversion"
+msgstr ""
+
+#: templates/insights.html:225
+#, python-format
+msgid ""
+"Win rates from tournament records (a tie counts half), with Mega forms "
+"resolved from held stones, so Charizard-Mega-Y and -X count separately. "
+"Only Pokémon with at least %(min_games)s games and %(min_teams)s teams "
+"are ranked (%(qualified)s qualify). The underperforming list is limited "
+"to Pokémon with at least %(min_usage)s%% usage."
+msgstr ""
+
+#: templates/insights.html:229
+msgid "highest win rates"
+msgstr ""
+
+#: templates/insights.html:231 templates/insights.html:245
+#: templates/insights.html:279 templates/insights.html:293
+#: templates/insights.html:318 templates/insights.html:332
+#: templates/insights.html:404 templates/insights.html:418
+#: templates/insights.html:443 templates/insights.html:457
+msgid "Pokémon"
+msgstr ""
+
+#: templates/insights.html:231 templates/insights.html:245
+#: templates/insights.html:375
+#, python-format
+msgid "Win %%"
+msgstr ""
+
+#: templates/insights.html:231 templates/insights.html:245
+#: templates/insights.html:375
+msgid "Games"
+msgstr ""
+
+#: templates/insights.html:243
+msgid "popular picks, lowest win rates"
+msgstr ""
+
+#: templates/insights.html:262
+msgid "Top Cut Conversion"
+msgstr ""
+
+#: templates/insights.html:264
+msgid "Cut size"
+msgstr ""
+
+#: templates/insights.html:273
+#, python-format
+msgid ""
+"Usage share among all %(from_teams)s public teams versus the %(to_teams)s"
+" that finished in their event's Top %(cut)s: the biggest gains and drops "
+"in usage share, like the tournament overview's Biggest Movers. Only "
+"Pokémon with at least %(min_usage)s%% usage on one side are ranked."
+msgstr ""
+
+#: templates/insights.html:277
+msgid "more common in the top cut"
+msgstr ""
+
+#: templates/insights.html:279 templates/insights.html:293
+#: templates/tournaments.html:805 templates/tournaments.html:829
+msgid "All"
+msgstr ""
+
+#: templates/insights.html:291
+msgid "less common in the top cut"
+msgstr ""
+
+#: templates/insights.html:310
+msgid "Tournament Momentum"
+msgstr ""
+
+#: templates/insights.html:312
+#, python-format
+msgid ""
+"Share of tournament teams including each Pokémon in the last %(days)s "
+"days (%(recent)s teams) versus the %(days)s days before (%(earlier)s "
+"teams)."
+msgstr ""
+
+#: templates/insights.html:318 templates/insights.html:332
+msgid "Earlier"
+msgstr ""
+
+#: templates/insights.html:318 templates/insights.html:332
+msgid "Recent"
+msgstr ""
+
+#: templates/insights.html:318 templates/insights.html:332
+#: templates/insights.html:443 templates/insights.html:457
+msgid "Change"
+msgstr ""
+
+#: templates/insights.html:349
+msgid "Cores"
+msgstr ""
+
+#: templates/insights.html:351
+#, python-format
+msgid ""
+"Pokémon cores pooled across tournament teams (at least %(min_games)s "
+"games and %(min_teams)s teams)."
+msgstr ""
+
+#: templates/insights.html:352 templates/insights.html:366
+msgid "Best win rate"
+msgstr ""
+
+#: templates/insights.html:352
+#, python-format
+msgid "ranks established cores (at least %(pct)s%% of teams);"
+msgstr ""
+
+#: templates/insights.html:353
+msgid "most common"
+msgstr ""
+
+#: templates/insights.html:353
+msgid "shows what to prepare for;"
+msgstr ""
+
+#: templates/insights.html:354
+msgid "best synergy"
+msgstr ""
+
+#: templates/insights.html:354
+msgid ""
+"surfaces cores whose combined win rate beats both members' overall win "
+"rates, however niche. Click a core to see the teams running it."
+msgstr ""
+
+#: templates/insights.html:357
+msgid "Core size"
+msgstr ""
+
+#: templates/insights.html:364
+msgid "Sort by"
+msgstr ""
+
+#: templates/insights.html:367
+msgid "Most common"
+msgstr ""
+
+#: templates/insights.html:368
+msgid "Best synergy"
+msgstr ""
+
+#: templates/insights.html:375
+msgid "Core"
+msgstr ""
+
+#: templates/insights.html:375
+msgid "Lift"
+msgstr ""
+
+#: templates/insights.html:387
+#, python-format
+msgid "No %(size)s-Pokémon cores meet the sample-size floors for this sort."
+msgstr ""
+
+#: templates/insights.html:395
+msgid "Ladder vs Tournament"
+msgstr ""
+
+#: templates/insights.html:397
+msgid "all ratings"
+msgstr ""
+
+#: templates/insights.html:397
+#, python-format
+msgid "%(r)s+ rated"
+msgstr ""
+
+#: templates/insights.html:398
+#, python-format
+msgid ""
+"Share of teams including each Pokémon on the Showdown ladder (%(scope)s, "
+"%(month)s) versus in online tournaments. Big gaps show where ladder "
+"practice and tournament reality part ways."
+msgstr ""
+
+#: templates/insights.html:402
+msgid "Tournament staples the ladder underrates"
+msgstr ""
+
+#: templates/insights.html:404 templates/insights.html:418
+msgid "Ladder"
+msgstr ""
+
+#: templates/insights.html:404 templates/insights.html:418
+msgid "Tournament"
+msgstr ""
+
+#: templates/insights.html:404 templates/insights.html:418
+msgid "Gap"
+msgstr ""
+
+#: templates/insights.html:416
+msgid "Ladder favorites tournaments skip"
+msgstr ""
+
+#: templates/insights.html:435
+msgid "Rising & Falling"
+msgstr ""
+
+#: templates/insights.html:437
+#, python-format
+msgid ""
+"Biggest ladder usage moves from %(prev)s to %(last)s on the %(fmt)s "
+"ladder."
+msgstr ""
+
+#: templates/privacy.html:152
+msgid "Last updated:"
+msgstr ""
+
+#: templates/privacy.html:155
+msgid ""
+"The short version: MunchStats has no accounts, no logins, and no "
+"passwords, and it runs no analytics and no ads. You can browse every page"
+" without telling us who you are and without being counted. The only "
+"things we ever receive are what you choose to type into the contact form."
+" The Android app collects nothing at all. We have never sold data and "
+"never will."
+msgstr ""
+
+#: templates/privacy.html:159
+msgid "Who runs this site"
+msgstr ""
+
+#: templates/privacy.html:161
+msgid ""
+"MunchStats (munchstats.com) and the MunchStats Android app are run by an "
+"individual developer as a non-commercial side project. This policy covers"
+" both the website and the app. For anything in it, reach us at the "
+"contact address at the bottom of this page."
+msgstr ""
+
+#: templates/privacy.html:166
+msgid "What the website collects"
+msgstr ""
+
+#: templates/privacy.html:169
+msgid "Analytics"
+msgstr ""
+
+#: templates/privacy.html:170
+msgid ""
+"None. MunchStats used Google Analytics until September 2026. It has been "
+"removed and nothing replaced it: there is no analytics script, no "
+"tracking pixel, and no fingerprinting anywhere on the site. We genuinely "
+"do not measure your visit."
+msgstr ""
+
+#: templates/privacy.html:174
+msgid "The contact form"
+msgstr ""
+
+#: templates/privacy.html:175
+msgid "If you send a message through the contact page, we receive:"
+msgstr ""
+
+#: templates/privacy.html:177
+msgid "The category you picked and the message you wrote"
+msgstr ""
+
+#: templates/privacy.html:178
+msgid "Your email address (optional, and only used to reply to you)"
+msgstr ""
+
+#: templates/privacy.html:179
+msgid ""
+"The page you were on when you opened the form, if you left that field "
+"filled in"
+msgstr ""
+
+#: templates/privacy.html:180
+msgid "Your interface language, so we know which language to reply in"
+msgstr ""
+
+#: templates/privacy.html:182
+msgid ""
+"The message is delivered to a private email inbox. It is not stored in a "
+"database and is never used for marketing. We keep messages for as long as"
+" it takes to deal with them; you can ask us to delete yours at any time."
+msgstr ""
+
+#: templates/privacy.html:183
+msgid ""
+"Your IP address is used while the form is being submitted, to check the "
+"captcha and to enforce the rate limit described below, but it is not "
+"included in the message we receive and is not stored anywhere afterwards."
+msgstr ""
+
+#: templates/privacy.html:187
+msgid "App tester applications"
+msgstr ""
+
+#: templates/privacy.html:188
+msgid ""
+"Before the Android app was released on Google Play in December 2026, the "
+"app page had a form for applying to test it. That form has closed, and "
+"the site no longer collects anything through it."
+msgstr ""
+
+#: templates/privacy.html:189
+msgid ""
+"Applications already received (an email address, a phone model and "
+"Android version, a few answers about how you play, and an optional note) "
+"are in the same private inbox as contact messages. They are kept only "
+"while testing continues and are then deleted. If you were picked, your "
+"email address is also on the app's tester list in the Google Play "
+"Console. You can ask us to delete your application, or to take you off "
+"that list, at any time."
+msgstr ""
+
+#: templates/privacy.html:193
+msgid "Spam protection"
+msgstr ""
+
+#: templates/privacy.html:194
+msgid ""
+"The contact form is protected by Cloudflare Turnstile. When you submit "
+"it, your IP address and a challenge token are sent to Cloudflare to "
+"confirm you are not a bot. We also keep a short-lived, in-memory count of"
+" recent submissions per IP address to rate-limit the form. That list "
+"holds at most 1,000 addresses for one hour and is erased whenever the "
+"server restarts. It is never written to disk."
+msgstr ""
+
+#: templates/privacy.html:198
+msgid "Server logs"
+msgstr ""
+
+#: templates/privacy.html:199
+msgid ""
+"The site is hosted on Heroku, whose routing layer keeps standard short-"
+"term request logs (IP address, requested URL, timestamp, user agent) for "
+"operational and security purposes. We do not build profiles from them."
+msgstr ""
+
+#: templates/privacy.html:204
+msgid "Cookies and browser storage"
+msgstr ""
+
+#: templates/privacy.html:207
+msgid "Strictly functional: never leaves your browser"
+msgstr ""
+
+#: templates/privacy.html:209
+msgid "a cookie remembering whether you chose English or Spanish. Lasts one year."
+msgstr ""
+
+#: templates/privacy.html:210
+msgid "local storage holding your chosen site theme."
+msgstr ""
+
+#: templates/privacy.html:211
+msgid "local storage holding the teams you imported into the damage calculator."
+msgstr ""
+
+#: templates/privacy.html:212
+msgid "local storage remembering whether you collapsed the calculator import box."
+msgstr ""
+
+#: templates/privacy.html:213
+msgid ""
+"local storage remembering whether you collapsed the calculator's "
+"explanation."
+msgstr ""
+
+#: templates/privacy.html:214
+msgid ""
+"session storage remembering whether you were looking at the usage stats "
+"or the calculator. Cleared when you close the tab."
+msgstr ""
+
+#: templates/privacy.html:215
+msgid ""
+"local storage holding your Spread Solver cases: the teams and "
+"interactions you entered."
+msgstr ""
+
+#: templates/privacy.html:216
+msgid ""
+"local storage holding the Draft Scout comparisons you saved, and whether "
+"you turned on its full list of presets."
+msgstr ""
+
+#: templates/privacy.html:217
+msgid ""
+"local storage remembering that you closed the banner about the Android "
+"app."
+msgstr ""
+
+#: templates/privacy.html:222
+msgid "Nothing else"
+msgstr ""
+
+#: templates/privacy.html:223
+msgid ""
+"That is the complete list. MunchStats sets no analytics cookies, no "
+"advertising cookies, and no cross-site tracking cookies of any kind. "
+"Everything above is set by the site itself, stays in your browser, and "
+"exists only to remember a preference you chose or work you saved."
+msgstr ""
+
+#: templates/privacy.html:224
+msgid ""
+"Because the site is served through Cloudflare, Cloudflare sets a security"
+" cookie (__cf_bm) to distinguish human visitors from bots. It is used "
+"only to protect the site from abuse and is not used to track you across "
+"the web."
+msgstr ""
+
+#: templates/privacy.html:229
+msgid "Third parties your browser contacts"
+msgstr ""
+
+#: templates/privacy.html:231
+msgid ""
+"Almost none. Every script, stylesheet, font and image a normal MunchStats"
+" page needs is served from munchstats.com itself. The JavaScript "
+"libraries the site uses (jQuery, Chart.js, Font Awesome) used to load "
+"from public CDNs, and the header buttons used to load code from Ko-fi and"
+" Twitter; all of that is now hosted here, so browsing the site sends your"
+" IP address to nobody but us."
+msgstr ""
+
+#: templates/privacy.html:232
+msgid ""
+"Exactly two exceptions remain, and neither happens on an ordinary page "
+"view:"
+msgstr ""
+
+#: templates/privacy.html:234
+msgid "challenges.cloudflare.com: the captcha, loaded only on the contact page"
+msgstr ""
+
+#: templates/privacy.html:235
+msgid ""
+"replay.pokemonshowdown.com: the battle replay player, loaded only on a "
+"replay page you chose to open"
+msgstr ""
+
+#: templates/privacy.html:237
+msgid ""
+"Links to other sites (Smogon, Limitless, RK9, Google Play, Ko-fi, Twitter"
+" and so on) are ordinary links. Nothing is requested from those companies"
+" unless you click through, at which point their own privacy policies "
+"apply."
+msgstr ""
+
+#: templates/privacy.html:241
+msgid "No ads, no affiliates"
+msgstr ""
+
+#: templates/privacy.html:242
+msgid ""
+"MunchStats carries no advertising and no affiliate links. It previously "
+"showed eBay merchandise listings; those were removed in September 2026 "
+"along with the analytics, so no commercial third party is involved in a "
+"page you load. The site is funded by occasional donations and by the "
+"person who runs it."
+msgstr ""
+
+#: templates/privacy.html:247
+msgid "The MunchStats Android app"
+msgstr ""
+
+#: templates/privacy.html:249
+msgid ""
+"The app collects no personal data. It contains no analytics SDK, no "
+"crash-reporting SDK, no advertising SDK, and no tracking of any kind. It "
+"does not ask for your location, contacts, camera, files, or any other "
+"sensitive permission."
+msgstr ""
+
+#: templates/privacy.html:250
+msgid ""
+"It needs network access, plus the ordinary Android permission for audio "
+"settings so it can play Pokémon cries. Everything it downloads is stored "
+"on your device so the app keeps working offline, and so are the teams you"
+" build and your settings. That data stays on your phone, is not sent "
+"anywhere unless you choose to share it, and is deleted when you clear the"
+" app data or uninstall the app."
+msgstr ""
+
+#: templates/privacy.html:251
+msgid "To get its data, the app contacts:"
+msgstr ""
+
+#: templates/privacy.html:253
+msgid "munchstats.com, for statistics and app data"
+msgstr ""
+
+#: templates/privacy.html:254
+msgid ""
+"raw.githubusercontent.com (GitHub), where MunchStats publishes the files "
+"the app downloads"
+msgstr ""
+
+#: templates/privacy.html:255
+msgid "play.pokemonshowdown.com, for battle sprites and Pokémon cries"
+msgstr ""
+
+#: templates/privacy.html:256
+msgid ""
+"replay.pokemonshowdown.com, for the log of a battle you watch that is not"
+" already on your phone"
+msgstr ""
+
+#: templates/privacy.html:257
+msgid ""
+"pokepast.es, only when you import a team from a Pokepaste link or choose "
+"to publish one. Publishing sends the team and its title to Pokepaste, "
+"which makes it a public page."
+msgstr ""
+
+#: templates/privacy.html:259
+msgid ""
+"Each of these sees what any web server sees: an IP address and which file"
+" was asked for. The app never sends an identity along with those "
+"requests, because it does not have one. GitHub, Pokémon Showdown and "
+"Pokepaste handle their own server logs under their own privacy policies."
+msgstr ""
+
+#: templates/privacy.html:260
+msgid ""
+"Report a bug or send feedback in the app's Settings, and the button on "
+"its error screen, open the contact form above in your browser with the "
+"app version, your phone model and your Android version filled in, plus "
+"the error message when it comes from the error screen. Nothing is sent "
+"until you submit the form, and you can change or remove any of it first."
+msgstr ""
+
+#: templates/privacy.html:261
+msgid ""
+"The app is distributed through Google Play, which handles downloads and "
+"updates under Google's own privacy policy. Google shows us only "
+"aggregated statistics, such as install counts, the Android versions and "
+"phone models in use, and crash rates that Android reports from phones "
+"whose owners allow it. None of it identifies you."
+msgstr ""
+
+#: templates/privacy.html:266
+msgid "Tournament and player data"
+msgstr ""
+
+#: templates/privacy.html:268
+msgid ""
+"MunchStats displays competitive results (player names, placements, and "
+"team lists) gathered from publicly published sources: Pokémon Showdown "
+"usage statistics and public replays, Limitless, RK9.gg, the community-run"
+" VGCPastes spreadsheet, and Pokepaste. We publish only information those "
+"sources already make public, and we do not add anything to it."
+msgstr ""
+
+#: templates/privacy.html:269
+msgid ""
+"If you are a player and want your name or team removed from the site, "
+"contact us and we will take it down."
+msgstr ""
+
+#: templates/privacy.html:274
+msgid "Your rights"
+msgstr ""
+
+#: templates/privacy.html:276
+msgid ""
+"Depending on where you live (for example under the GDPR in the EU/UK, or "
+"the CCPA in California), you may have the right to request access to the "
+"personal data we hold about you, to have it corrected or deleted, to "
+"object to how we process it, or to receive a copy of it."
+msgstr ""
+
+#: templates/privacy.html:277
+msgid ""
+"In practice we hold very little: unless you have emailed us, used the "
+"contact form or applied to test the app, we almost certainly hold nothing"
+" that identifies you. Where we do process data, the legal basis is our "
+"legitimate interest in keeping the site running, secure, and useful. "
+"Email us to exercise any of these rights and we will respond as quickly "
+"as we reasonably can. We do not sell personal information, and we never "
+"have."
+msgstr ""
+
+#: templates/privacy.html:282
+msgid "Children"
+msgstr ""
+
+#: templates/privacy.html:284
+msgid ""
+"MunchStats is a competitive statistics tool intended for a general "
+"audience aged 13 and over. It is not directed at children under 13, and "
+"we do not knowingly collect personal information from them. If you "
+"believe a child has sent us personal information through the contact form"
+" or an app tester application, email us and we will delete it."
+msgstr ""
+
+#: templates/privacy.html:289
+msgid "Security and changes to this policy"
+msgstr ""
+
+#: templates/privacy.html:291
+msgid "Security"
+msgstr ""
+
+#: templates/privacy.html:292
+msgid ""
+"The site is served over HTTPS. Because there are no accounts, there are "
+"no passwords to steal and no stored profile to breach."
+msgstr ""
+
+#: templates/privacy.html:295
+msgid "Changes"
+msgstr ""
+
+#: templates/privacy.html:296
+msgid ""
+"If this policy changes we will update the date at the top of the page. "
+"Significant changes will also be noted on the About page."
+msgstr ""
+
+#: templates/replays.html:600
+msgid "Replay Searcher"
+msgstr ""
+
+#: templates/replays.html:601
+msgid "Select Format"
+msgstr ""
+
+#: templates/replays.html:608
+msgid "Filter By Pokemon"
+msgstr ""
+
+#: templates/replays.html:610 templates/teams.html:620
+msgid "Find All Pokemon on a Team"
+msgstr ""
+
+#: templates/replays.html:611 templates/teams.html:621
+msgid "Find Any Pokemon on a Team"
+msgstr ""
+
+#: templates/replays.html:614
+msgid "Filter By Players"
+msgstr ""
+
+#: templates/replays.html:618
+msgid "Options"
+msgstr ""
+
+#: templates/replays.html:619
+msgid "Hide Bot Accounts"
+msgstr ""
+
+#: templates/replays.html:620
+msgid "Pokemon Participated in Battle"
+msgstr ""
+
+#: templates/replays.html:621
+msgid "Pokemon is on Winning Team"
+msgstr ""
+
+#: templates/replays.html:622
+msgid "Filter By Rating"
+msgstr ""
+
+#: templates/replays.html:623
+msgid "Max Rating (eg. '1500')"
+msgstr ""
+
+#: templates/replays.html:624
+msgid "Show Usage Score (Beta)"
+msgstr ""
+
+#: templates/replays.html:625
+msgid ""
+"Usage Score is the collective percentage usage of a team based on usage "
+"statistics."
+msgstr ""
+
+#: templates/replays.html:626
+msgid "Filter By Usage Score"
+msgstr ""
+
+#: templates/replays.html:628
+msgid "Search Replays"
+msgstr ""
+
+#: templates/replays.html:632
+msgid "Top Replays"
+msgstr ""
+
+#: templates/replays.html:636 templates/replays.html:652
+#: templates/teams.html:676
+msgid "Loading..."
+msgstr ""
+
+#: templates/replays.html:637
+msgid "No Replays Found."
+msgstr ""
+
+#: templates/replays.html:638
+msgid "Error: Unable to get replays."
+msgstr ""
+
+#: templates/replays.html:641
+msgid "Player 1"
+msgstr ""
+
+#: templates/replays.html:642
+msgid "Player 2"
+msgstr ""
+
+#: templates/replays.html:643
+msgid "Score"
+msgstr ""
+
+#: templates/replays.html:644
+msgid "Date"
+msgstr ""
+
+#: templates/replays.html:650
+msgid "Top Team Compositions"
+msgstr ""
+
+#: templates/replays.html:653
+msgid "No team data found."
+msgstr ""
+
+#: templates/replays.html:654
+msgid "Error: Unable to get rankings."
+msgstr ""
+
+#: templates/teams.html:610
+msgid "Team Search"
+msgstr ""
+
+#: templates/teams.html:611
+msgid "Repository"
+msgstr ""
+
+#: templates/teams.html:618
+msgid "Pokemon Search"
+msgstr ""
+
+#: templates/teams.html:624
+msgid "Advanced Options"
+msgstr ""
+
+#: templates/teams.html:626
+msgid "Player Search"
+msgstr ""
+
+#: templates/teams.html:630
+msgid "Filters"
+msgstr ""
+
+#: templates/teams.html:631
+msgid "Has EV Spreads"
+msgstr ""
+
+#: templates/teams.html:632
+msgid "Has"
+msgstr ""
+
+#: templates/teams.html:633
+msgid "Has Team Report"
+msgstr ""
+
+#: templates/teams.html:635
+msgid "Sort Results"
+msgstr ""
+
+#: templates/teams.html:637
+msgid "Newest First"
+msgstr ""
+
+#: templates/teams.html:638
+msgid "Oldest First"
+msgstr ""
+
+#: templates/teams.html:639
+msgid "Random Order"
+msgstr ""
+
+#: templates/teams.html:642
+msgid "Search Teams"
+msgstr ""
+
+#: templates/teams.html:643
+msgid "Show Random Team"
+msgstr ""
+
+#: templates/teams.html:645 templates/tournaments.html:1030
+#: templates/tournaments.html:1045
+msgid ""
+"Separate Pokémon with commas; words in one group must match the same team"
+" member, so \"Kingambit Focus Sash\" means a Kingambit"
+msgstr ""
+
+#: templates/teams.html:646 templates/tournaments.html:1031
+#: templates/tournaments.html:1046
+msgid "holding"
+msgstr ""
+
+#: templates/teams.html:646
+msgid ""
+"a Focus Sash. Use the Player Search for players, events, ranks and team "
+"IDs. Click a team to view its full sets."
+msgstr ""
+
+#: templates/teams.html:649
+msgid "follow"
+msgstr ""
+
+#: templates/teams.html:651
+msgid "or browse the"
+msgstr ""
+
+#: templates/teams.html:652
+msgid "full spreadsheet"
+msgstr ""
+
+#: templates/teams.html:653
+msgid "Data refreshes every 12 hours."
+msgstr ""
+
+#: templates/teams.html:655
+msgid "Online tournament teams from"
+msgstr ""
+
+#: templates/teams.html:663
+msgid "Limitless Tournament Results"
+msgstr ""
+
+#: templates/teams.html:664
+msgid "Best-performing teams from online events, grouped by identical 6 Pokémon"
+msgstr ""
+
+#: templates/teams.html:677
+msgid "No teams found."
+msgstr ""
+
+#: templates/teams.html:678
+msgid "Error: Unable to load teams."
+msgstr ""
+
+#: templates/teams.html:680
+msgid "Load More"
+msgstr ""
+
+#: templates/teams.html:686
+msgid "Team Viewer"
+msgstr ""
+
+#: templates/teams.html:688
+msgid "Open on Pokepaste"
+msgstr ""
+
+#: templates/teams.html:694
+msgid "Loading sets..."
+msgstr ""
+
+#: templates/teams.html:701
+msgid "Leaving MunchStats"
+msgstr ""
+
+#: templates/teams.html:702
+msgid "This will open an external link in a new tab:"
+msgstr ""
+
+#: templates/teams.html:706
+msgid "Cancel"
+msgstr ""
+
+#: templates/tools.html:85
+msgid "Chrome extensions for Pokemon Showdown"
+msgstr ""
+
+#: templates/tools.html:88 templates/tools.html:94
+msgid "Chrome Extension"
+msgstr ""
+
+#: templates/tools.html:89
+msgid ""
+"Save, watch, and analyze Pokemon Showdown VGC replays locally with PASRS-"
+"inspired analysis. Automatic replay saving, a local replay library "
+"grouped by team, and deep stats including usage/win rates, lead combos, "
+"Tera frequency, move usage, matchup breakdowns, and ELO graphs, all fully"
+" private in your browser."
+msgstr ""
+
+#: templates/tools.html:90 templates/tools.html:96
+msgid "Get Extension"
+msgstr ""
+
+#: templates/tools.html:95
+msgid ""
+"Train smarter for VGC on Pokemon Showdown. Toggleable features that "
+"simulate real competitive conditions: hide battle info for hardcore mode,"
+" lock in moves with no take-backs, force animations, hide Elo/identities,"
+" and pin Open Team Sheets. Build practice habits that translate directly "
+"to in-person play."
+msgstr ""
+
+#: templates/tools_draft.html:459
+msgid ""
+"Check a whole roster at once instead of one Pokémon at a time. Add your "
+"opponent's draft on the right and yours on the left, then ask who has "
+"Fake Out, priority, speed control or screens, and see exactly how much "
+"Speed investment it takes to outspeed each of them. It reports the "
+"numbers; the team building stays yours."
+msgstr ""
+
+#: templates/tools_draft.html:465
+msgid "Usage from"
+msgstr ""
+
+#: templates/tools_draft.html:477
+msgid "Play style"
+msgstr ""
+
+#: templates/tools_draft.html:479
+msgid "Doubles / VGC"
+msgstr ""
+
+#: templates/tools_draft.html:484
+msgid "Consider for me"
+msgstr ""
+
+#: templates/tools_draft.html:488
+msgid "Consider for them"
+msgstr ""
+
+#: templates/tools_draft.html:493
+msgid "Copy link"
+msgstr ""
+
+#: templates/tools_draft.html:494
+msgid "Clear"
+msgstr ""
+
+#: templates/tools_draft.html:499
+msgid "Name this comparison…"
+msgstr ""
+
+#: templates/tools_draft.html:500
+msgid "Save"
+msgstr ""
+
+#: templates/tools_draft.html:503
+msgid "Delete"
+msgstr ""
+
+#: templates/tools_draft.html:510
+msgid "My roster"
+msgstr ""
+
+#: templates/tools_draft.html:516 templates/tools_draft.html:535
+msgid "Add a Pokémon…"
+msgstr ""
+
+#: templates/tools_draft.html:520 templates/tools_draft.html:539
+msgid "Paste a list or Showdown export"
+msgstr ""
+
+#: templates/tools_draft.html:522
+msgid "Incineroar, Rillaboom, Amoonguss… or paste a full Showdown team"
+msgstr ""
+
+#: templates/tools_draft.html:523 templates/tools_draft.html:542
+msgid "Add these"
+msgstr ""
+
+#: templates/tools_draft.html:529
+msgid "Opponent roster"
+msgstr ""
+
+#: templates/tools_draft.html:541
+msgid ""
+"Paste their whole draft: one per line, comma separated, or a Showdown "
+"export"
+msgstr ""
+
+#: templates/tools_draft.html:551
+msgid "Add a specific move or ability…"
+msgstr ""
+
+#: templates/tools_draft.html:560
+msgid "Move coverage"
+msgstr ""
+
+#: templates/tools_draft.html:563
+msgid "By move"
+msgstr ""
+
+#: templates/tools_draft.html:564
+msgid "By Pokémon"
+msgstr ""
+
+#: templates/tools_draft.html:565
+msgid "Grid"
+msgstr ""
+
+#: templates/tools_draft.html:569
+#, python-format
+msgid ""
+"Only matches are listed. A Pokémon or a move with nothing to show is "
+"summarised on one line at the end rather than filling a column with "
+"blanks. A percentage is how often that Pokémon actually runs the move on "
+"the selected ladder; “can learn” and “does run” are different questions "
+"and the second is usually the one that matters. No percentage means no "
+"usage data, which is not the same as 0%%."
+msgstr ""
+
+#: templates/tools_draft.html:575
+msgid "What it takes to outspeed"
+msgstr ""
+
+#: templates/tools_draft.html:577
+msgid ""
+"For every Pokémon on their side, the least investment that gets you past "
+"it, reported for a neutral and a +Speed nature separately, because "
+"whether that nature slot is free depends on what else you need it for. "
+"Turn on Choice Scarf, Tailwind or a boost above to have those options "
+"costed too, on either side. A Mega is listed alongside its pre-Mega "
+"forme, since Mega Evolution happens during the game and the slower row is"
+" a real turn."
+msgstr ""
+
+#: templates/tools_draft.html:583
+msgid "Speed investment curve"
+msgstr ""
+
+#: templates/tools_draft.html:585
+msgid ""
+"Every investment amount that actually raises the stat, and which of their"
+" benchmarks it newly beats. Investment stops paying at the last tick. "
+"Past that, the points buy nothing against this roster. Speed ties are "
+"shown as ties, never as wins."
+msgstr ""
+
+#: templates/tools_draft.html:591
+msgid "Speed ladder"
+msgstr ""
+
+#: templates/tools_draft.html:593
+msgid ""
+"Both rosters merged and sorted. Opponents appear at three benchmarks "
+"because their real spread is unknown: uninvested, max neutral, and max "
+"with a boosting nature."
+msgstr ""
+
+#: templates/tools_draft.html:599
+msgid ""
+"Legality comes from Pokémon Showdown's published learnsets, filtered to "
+"this generation's sources only, so a move that exists solely as a past-"
+"generation entry is not counted. Usage percentages come from Smogon "
+"monthly statistics for the selected format and rating. Opponent Speed "
+"benchmarks are assumptions, not reads: if you know a spread from a "
+"replay, the Spread Solver will pin it down."
+msgstr ""
+
+#: templates/tools_draft.html:600
+msgid ""
+"Names are matched loosely, so “Hisuian Zoroark”, “Zoroark-Hisui” and "
+"“Zoroark Hisuian” all resolve to the same Pokémon. Check the chips to "
+"confirm it picked what you meant. Megas are included with their own "
+"stats, typing and ability; their movepool is the base forme's, marked †."
+msgstr ""
+
+#: templates/tools_draft.html:601
+msgid ""
+"The roster follows the selected format, because the rule sets disagree "
+"about which Pokémon exist: Runerigus and Mr. Rime are absent from "
+"Scarlet/Violet but present in both National Dex and Champions, while "
+"Rillaboom and Flutter Mane are in the first two and not in Champions. "
+"Champions also spends 66 stat points rather than 508 EVs, so its Speed "
+"panel is measured in SP."
+msgstr ""
+
+#: templates/tools_solver.html:508
+msgid ""
+"Work backwards from a battle. Enter the teams you know, log what each "
+"attack actually did and who moved first, and the solver keeps only the EV"
+" spreads that could have produced every number you saw, ranked by how "
+"likely the damage rolls were and how often real players run that spread."
+msgstr ""
+
+#: templates/tools_solver.html:523
+msgid "Export JSON"
+msgstr ""
+
+#: templates/tools_solver.html:524
+msgid "Import JSON"
+msgstr ""
+
+#: templates/tools_solver.html:525
+msgid "Clear all"
+msgstr ""
+
+#: templates/tools_solver.html:531
+msgid "How this works"
+msgstr ""
+
+#: templates/tools_solver.html:534
+msgid ""
+"Add every team involved and paste the teamsheets. Open Team Sheets give "
+"you species, item, ability, Tera and nature but no EVs, which is exactly "
+"the gap this fills. Leave an EV box blank to mark it unknown; type a "
+"number to pin it."
+msgstr ""
+
+#: templates/tools_solver.html:535
+#, python-format
+msgid ""
+"Log the interactions. Every attack you saw is a constraint: \"this move "
+"took Dragonite from 100%% to 35%%\" rules out every spread that could not"
+" land in that window."
+msgstr ""
+
+#: templates/tools_solver.html:536
+msgid ""
+"Log speed order too. Who moved first is often the sharpest constraint on "
+"a Speed EV, and it costs nothing to record."
+msgstr ""
+
+#: templates/tools_solver.html:537
+msgid ""
+"Hit Solve. Damage is calculated in your browser with the same "
+"@smogon/calc engine the site's calculator uses; the priors come from "
+"ladder usage and published team pastes."
+msgstr ""
+
+#: templates/tools_solver.html:539
+msgid "Reading the results."
+msgstr ""
+
+#: templates/tools_solver.html:539
+msgid ""
+"Fit is the chance a spread produces every number you logged (a spread "
+"that needs the maximum roll four times running scores badly). Prior is "
+"how often that spread actually shows up in ladder usage and in published "
+"EV spreads for this format. The headline spread is the best combination "
+"of the two: when two spreads fit equally well, the one players actually "
+"run wins."
+msgstr ""
+
+#: templates/tools_solver.html:540
+msgid "Damage rolls."
+msgstr ""
+
+#: templates/tools_solver.html:540
+msgid ""
+"A single observation rarely pins a stat down; several overlapping ones "
+"do. Log spread moves, hits on your own ally, resisted hits and chip "
+"damage. Every one of them narrows the range."
+msgstr ""
+
+#: templates/tools_solver.html:541
+msgid "Accuracy."
+msgstr ""
+
+#: templates/tools_solver.html:541
+#, python-format
+msgid ""
+"Enter exact HP numbers when you have them. Percentages carry a tolerance "
+"(default ±1%%) because Showdown rounds what it shows you; loosen it if "
+"you are reading a number off a stream."
+msgstr ""
+
+#: templates/tools_solver.html:542
+msgid ""
+"Everything is stored in this browser only. Nothing is uploaded. Use "
+"Export JSON to move a case between devices."
+msgstr ""
+
+#: templates/tools_solver.html:550
+msgid "Paste each teamsheet. Blank EV boxes are what the solver goes looking for."
+msgstr ""
+
+#: templates/tools_solver.html:551
+msgid "+ Add team"
+msgstr ""
+
+#: templates/tools_solver.html:560
+msgid "Interactions"
+msgstr ""
+
+#: templates/tools_solver.html:561
+msgid "Every damage roll and every speed order you can remember."
+msgstr ""
+
+#: templates/tools_solver.html:562
+msgid "+ Damage"
+msgstr ""
+
+#: templates/tools_solver.html:563
+msgid "+ Speed order"
+msgstr ""
+
+#: templates/tools_solver.html:564
+msgid "Collapse all"
+msgstr ""
+
+#: templates/tools_solver.html:565
+msgid "Expand all"
+msgstr ""
+
+#: templates/tools_solver.html:573
+msgid "Solved spreads"
+msgstr ""
+
+#: templates/tools_solver.html:574
+msgid ""
+"Re-picks every Pokémon against the others as they actually stand, so an "
+"unknown attacker and an unknown defender resolve each other. Off is "
+"faster and slightly less accurate."
+msgstr ""
+
+#: templates/tools_solver.html:575
+msgid "Cross-reference teams"
+msgstr ""
+
+#: templates/tools_solver.html:578
+msgid "Use published EV spreads"
+msgstr ""
+
+#: templates/tools_solver.html:581
+msgid "Solve"
+msgstr ""
+
+#: templates/tools_solver.html:593
+msgid "Team output"
+msgstr ""
+
+#: templates/tools_solver.html:594
+msgid ""
+"A complete, legal set for every Pokémon: solved where the rolls settled "
+"it, inferred everywhere else."
+msgstr ""
+
+#: templates/tools_solver.html:595
+msgid "Build sets"
+msgstr ""
+
+#: templates/tools_solver.html:603
+msgid ""
+"Damage is calculated locally with @smogon/calc. Ladder spread usage comes"
+" from Smogon monthly stats; published EV spreads come from"
+msgstr ""
+
+#: templates/tools_solver.html:605
+msgid ""
+"Estimates are only as good as the interactions you log. Treat a spread "
+"with one supporting roll as a guess, not a read."
+msgstr ""
+
+#: templates/tournaments.html:718
+msgid "No Tournament Data"
+msgstr ""
+
+#: templates/tournaments.html:719
+msgid ""
+"Official tournament data has not been scraped and Limitless online data "
+"is unavailable. Try again shortly."
+msgstr ""
+
+#: templates/tournaments.html:747
+msgid "Win Rate"
+msgstr ""
+
+#: templates/tournaments.html:760
+msgid "Search for a Tournament"
+msgstr ""
+
+#: templates/tournaments.html:767
+msgid "Online (Limitless)"
+msgstr ""
+
+#: templates/tournaments.html:806
+msgid "Day 2"
+msgstr ""
+
+#: templates/tournaments.html:813
+msgid "Min. players per tournament"
+msgstr ""
+
+#: templates/tournaments.html:826
+msgid "Placement cut"
+msgstr ""
+
+#: templates/tournaments.html:860
+msgid "Overview"
+msgstr ""
+
+#: templates/tournaments.html:1020 templates/tournaments.html:1049
+msgid "Loading teams..."
+msgstr ""
+
+#: templates/tournaments.html:1031
+msgid "a Focus Sash. Player names work too."
+msgstr ""
+
+#: templates/tournaments.html:1034
+msgid "Loading standings..."
+msgstr ""
+
+#: templates/tournaments.html:1046
+msgid "a Focus Sash. Players and tournaments work too."
+msgstr ""
+
+#: templates/tournaments.html:1057
+msgid "Search tournaments..."
+msgstr ""
+
+#: templates/tournaments.html:1060
+msgid "No tournaments found."
+msgstr ""
+
+#: templates/tournaments.html:1075
+msgid "Tournament data from"
+msgstr ""
+

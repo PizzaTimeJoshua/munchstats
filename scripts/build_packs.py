@@ -26,10 +26,10 @@ screen works offline. Beside each pack is the same data compact
 "compact"; apps that know it download that one, older ones the pack.
 
 Usage:
-    python build_packs.py                  # latest month, every format
-    python build_packs.py --month 2026-08
-    python build_packs.py --formats gen9vgc2026regi,gen9ou
-    python build_packs.py --jobs 4         # default: one per core, capped at 8
+    python scripts/build_packs.py                  # latest month, every format
+    python scripts/build_packs.py --month 2026-08
+    python scripts/build_packs.py --formats gen9vgc2026regi,gen9ou
+    python scripts/build_packs.py --jobs 4         # default: one per core, capped at 8
 """
 
 import argparse
@@ -42,15 +42,19 @@ import time
 
 # Workers import app.py for its data layer, not to serve traffic.
 os.environ.setdefault("MUNCHSTATS_NO_WARM", "1")
+# Run as a file (python scripts/...): put the repo root, not scripts/, first
+# on the path, so app and the munchstats package import. Spawned workers
+# re-run this module, so they get it too.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Paths and filenames come from mobile_api so the builder and the routes that
 # serve these files cannot disagree about where a pack lives.
-from mobile_api import (  # noqa: E402  (after the env var above)
+from munchstats.mobile_api import (  # noqa: E402  (after the env var above)
     PACK_DIRNAME,
     PACK_MANIFEST_NAME as MANIFEST_NAME,
     pack_filename,
 )
-import compact_packs  # noqa: E402
+from munchstats import compact_packs  # noqa: E402
 
 
 def _build_one(job):
@@ -62,7 +66,7 @@ def _build_one(job):
     """
     month, format_code, rating, out_dir = job
     import app as A
-    import mobile_api
+    from munchstats import mobile_api
 
     index = A.fetch_index_data(format_code, rating, month)
     species = (index or {}).get("pokemon") or {}

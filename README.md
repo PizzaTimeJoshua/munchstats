@@ -33,7 +33,7 @@
 ### Tournament Stats
 - Merged tournament hub at `/tournaments/` with two data sources: official (RK9.gg) events and online (Limitless) events
 - **Official (RK9.gg):** per-tournament usage stats with day-based filtering (Day 1, Day 2, Top 16, Top 8), player standings with team compositions, and per-Pokémon win rates
-  - Mega forms are resolved from held stones here too (Champions-regulation events), at scrape/aggregation time; `python scrape_tournaments.py --reaggregate` rebuilds saved tournaments through the current aggregation logic without re-scraping
+  - Mega forms are resolved from held stones here too (Champions-regulation events), at scrape/aggregation time; `python scripts/scrape_tournaments.py --reaggregate` rebuilds saved tournaments through the current aggregation logic without re-scraping
 - **Online (Limitless):** aggregated usage stats from recent Limitless online VGC tournaments (data from [Limitless TCG](https://play.limitlesstcg.com/)), deep-linkable at `/limitless/`
   - Mega forms are resolved from held stones at the decklist level (a Charizard holding Charizardite Y counts as Charizard-Mega-Y), so usage stats, win rates, teams, and archetypes all track each forme separately — matching the Showdown ladder's native form listings
   - Rolling 30-day window per regulation format; only formats with recent events and public team data are offered
@@ -55,7 +55,7 @@
 - Filters: has EV spreads, has rental/replica code, has tournament report; sort by newest/oldest/random
 - Team cards with Pokémon and item sprites, player/event/rank metadata, and source/report links
 - In-site team viewer: the raw Showdown paste, from the published copy (Pokepaste itself only for a team newer than it)
-- Reads the copy `publish_teams.py` publishes to the `teams-data` branch every 6 hours (see Data Pipeline), re-read hourly, with the sheet and Pokepaste as fallback
+- Reads the copy `scripts/publish_teams.py` publishes to the `teams-data` branch every 6 hours (see Data Pipeline), re-read hourly, with the sheet and Pokepaste as fallback
 
 ### Meta Insights
 - Analysis page at `/insights/` combining the site's data sources into three reports per VGC regulation:
@@ -144,7 +144,7 @@ Three sub-tabs at `/tools/`:
 - **VGCPastes cache:** `cache/vgcpastes/` (sheet tabs, Pokepaste texts newer than the published copy) — copied from the `teams-data` branch at runtime, safe to delete
 - **Replay-data cache:** `cache/replays/` (replay JSONs pulled from the `replay-data` branch, with `.etag` sidecars) — fetched lazily at runtime, safe to delete
 - **EV corpus cache:** `cache/ev_corpus/` (per-species EV spreads parsed out of VGCPastes pokepastes for the Spread Solver, 12h TTL) — fetched lazily at runtime, safe to delete
-- **Translations:** `translations/es/LC_MESSAGES/messages.po` (+ compiled `.mo`, committed), `messages.pot` template, `babel.cfg`
+- **Translations:** `translations/es/LC_MESSAGES/messages.po` (+ compiled `.mo`, committed), `translations/messages.pot` template, `babel.cfg`
 - **Metadata:** `stats/pokedex.json`, `stats/moves.json`, `stats/items.json`, `stats/abilities.json`, `stats/forms_index.json`, `stats/meta_names.json`
 - **Learnsets:** `stats/learnsets_gen9.json` (SV dex, Gen 9 sources only — 983 Pokémon, ~610KB) and `stats/learnsets_natdex.json` (National Dex: every species, moves from any generation, each labelled with the newest generation it came from — 1377 Pokémon, ~1.3MB). Champions uses its own movepools from `champions_index_static.json`, plus 77 Megas grafted on: that index is built from the Champions mod's learnsets, where Mega Evolution is a held stone rather than a species, so it lists only base formes — a Mega is added when its base forme is on the roster, taking the base's movepool and the Mega's own stats, typing and ability (this picks up the Champions-only Megas such as Mega Raichu and Mega Victreebel too). Without them "Mega Charizard Y" resolved to plain Charizard, which is the silently-wrong-forme failure the resolver exists to avoid. Two files rather than one with per-move generation tags: a draft is played under one rule set at a time, so the useful thing is an index that is internally consistent and can be named in the UI. Built by `buildLearnsets()` from Showdown's `learnsets.json`, keeping only sources tagged for this gen so transfer-only moves cannot leak in. Move ids are interned into a shared list and referenced by index. Two inheritance rules apply: evolutions keep their pre-evolutions' moves (Incineroar's Fake Out is an egg move on Litten — its own entry is a Gen 7 event and is correctly dropped), and a forme with no Gen 9 movepool of its own falls back to its base forme (every Therian forme has an entry carrying only pre-Gen-9 sources). The fallback does not *merge*, which is what keeps Wicked Blow and Surging Strikes on separate Urshifu formes — and it takes the base's **fully resolved** pool, not just its own entry, or a Mega would silently lose the moves its base inherits from pre-evolutions. Megas and Primals are kept despite their `Past` flag (see Draft Scout); `inheritsMovepool` lists the formes whose pool came from another forme
 - **Champions mod:** `stats/champions_moves.json`, `stats/champions_abilities.json`
@@ -203,9 +203,9 @@ Three sub-tabs at `/tools/`:
 - `GET /replays/api/default` → default replay listing
 - `GET /replays/api/rankings` → team usage rankings
 
-### Mobile API v1 (`mobile_api.py`)
+### Mobile API v1 (`munchstats/mobile_api.py`)
 Versioned, offline-oriented endpoints for the Android app (repo: `munchstats-app`).
-Shaping and revision rules live in `mobile_api.py`; the routes are in `app.py`.
+Shaping and revision rules live in `munchstats/mobile_api.py`; the routes are in `app.py`.
 
 - `GET /api/v1/meta` → months, formats and rating cutoffs the app may request
 - `GET /api/v1/sync/manifest?month=` → a content-derived `revision` per format/rating dataset, plus one covering the whole month
@@ -252,9 +252,9 @@ stat-only signature of the month's directories (building one opens ~250 files:
 
 **Detail packs are precomputed, not built on request.** A 300-species format
 takes ~13 s to assemble; the dyno runs one worker with eight threads and also
-serves the website, so that is not a request. `build_packs.py` writes one
+serves the website, so that is not a request. `scripts/build_packs.py` writes one
 gzipped file per format/rating into `stats/<month>/_packs/` plus a manifest.
-Run it after `update_all_data.py`; packs are a pure function of the split stats.
+Run it after `scripts/update_all_data.py`; packs are a pure function of the split stats.
 Files are written with `mtime=0`, so rebuilding unchanged data produces
 byte-identical output rather than looking like a change to everything downstream.
 
@@ -269,16 +269,16 @@ URL; `/api/v1/pack/<format>/<rating>/` remains as a local fallback for
 development, where nothing is published yet (`PACK_BASE_URL=""` forces it).
 
 Publishing a month is part of the monthly update: once the stats are split,
-`update_all_data.py` builds the month's packs (`build_packs.py`) and publishes
-them to `mobile-packs` (`publish_packs.py`, in a temporary worktree that checks
+`scripts/update_all_data.py` builds the month's packs (`scripts/build_packs.py`) and publishes
+them to `mobile-packs` (`scripts/publish_packs.py`, in a temporary worktree that checks
 out only that month's folder, rebasing onto the workflows' own pushes if they
 land first):
 
 ```bash
-python update_all_data.py                # ... ends by building and publishing the packs
-python update_all_data.py --no-publish   # build them, publish later:
-python publish_packs.py --month <month>  #   (--dry-run commits without pushing)
-python update_all_data.py --no-packs     # neither
+python scripts/update_all_data.py                # ... ends by building and publishing the packs
+python scripts/update_all_data.py --no-publish   # build them, publish later:
+python scripts/publish_packs.py --month <month>  #   (--dry-run commits without pushing)
+python scripts/update_all_data.py --no-packs     # neither
 ```
 
 Then commit the month's stats to `main` and deploy: the app changes month when
@@ -297,13 +297,13 @@ workflow files never repeats a job main already does:
 | `update-teams.yml` | every 6 hours | VGCPastes teams and pastes, and the app's team packs → `teams-data` |
 | `update-replay-stats.yml` | 4×/day | replay lists and team rankings, and the app's replay files and coded battles (`app/`) → `replay-data` |
 
-`build_builder_rules.mjs` resolves one Showdown commit and compiles its
+`scripts/build_builder_rules.mjs` resolves one Showdown commit and compiles its
 Champions format definitions, tiers, learnsets, moves, items, abilities, and
 rulesets into data-only JSON. The app bundles a snapshot and checks the
 published copy when Champions rules are needed. Run
-`node build_builder_rules.mjs --ref <Showdown SHA>` to reproduce a snapshot.
+`node scripts/build_builder_rules.mjs --ref <Showdown SHA>` to reproduce a snapshot.
 
-Tournament packs (`tournament_packs.py`, shared by both builders) carry each
+Tournament packs (`munchstats/tournament_packs.py`, shared by both builders) carry each
 event's numbers exactly as the tournament pages compute them — the builders
 call the same functions — with every cut, the standings with team sheets, and
 every round's pairings. Text shared across Pokémon (move tooltips, item
@@ -319,7 +319,7 @@ runs refer to it by position — players copy sets, and a month of M-C events
 had 42,000 slots but 15,000 distinct sets — so a regulation's online month is
 about 330 KB and an official regulation 30–350 KB.
 
-The Teams tab's VGCPastes packs come from `publish_teams.py` on `teams-data`:
+The Teams tab's VGCPastes packs come from `scripts/publish_teams.py` on `teams-data`:
 one per repository (`app/<repo>.json.gz`, listed in `app/index.json`), each
 team with its paste parsed into sets by the calc import's own helpers — about
 250 bytes a team gzipped, roughly 1 MB for all four repositories.
@@ -390,37 +390,49 @@ stats/
   replays/                    Replay data (bundled snapshot; fresh copies pulled from replay-data branch)
   pokedex.json, moves.json, items.json, abilities.json, etc.
 translations/
+  messages.pot                Translation template (pybabel extract)
   es/LC_MESSAGES/             Spanish catalog (messages.po + compiled messages.mo)
 .github/workflows/
   update-replay-stats.yml     Scheduled replay-stats update (GitHub Actions)
   update-teams.yml            VGCPastes teams → teams-data, every 6 hours
 app.py                        Flask application
-limitless_stats.py            Limitless API client + online tournament usage aggregation
-insights.py                   Meta insight report builders (pure functions over loaded data)
-draft_tools.py                Draft Scout engine: movepool queries, preset groups, Speed maths
-vgcpastes.py                  VGCPastes sheet client + team search
-build_replay_packs.py         Builds the app's replay files (run by update-replay-stats.yml)
-build_sprite_pack.py          Builds the replay player's Mystery Dungeon sprite pack (run by update-replay-stats.yml)
-build_battle_packs.py         Codes each replay's battle for the app to watch offline (same workflow)
-battle_codec.py               The battle codec: canonical battle lines, the model, the file formats
-publish_teams.py              Publishes VGCPastes teams, pastes and the app's team packs (teams-data)
-og_card.py                    Open Graph stat card renderer (Pillow, Flask-free)
-mobile_api.py                 Mobile API v1 payload shaping + sync revisions (Flask-free)
-build_packs.py                Precomputes the app's offline detail packs (run by update_all_data.py)
-publish_packs.py              Publishes a month's packs to the mobile-packs branch (run by update_all_data.py)
-update_all_data.py            Data pipeline (downloads, splits, generates trends)
-scrape_tournaments.py         Tournament data scraper (RK9.gg)
+munchstats/                   Modules the site imports
+  limitless_stats.py          Limitless API client + online tournament usage aggregation
+  insights.py                 Meta insight report builders (pure functions over loaded data)
+  draft_tools.py              Draft Scout engine: movepool queries, preset groups, Speed maths
+  vgcpastes.py                VGCPastes sheet client + team search
+  replay_db.py                Replay search databases (one SQLite file per format): build + query
+  og_card.py                  Open Graph stat card renderer (Pillow, Flask-free)
+  mobile_api.py               Mobile API v1 payload shaping + sync revisions (Flask-free)
+  tournament_packs.py         Shared shaping for the app's tournament packs, official and Limitless
+  compact_packs.py            Compact layout for the app's usage packs
+  battle_codec.py             The battle codec: canonical battle lines, the model, the file formats
+scripts/                      Data jobs; run from the repo root as python scripts/<name>.py
+  update_all_data.py          Data pipeline (downloads, splits, generates trends)
+  scrape_tournaments.py       Tournament data scraper (RK9.gg)
+  build_packs.py              Precomputes the app's offline detail packs (run by update_all_data.py)
+  publish_packs.py            Publishes a month's packs to the mobile-packs branch (run by update_all_data.py)
+  build_champions_pack.py     Precomputes the in-game Champions packs (update-champions-packs.yml)
+  build_tournament_packs.py   Precomputes the official tournament packs (update-tournament-packs.yml)
+  publish_limitless.py        Publishes Limitless data and the app's packs (limitless-data)
+  publish_teams.py            Publishes VGCPastes teams, pastes and the app's team packs (teams-data)
+  build_replay_packs.py       Builds the app's replay files (run by update-replay-stats.yml)
+  build_replay_db.py          Builds the site's replay search databases (same workflow)
+  build_battle_packs.py       Codes each replay's battle for the app to watch offline (same workflow)
+  build_sprite_pack.py        Builds the replay player's Mystery Dungeon sprite pack (same workflow)
+  build_builder_rules.mjs     Champions teambuilder legality snapshot (update-builder-rules.yml)
+  build_sprite_strips.py      Slices the icon sheet into strips for the mobile app
+  smogon-calc-browser.js      Entry point for the bundled Smogon calc (npm run build:calc)
 babel.cfg                     pybabel extraction config
-messages.pot                  Translation template
 Procfile
 requirements.txt
 package.json
 ```
 
 ## Data Pipeline
-Run `update_all_data.py` to update all data:
+Run `scripts/update_all_data.py` to update all data:
 ```bash
-python update_all_data.py
+python scripts/update_all_data.py
 ```
 This will:
 1. Download latest Pokémon data (pokedex, moves, items, abilities, sprites) and build the Gen 9 learnset index
@@ -433,21 +445,21 @@ This will:
 
 To update tournament data separately:
 ```bash
-python scrape_tournaments.py
-python scrape_tournaments.py --pairings   # refetch only pairings (and records) for saved events
-python scrape_tournaments.py --missing-teams   # fetch only team lists a scrape failed to get (e.g. the network dropped)
+python scripts/scrape_tournaments.py
+python scripts/scrape_tournaments.py --pairings   # refetch only pairings (and records) for saved events
+python scripts/scrape_tournaments.py --missing-teams   # fetch only team lists a scrape failed to get (e.g. the network dropped)
 ```
 The scraper is VGC-only: RK9 lists TCG events beside VGC ones, and they are skipped. Each new event is tagged with `app.py`'s `CURRENT_VGC_FORMAT`, the regulation being played now, which is what a format's pages pick their tournaments by. `--format <code>` tags it with another (a backfill, or a region still on the previous regulation), and a `--force` re-scrape keeps the format the event was saved with. Each event also gets `pairings.json` — every round's matches, who played whom and who won — which is what the app's player runs are built from. **Records come from those results**, not from the "(W-L-T)" RK9 prints beside each name: in Swiss rounds that record already includes the round, and the old parser added the round's result again, so every saved record carried a duplicate of the player's last game (a champion who played 17 rounds was saved as 16-2 instead of 15-2). `--pairings` rewrote the records of every saved event; two players sharing a name are left as they were, since the pairings cannot tell them apart.
 
 ### Limitless Online Data
-The site reads Limitless data from the **`limitless-data` branch**, not from the [Limitless API](https://docs.limitlesstcg.com/developer.html). `.github/workflows/update-limitless.yml` runs `publish_limitless.py` every two hours — the only thing that calls the API — which fetches new events' standings and pairings (finished events of 25+ players from the last 90 days; the previous snapshot seeds each run, so only unseen events are fetched) and publishes them as one force-pushed commit, so the branch never grows:
+The site reads Limitless data from the **`limitless-data` branch**, not from the [Limitless API](https://docs.limitlesstcg.com/developer.html). `.github/workflows/update-limitless.yml` runs `scripts/publish_limitless.py` every two hours — the only thing that calls the API — which fetches new events' standings and pairings (finished events of 25+ players from the last 90 days; the previous snapshot seeds each run, so only unseen events are fetched) and publishes them as one force-pushed commit, so the branch never grows:
 - `limitless/` — formats, the event list, and each event's standings and pairings, in the shapes `limitless_stats` caches, so everything past the fetch is unchanged.
 - `app/` — the mobile app's packs: each regulation's 30-day stats at every size tier and cut, and one pack per event in that window.
 
 At runtime `limitless_stats` copies what it needs into `cache/limitless/` (the format list cached 12 hours, the event list 1 hour, standings forever), and the cache is still warmed at startup — from GitHub's CDN now, so a dyno restart costs Limitless nothing. Anything not published falls back to the API as before; `LIMITLESS_API_FALLBACK=0` turns that off, and `LIMITLESS_SOURCE=api` reads the API directly (what the publisher does). `LIMITLESS_API_KEY` sends an access key with API requests (optional; the workflow reads it from a repository secret of the same name).
 
 ### VGCPastes Team Data
-The site reads VGCPastes teams from the **`teams-data` branch**. `.github/workflows/update-teams.yml` runs `publish_teams.py` every six hours — the only thing that reads the sheet and pokepast.es — which reads each repository's tab of the public spreadsheet, fetches the Pokepaste of every team the previous snapshot lacks (pastes never change, so only new teams'; one request a second, newest first, within a 30-minute budget), and publishes one force-pushed commit:
+The site reads VGCPastes teams from the **`teams-data` branch**. `.github/workflows/update-teams.yml` runs `scripts/publish_teams.py` every six hours — the only thing that reads the sheet and pokepast.es — which reads each repository's tab of the public spreadsheet, fetches the Pokepaste of every team the previous snapshot lacks (pastes never change, so only new teams'; one request a second, newest first, within a 30-minute budget), and publishes one force-pushed commit:
 
 - `site/<repo>.json.gz` — the tab as `vgcpastes` parses it; `site/pastes/<repo>.json.gz` — `{paste id: text}` for its teams
 - `app/index.json`, `app/<repo>.json.gz` — the mobile app's packs, each team's paste parsed into sets
@@ -459,19 +471,19 @@ Six hours rather than the twelve the site used to cache the sheet for: a check t
 
 The same run works out which players are bots (`bot_list.py` in the scraper). Showdown gives registered bots a rank of their own, and `https://pokemonshowdown.com/users/<id>.json` reports it: `group == 10` is the bot rank, and the numbers are not a ranking, so only equality means anything. A name is resolved once and remembered in the scraper's `stats/`, inside the path the workflow's cache carries between runs, so a run only asks Showdown about names it has never seen — busiest first under a budget, which is what matters, since bots are high-volume by nature: in Reg M-C the 400 busiest accounts cover 45% of the format's replays. The accounts found are published as `bot-players.json` beside the replay lists (and bundled at `stats/replays/bot-players.json` as the fallback; without it nothing is hidden). The searcher hides their games unless **Hide Bot Accounts** is unticked, and the team rankings are built without them altogether — a team's record would otherwise be made of games the searcher will not show, and farming bots inflates a rating and a win rate as surely as being one does. Accounts that ladder like bots without carrying the rank can be pinned by hand in the scraper's `bot-overrides.json`.
 
-The same run builds the mobile app's replay files into `app/` on that branch (`build_replay_packs.py`, standard library only, so the workflow checks out just it and two data files): each format's replays split into one small file per upload day — a past day never changes, so after the first download the app fetches only today's every six hours — plus the top 500 teams per format, a species → [icon, Showdown sprite id] table, each format's Pokémon (`species.json.gz`), so the app downloads only the battle sprites of the formats a user keeps, and the bot accounts (`bots.json.gz`, a kilobyte) so the app hides their games as the site does — its own file, not a mark on each replay, because a day file is kept by content hash and marking them would have every install fetch every day again. About 10 MB for all formats; the app searches it on the phone rather than asking the site, and fetches a battle's log from Showdown only when it is watched.
+The same run builds the mobile app's replay files into `app/` on that branch (`scripts/build_replay_packs.py`, standard library only, so the workflow checks out just it and two data files): each format's replays split into one small file per upload day — a past day never changes, so after the first download the app fetches only today's every six hours — plus the top 500 teams per format, a species → [icon, Showdown sprite id] table, each format's Pokémon (`species.json.gz`), so the app downloads only the battle sprites of the formats a user keeps, and the bot accounts (`bots.json.gz`, a kilobyte) so the app hides their games as the site does — its own file, not a mark on each replay, because a day file is kept by content hash and marking them would have every install fetch every day again. About 10 MB for all formats; the app searches it on the phone rather than asking the site, and fetches a battle's log from Showdown only when it is watched.
 
-Then the battles themselves (`build_battle_packs.py`, with `battle_codec.py`): every replay's battle coded small enough that a month of every format is about 25 MB, where the logs are nearly 2 GB. The codec keeps what the battle shows — the protocol lines and open team sheets, nicknames as species — and drops chat, timers and the like; everything it keeps comes back exactly. Each decision in a battle (which command, which Pokémon, which move, how much HP) is coded against what the battle has shown so far, by a context-mixing model trained on the format's recent games and shipped to the app as a table: `app/battles/<format>/model-<id>.bin.gz`, one a month, and `app/battles/<format>/<day>.bin`, one battle per replay in that day's replays file, in its order. `index.json` lists them: the format's models under `battles`, each day's battle file on its row with the revision of the replays file it follows. The phone decodes one battle at a time against the model (the app's `src/replays/codec`, a port of the decoder, checked against files this builds). The build starts from the files last published: a model is kept for its month and a coded battle never changes, so a run codes only new replays — the first run's backfill takes a few runs, 90 minutes at a time, and replays not coded yet are fetched from Showdown by the app.
+Then the battles themselves (`scripts/build_battle_packs.py`, with `munchstats/battle_codec.py`): every replay's battle coded small enough that a month of every format is about 25 MB, where the logs are nearly 2 GB. The codec keeps what the battle shows — the protocol lines and open team sheets, nicknames as species — and drops chat, timers and the like; everything it keeps comes back exactly. Each decision in a battle (which command, which Pokémon, which move, how much HP) is coded against what the battle has shown so far, by a context-mixing model trained on the format's recent games and shipped to the app as a table: `app/battles/<format>/model-<id>.bin.gz`, one a month, and `app/battles/<format>/<day>.bin`, one battle per replay in that day's replays file, in its order. `index.json` lists them: the format's models under `battles`, each day's battle file on its row with the revision of the replays file it follows. The phone decodes one battle at a time against the model (the app's `src/replays/codec`, a port of the decoder, checked against files this builds). The build starts from the files last published: a model is kept for its month and a coded battle never changes, so a run codes only new replays — the first run's backfill takes a few runs, 90 minutes at a time, and replays not coded yet are fetched from Showdown by the app.
 
-And the replay player's Mystery Dungeon sprites (`build_sprite_pack.py`, with Pillow): every Pokémon the replays show, as the [PMD Sprite Collab](https://sprites.pmdcollab.org) ([SpriteCollab](https://github.com/PMDCollab/SpriteCollab)) draws it -- and its portrait, for the player's team preview -- which shares its sprites under CC BY-NC 4.0 — free, non-commercial use, with the artists credited; the app lists them. Each Pokémon's sheets are cut to the animations the player uses (Idle, Attack, Shoot, SpAttack, Rotate, Charge, Hurt, Sleep) and the facings it shows — toward and away from the viewer, and for moves aimed at a foe the diagonals too, so a Pokémon attacking across the field in doubles turns to its target — trimmed to what is drawn, each drawing kept once, packed into one image, scaled twice for crisp pixels and saved as a palette PNG, `app/pmd/<sprite id>.png` with its portrait beside: about 16 KB each, some 23 MB for about 1,430 Pokémon (those the collab has only a portrait of yet, a portrait alone), and a change fetches just that one again. `app/pmd/index.json.gz` says where each animation's frames are in its image, how long each shows, where the Pokémon stands in them, where its portrait is, and who drew each; `index.json` lists it under `pmd`. Built on the files last published, so only sprites the collab has changed since are fetched; a run that cannot reach the collab publishes the pack as it was.
+And the replay player's Mystery Dungeon sprites (`scripts/build_sprite_pack.py`, with Pillow): every Pokémon the replays show, as the [PMD Sprite Collab](https://sprites.pmdcollab.org) ([SpriteCollab](https://github.com/PMDCollab/SpriteCollab)) draws it -- and its portrait, for the player's team preview -- which shares its sprites under CC BY-NC 4.0 — free, non-commercial use, with the artists credited; the app lists them. Each Pokémon's sheets are cut to the animations the player uses (Idle, Attack, Shoot, SpAttack, Rotate, Charge, Hurt, Sleep) and the facings it shows — toward and away from the viewer, and for moves aimed at a foe the diagonals too, so a Pokémon attacking across the field in doubles turns to its target — trimmed to what is drawn, each drawing kept once, packed into one image, scaled twice for crisp pixels and saved as a palette PNG, `app/pmd/<sprite id>.png` with its portrait beside: about 16 KB each, some 23 MB for about 1,430 Pokémon (those the collab has only a portrait of yet, a portrait alone), and a change fetches just that one again. `app/pmd/index.json.gz` says where each animation's frames are in its image, how long each shows, where the Pokémon stands in them, where its portrait is, and who drew each; `index.json` lists it under `pmd`. Built on the files last published, so only sprites the collab has changed since are fetched; a run that cannot reach the collab publishes the pack as it was.
 
 The raw replay cache is carried between workflow runs via `actions/cache`, seeded from a release asset on the private scraper repo. Requires one repository secret, `SCRAPER_TOKEN` (fine-grained PAT with Contents:Read on the scraper repo); until it is set, runs are silent no-ops. It can also be triggered manually via `workflow_dispatch`.
 
 ### Translations (i18n)
 UI strings are wrapped with Flask-Babel; the Spanish catalog lives in `translations/es/LC_MESSAGES/`. To update after adding or changing strings:
 ```bash
-pybabel extract -F babel.cfg -o messages.pot .
-pybabel update -i messages.pot -d translations
+pybabel extract -F babel.cfg -o translations/messages.pot .
+pybabel update -i translations/messages.pot -d translations
 # ...edit translations/es/LC_MESSAGES/messages.po...
 pybabel compile -d translations
 ```

@@ -249,7 +249,7 @@ function isDamagingMove(move) {
 }
 
 function moveBasePowerLabel(move, field = null) {
-  if (!isDamagingMove(move)) return "—";
+  if (!isDamagingMove(move)) return "-";
   if (variableBasePowerType(move) === "targetWeight" && field?.targetWeightkg == null) return "20-120 BP";
   return `${getMoveBasePower(move, field || {})} BP`;
 }
@@ -882,14 +882,14 @@ function renderNHKORow(rolls, hp) {
 // ─── QUICK DAMAGE SUMMARY (for move list badges) ──────────────────────────────
 // Returns a short string like "54–64%" or "immune" using defender average stats.
 function quickDamageSummary(attacker, move, defenderData, field, hits = 1) {
-  if (!isDamagingMove(move)) return "—";
+  if (!isDamagingMove(move)) return "-";
   const useManual = defenderData.defenderMode === "manual" && defenderData.customStats;
   const defStats = useManual ? defenderData.customStats : defenderData.averageStats;
-  if (!defStats) return "—";
+  if (!defStats) return "-";
   const official = calcOfficialResult(attacker, move, defenderData, field, hits, attacker.customStats, defStats);
   const result = official || calcMultihitRolls(attacker, move, defStats,
     defenderData.types, defenderData.tera, defenderData.ability, defenderData.item, field, undefined, hits);
-  if (!result) return "—";
+  if (!result) return "-";
   if (result.immune) return "immune";
   const hp = defStats.hp || 1;
   const minP = (result.rolls[0] / hp * 100).toFixed(0);
@@ -899,7 +899,7 @@ function quickDamageSummary(attacker, move, defenderData, field, hits = 1) {
 
 // Quick damage for reverse (defender attacks user Pokemon using average stats)
 function quickReverseSummary(defenderData, move, attacker, field, hits = 1) {
-  if (!isDamagingMove(move)) return "—";
+  if (!isDamagingMove(move)) return "-";
   const defStats = (defenderData.defenderMode === "manual" && defenderData.customStats)
     ? defenderData.customStats : defenderData.averageStats;
   const defAsAttacker = {
@@ -922,7 +922,7 @@ function quickReverseSummary(defenderData, move, attacker, field, hits = 1) {
   const official = calcOfficialResult(defAsAttacker, move, attacker, field, hits, defStats, attacker.customStats);
   const result = official || calcMultihitRolls(defAsAttacker, move, attacker.customStats,
     attacker.types, attacker.tera, attacker.ability, attacker.item, field, undefined, hits);
-  if (!result) return "—";
+  if (!result) return "-";
   if (result.immune) return "immune";
   const minP = (result.rolls[0] / atkHP * 100).toFixed(0);
   const maxP = (result.rolls[result.rolls.length - 1] / atkHP * 100).toFixed(0);
@@ -1228,7 +1228,7 @@ function fillEVTable(nature, evs) {
 function setBaseStatDisplay(baseStats) {
   STAT_KEYS.forEach(k => {
     const el = document.getElementById(`calc-atk-base-${k}`);
-    if (el) el.textContent = baseStats[k] ?? "—";
+    if (el) el.textContent = baseStats[k] ?? "-";
   });
 }
 
@@ -1598,11 +1598,11 @@ function setDefenderStatDisplay(baseStats, avgStats) {
     const finalEl = document.getElementById(`calc-def-final-${k}`);
     const baseVal = baseStats?.[k];
     const avgVal = avgStats?.[k];
-    if (baseEl) baseEl.textContent = baseVal ?? "—";
-    if (avgEl) avgEl.textContent = avgVal ?? "—";
+    if (baseEl) baseEl.textContent = baseVal ?? "-";
+    if (avgEl) avgEl.textContent = avgVal ?? "-";
     if (!finalEl) return;
     if (avgVal == null) {
-      finalEl.textContent = "—";
+      finalEl.textContent = "-";
       finalEl.dataset.base = "";
       finalEl.style.color = "";
       return;
@@ -1638,7 +1638,7 @@ function initCalcAutocomplete(inputId, dropdownId, onSelect) {
   function formatUsage(usage) {
     const text = String(usage ?? "").trim();
     if (!text) return "";
-    // "—" marks a Pokémon with no usage at this rating — it isn't a percentage.
+    // "-" marks a Pokémon with no usage at this rating; it isn't a percentage.
     if (!/[0-9]/.test(text)) return text;
     return text.endsWith("%") ? text : `${text}%`;
   }
@@ -2346,19 +2346,19 @@ function runCalc() {
       if (sc.outPct === 100) { atkResult = `<span style="color:var(--pos-soft)">${t("Outspeeds")}</span>`; oppResult = `<span style="color:var(--neg-soft)">${t("Slower")}</span>`; }
       else if (sc.tiePct === 100) { atkResult = `<span style="color:var(--accent)">${t("Speed tie")}</span>`; oppResult = `<span style="color:var(--accent)">${t("Speed tie")}</span>`; }
       else { atkResult = `<span style="color:var(--neg-soft)">${t("Slower")}</span>`; oppResult = `<span style="color:var(--pos-soft)">${t("Outspeeds")}</span>`; }
-      if (scEl) scEl.innerHTML = `<span style="color:var(--text-disabled)">Spe ${sc.userSpe}${atkTwHtml} vs ${sc.defName} ${defSpeLabel}${defTwHtml}${trHtml} — </span>${atkResult}`;
-      if (scOppEl) scOppEl.innerHTML = `<span style="color:var(--text-disabled)">Spe ${defSpeLabel}${defTwHtml} vs ${atkName} ${sc.userSpe}${atkTwHtml}${trHtml} — </span>${oppResult}`;
+      if (scEl) scEl.innerHTML = `<span style="color:var(--text-disabled)">Spe ${sc.userSpe}${atkTwHtml} vs ${sc.defName} ${defSpeLabel}${defTwHtml}${trHtml}: </span>${atkResult}`;
+      if (scOppEl) scOppEl.innerHTML = `<span style="color:var(--text-disabled)">Spe ${defSpeLabel}${defTwHtml} vs ${atkName} ${sc.userSpe}${atkTwHtml}${trHtml}: </span>${oppResult}`;
     } else {
       // Attacker panel: your speed vs opponent spreads
       const outColor = sc.outPct >= 75 ? "var(--pos-soft)" : sc.outPct >= 40 ? "var(--accent)" : "var(--neg-soft)";
       const tieHtml = sc.tiePct >= 1 ? ` | <span style="color:var(--accent)">${t("Ties")} ${sc.tiePct.toFixed(0)}%</span>` : "";
       const sloHtml = ` | <span style="color:var(--neg-soft)">${t("Slower")} ${sc.sloPct.toFixed(0)}%</span>`;
-      if (scEl) scEl.innerHTML = `<span style="color:var(--text-disabled)">Spe ${sc.userSpe}${atkTwHtml} vs ${sc.defName}${defTwHtml}${trHtml} — </span><span style="color:${outColor}">${t("Outspeeds")} ${sc.outPct.toFixed(0)}%</span>${tieHtml}${sloHtml} <span style="color:var(--text-ghost-2)">${t("of sets")}</span>`;
+      if (scEl) scEl.innerHTML = `<span style="color:var(--text-disabled)">Spe ${sc.userSpe}${atkTwHtml} vs ${sc.defName}${defTwHtml}${trHtml}: </span><span style="color:${outColor}">${t("Outspeeds")} ${sc.outPct.toFixed(0)}%</span>${tieHtml}${sloHtml} <span style="color:var(--text-ghost-2)">${t("of sets")}</span>`;
       // Opponent panel: opponent's perspective (inverted percentages)
       const oppOutColor = sc.sloPct >= 75 ? "var(--pos-soft)" : sc.sloPct >= 40 ? "var(--accent)" : "var(--neg-soft)";
       const oppTieHtml = sc.tiePct >= 1 ? ` | <span style="color:var(--accent)">${t("Ties")} ${sc.tiePct.toFixed(0)}%</span>` : "";
       const oppSloHtml = ` | <span style="color:var(--neg-soft)">${t("Slower")} ${sc.outPct.toFixed(0)}%</span>`;
-      if (scOppEl) scOppEl.innerHTML = `<span style="color:var(--text-disabled)">${sc.defName}${defTwHtml} vs ${atkName} ${sc.userSpe}${atkTwHtml}${trHtml} — </span><span style="color:${oppOutColor}">${t("Outspeeds")} ${sc.sloPct.toFixed(0)}%</span>${oppTieHtml}${oppSloHtml} <span style="color:var(--text-ghost-2)">${t("of sets")}</span>`;
+      if (scOppEl) scOppEl.innerHTML = `<span style="color:var(--text-disabled)">${sc.defName}${defTwHtml} vs ${atkName} ${sc.userSpe}${atkTwHtml}${trHtml}: </span><span style="color:${oppOutColor}">${t("Outspeeds")} ${sc.sloPct.toFixed(0)}%</span>${oppTieHtml}${oppSloHtml} <span style="color:var(--text-ghost-2)">${t("of sets")}</span>`;
     }
   }
 
@@ -2379,7 +2379,7 @@ function runCalc() {
   if (source === "attacker") {
     if (!isDamagingMove(move)) {
       const reason = move.category === "Status" ? "is a status move" : "does not have supported damage data";
-      html = `<div class="calc-result-section"><div style="color:var(--text-dim)">${move.name} ${reason} — no damage to calculate.</div></div>`;
+      html = `<div class="calc-result-section"><div style="color:var(--text-dim)">${move.name} ${reason}, so there is no damage to calculate.</div></div>`;
     } else if (defender.defenderMode === "manual" && defender.customStats) {
       // Manual mode: single-result calc against specific stats
       const official = calcOfficialResult(attacker, move, defender, effectiveField, hits, attacker.customStats, defender.customStats);
@@ -2394,7 +2394,7 @@ function runCalc() {
   } else {
     if (!isDamagingMove(move)) {
       const reason = move.category === "Status" ? "is a status move" : "does not have supported damage data";
-      html = `<div class="calc-result-section"><div style="color:var(--text-dim)">${move.name} ${reason} — no damage to calculate.</div></div>`;
+      html = `<div class="calc-result-section"><div style="color:var(--text-dim)">${move.name} ${reason}, so there is no damage to calculate.</div></div>`;
     } else {
       const defStats = (defender.defenderMode === "manual" && defender.customStats)
         ? defender.customStats : defender.averageStats;
@@ -2676,7 +2676,7 @@ function renderCalcDataNote(side, data) {
   const rating = String(window.selectedRating ?? "0");
   const tiers = (data.dataRatings || []).map(String).filter(r => r !== rating);
   const fallback = tiers.length ? ` Try the ${tiers[tiers.length - 1]}+ rating.` : "";
-  el.textContent = `No usage data for ${data.name} at ${rating}+ — showing base stats only.${fallback}`;
+  el.textContent = `No usage data for ${data.name} at ${rating}+. Showing base stats only.${fallback}`;
   el.style.display = "";
 }
 
@@ -2845,7 +2845,7 @@ async function onDefenderChange(opts = {}) {
     setDefenderStatDisplay({}, {});
     const presetDisplay = document.getElementById("calc-defender-preset-display");
     const presetDrop = document.getElementById("calc-defender-preset-dropdown");
-    if (presetDisplay) { presetDisplay.textContent = "— load a Pokémon first —"; presetDisplay.dataset.value = ""; }
+    if (presetDisplay) { presetDisplay.textContent = "Load a Pokémon first"; presetDisplay.dataset.value = ""; }
     if (presetDrop) presetDrop.innerHTML = "";
     const natureEl = document.getElementById("calc-defender-nature");
     if (natureEl) {
@@ -3074,12 +3074,12 @@ function resetCalcPokemonState() {
 
   const atkPresetDisplay = document.getElementById("calc-attacker-preset-display");
   const atkPresetDrop = document.getElementById("calc-attacker-preset-dropdown");
-  if (atkPresetDisplay) { atkPresetDisplay.textContent = "— load a Pokémon first —"; atkPresetDisplay.dataset.value = ""; }
+  if (atkPresetDisplay) { atkPresetDisplay.textContent = "Load a Pokémon first"; atkPresetDisplay.dataset.value = ""; }
   if (atkPresetDrop) atkPresetDrop.innerHTML = "";
 
   const defPresetDisplay = document.getElementById("calc-defender-preset-display");
   const defPresetDrop = document.getElementById("calc-defender-preset-dropdown");
-  if (defPresetDisplay) { defPresetDisplay.textContent = "— load a Pokémon first —"; defPresetDisplay.dataset.value = ""; }
+  if (defPresetDisplay) { defPresetDisplay.textContent = "Load a Pokémon first"; defPresetDisplay.dataset.value = ""; }
   if (defPresetDrop) defPresetDrop.innerHTML = "";
 
   setBaseStatDisplay({});
@@ -3095,7 +3095,7 @@ function resetDefenderUI() {
 
   const defPresetDisplay = document.getElementById("calc-defender-preset-display");
   const defPresetDrop = document.getElementById("calc-defender-preset-dropdown");
-  if (defPresetDisplay) { defPresetDisplay.textContent = "— load a Pokémon first —"; defPresetDisplay.dataset.value = ""; }
+  if (defPresetDisplay) { defPresetDisplay.textContent = "Load a Pokémon first"; defPresetDisplay.dataset.value = ""; }
   if (defPresetDrop) defPresetDrop.innerHTML = "";
 
   setDefenderMode("average");

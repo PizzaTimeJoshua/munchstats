@@ -152,7 +152,7 @@
       <p class="updated">{{ _('Last updated:') }} {{ privacy_updated }}</p>
 
       <p class="intro">
-        {{ _('The short version: MunchStats has no accounts, no logins, and no passwords, and it runs no analytics and no ads. You can browse every page without telling us who you are and without being counted. The only things we ever receive are what you choose to type into the contact form or the app tester application. The Android app collects nothing at all. We have never sold data and never will.') }}
+        {{ _('The short version: MunchStats has no accounts, no logins, and no passwords, and it runs no analytics and no ads. You can browse every page without telling us who you are and without being counted. The only things we ever receive are what you choose to type into the contact form. The Android app collects nothing at all. We have never sold data and never will.') }}
       </p>
 
       <div class="faq-section">
@@ -175,31 +175,23 @@
           <p>{{ _('If you send a message through the contact page, we receive:') }}</p>
           <ul>
             <li>{{ _('The category you picked and the message you wrote') }}</li>
-            <li>{{ _('Your email address — optional, and only used to reply to you') }}</li>
+            <li>{{ _('Your email address (optional, and only used to reply to you)') }}</li>
             <li>{{ _('The page you were on when you opened the form, if you left that field filled in') }}</li>
             <li>{{ _('Your interface language, so we know which language to reply in') }}</li>
           </ul>
           <p style="margin-top: 8px;">{{ _('The message is delivered to a private email inbox. It is not stored in a database and is never used for marketing. We keep messages for as long as it takes to deal with them; you can ask us to delete yours at any time.') }}</p>
-          <p style="margin-top: 8px;">{{ _('Your IP address is used while the form is being submitted — to check the captcha and to enforce the rate limit described below — but it is not included in the message we receive and is not stored anywhere afterwards.') }}</p>
+          <p style="margin-top: 8px;">{{ _('Your IP address is used while the form is being submitted, to check the captcha and to enforce the rate limit described below, but it is not included in the message we receive and is not stored anywhere afterwards.') }}</p>
         </div>
 
         <div class="faq-item">
-          <h3>{{ _('The app tester application') }}</h3>
-          <p>{{ _('If you apply to test the Android app on the app page, we receive:') }}</p>
-          <ul>
-            <li>{{ _('Your email address — required, because that is where a test invite goes') }}</li>
-            <li>{{ _('The phone and Android version you would test on') }}</li>
-            <li>{{ _('Your answers about what you play, which parts of the app you would use, and how often') }}</li>
-            <li>{{ _('A note, if you add one') }}</li>
-            <li>{{ _('Your interface language, so we know which language to reply in') }}</li>
-          </ul>
-          <p style="margin-top: 8px;">{{ _('The application is delivered to the same private inbox as contact messages. It is not stored in a database and is only used to choose testers and to talk to you about testing. If you are picked, we email you an invite. When a test runs through Google Play, your email address is also added to the app\'s tester list in the Google Play Console so that your Google account can install the test version; Google handles that under its own privacy policy.') }}</p>
-          <p style="margin-top: 8px;">{{ _('We keep applications for as long as testing runs. You can ask us to delete yours, or to take you off the tester list, at any time. Your IP address is handled exactly as it is for the contact form.') }}</p>
+          <h3>{{ _('App tester applications') }}</h3>
+          <p>{{ _('Before the Android app was released on Google Play in December 2026, the app page had a form for applying to test it. That form has closed, and the site no longer collects anything through it.') }}</p>
+          <p style="margin-top: 8px;">{{ _('Applications already received (an email address, a phone model and Android version, a few answers about how you play, and an optional note) are in the same private inbox as contact messages. They are kept only while testing continues and are then deleted. If you were picked, your email address is also on the app\'s tester list in the Google Play Console. You can ask us to delete your application, or to take you off that list, at any time.') }}</p>
         </div>
 
         <div class="faq-item">
           <h3>{{ _('Spam protection') }}</h3>
-          <p>{{ _('The contact form and the app tester application are protected by Cloudflare Turnstile. When you submit either, your IP address and a challenge token are sent to Cloudflare to confirm you are not a bot. We also keep a short-lived, in-memory count of recent submissions per IP address to rate-limit the two forms together — that list holds at most 1,000 addresses for one hour and is erased whenever the server restarts. It is never written to disk.') }}</p>
+          <p>{{ _('The contact form is protected by Cloudflare Turnstile. When you submit it, your IP address and a challenge token are sent to Cloudflare to confirm you are not a bot. We also keep a short-lived, in-memory count of recent submissions per IP address to rate-limit the form. That list holds at most 1,000 addresses for one hour and is erased whenever the server restarts. It is never written to disk.') }}</p>
         </div>
 
         <div class="faq-item">
@@ -212,17 +204,23 @@
         <h2>{{ _('Cookies and browser storage') }}</h2>
 
         <div class="faq-item">
-          <h3>{{ _('Strictly functional — never leaves your browser') }}</h3>
+          <h3>{{ _('Strictly functional: never leaves your browser') }}</h3>
           <ul>
-            <li><code>lang</code> — {{ _('a cookie remembering whether you chose English or Spanish. Lasts one year.') }}</li>
-            <li><code>theme</code> — {{ _('local storage holding your chosen site theme.') }}</li>
-            <li><code>munchstats.calcImportCollapsed</code> — {{ _('local storage remembering whether you collapsed the calculator import box.') }}</li>
+            <li><code>lang</code>: {{ _('a cookie remembering whether you chose English or Spanish. Lasts one year.') }}</li>
+            <li><code>theme</code>: {{ _('local storage holding your chosen site theme.') }}</li>
+            <li><code>munchstats.calcTeams</code>: {{ _('local storage holding the teams you imported into the damage calculator.') }}</li>
+            <li><code>munchstats.calcImportCollapsed</code>: {{ _('local storage remembering whether you collapsed the calculator import box.') }}</li>
+            <li><code>calcExplainerDismissed</code>: {{ _('local storage remembering whether you collapsed the calculator\'s explanation.') }}</li>
+            <li><code>activeTab</code>: {{ _('session storage remembering whether you were looking at the usage stats or the calculator. Cleared when you close the tab.') }}</li>
+            <li><code>munchstats.spreadSolver.v1</code>: {{ _('local storage holding your Spread Solver cases: the teams and interactions you entered.') }}</li>
+            <li><code>munchstats.draft.saved</code>, <code>munchstats.draft.advanced</code>: {{ _('local storage holding the Draft Scout comparisons you saved, and whether you turned on its full list of presets.') }}</li>
+            <li><code>appBannerDismissed</code>: {{ _('local storage remembering that you closed the banner about the Android app.') }}</li>
           </ul>
         </div>
 
         <div class="faq-item">
           <h3>{{ _('Nothing else') }}</h3>
-          <p>{{ _('That is the complete list. MunchStats sets no analytics cookies, no advertising cookies, and no cross-site tracking cookies of any kind. Everything above is set by the site itself, stays in your browser, and exists only to remember a preference you chose.') }}</p>
+          <p>{{ _('That is the complete list. MunchStats sets no analytics cookies, no advertising cookies, and no cross-site tracking cookies of any kind. Everything above is set by the site itself, stays in your browser, and exists only to remember a preference you chose or work you saved.') }}</p>
           <p style="margin-top: 8px;">{{ _('Because the site is served through Cloudflare, Cloudflare sets a security cookie (__cf_bm) to distinguish human visitors from bots. It is used only to protect the site from abuse and is not used to track you across the web.') }}</p>
         </div>
       </div>
@@ -233,10 +231,10 @@
           <p>{{ _('Almost none. Every script, stylesheet, font and image a normal MunchStats page needs is served from munchstats.com itself. The JavaScript libraries the site uses (jQuery, Chart.js, Font Awesome) used to load from public CDNs, and the header buttons used to load code from Ko-fi and Twitter; all of that is now hosted here, so browsing the site sends your IP address to nobody but us.') }}</p>
           <p style="margin-top: 8px;">{{ _('Exactly two exceptions remain, and neither happens on an ordinary page view:') }}</p>
           <ul>
-            <li>{{ _('challenges.cloudflare.com — the captcha, loaded only on the contact page and the app page') }}</li>
-            <li>{{ _('replay.pokemonshowdown.com — the battle replay player, loaded only on a replay page you chose to open') }}</li>
+            <li>{{ _('challenges.cloudflare.com: the captcha, loaded only on the contact page') }}</li>
+            <li>{{ _('replay.pokemonshowdown.com: the battle replay player, loaded only on a replay page you chose to open') }}</li>
           </ul>
-          <p style="margin-top: 8px;">{{ _('Links to other sites (Smogon, Limitless, RK9, Ko-fi, Twitter and so on) are ordinary links. Nothing is requested from those companies unless you click through, at which point their own privacy policies apply.') }}</p>
+          <p style="margin-top: 8px;">{{ _('Links to other sites (Smogon, Limitless, RK9, Google Play, Ko-fi, Twitter and so on) are ordinary links. Nothing is requested from those companies unless you click through, at which point their own privacy policies apply.') }}</p>
         </div>
 
         <div class="faq-item">
@@ -249,16 +247,25 @@
         <h2>{{ _('The MunchStats Android app') }}</h2>
         <div class="faq-item">
           <p>{{ _('The app collects no personal data. It contains no analytics SDK, no crash-reporting SDK, no advertising SDK, and no tracking of any kind. It does not ask for your location, contacts, camera, files, or any other sensitive permission.') }}</p>
-          <p style="margin-top: 8px;">{{ _('The only permission it needs is network access, used solely to download Pokémon statistics from munchstats.com. Those statistics are stored on your device so the app keeps working offline. That cached data stays on your phone, is never transmitted anywhere, and is deleted when you clear the app data or uninstall the app.') }}</p>
-          <p style="margin-top: 8px;">{{ _('Our servers see the same thing any web server sees when the app requests data — an IP address and which statistics were asked for. We do not link those requests to an identity, because the app never sends one.') }}</p>
-          <p style="margin-top: 8px;">{{ _('Test versions given to testers are the same app and collect nothing either. Testers send feedback through the contact form, which is covered above.') }}</p>
+          <p style="margin-top: 8px;">{{ _('It needs network access, plus the ordinary Android permission for audio settings so it can play Pokémon cries. Everything it downloads is stored on your device so the app keeps working offline, and so are the teams you build and your settings. That data stays on your phone, is not sent anywhere unless you choose to share it, and is deleted when you clear the app data or uninstall the app.') }}</p>
+          <p style="margin-top: 8px;">{{ _('To get its data, the app contacts:') }}</p>
+          <ul>
+            <li>{{ _('munchstats.com, for statistics and app data') }}</li>
+            <li>{{ _('raw.githubusercontent.com (GitHub), where MunchStats publishes the files the app downloads') }}</li>
+            <li>{{ _('play.pokemonshowdown.com, for battle sprites and Pokémon cries') }}</li>
+            <li>{{ _('replay.pokemonshowdown.com, for the log of a battle you watch that is not already on your phone') }}</li>
+            <li>{{ _('pokepast.es, only when you import a team from a Pokepaste link or choose to publish one. Publishing sends the team and its title to Pokepaste, which makes it a public page.') }}</li>
+          </ul>
+          <p style="margin-top: 8px;">{{ _('Each of these sees what any web server sees: an IP address and which file was asked for. The app never sends an identity along with those requests, because it does not have one. GitHub, Pokémon Showdown and Pokepaste handle their own server logs under their own privacy policies.') }}</p>
+          <p style="margin-top: 8px;">{{ _('Report a bug or send feedback in the app\'s Settings, and the button on its error screen, open the contact form above in your browser with the app version, your phone model and your Android version filled in, plus the error message when it comes from the error screen. Nothing is sent until you submit the form, and you can change or remove any of it first.') }}</p>
+          <p style="margin-top: 8px;">{{ _('The app is distributed through Google Play, which handles downloads and updates under Google\'s own privacy policy. Google shows us only aggregated statistics, such as install counts, the Android versions and phone models in use, and crash rates that Android reports from phones whose owners allow it. None of it identifies you.') }}</p>
         </div>
       </div>
 
       <div class="faq-section">
         <h2>{{ _('Tournament and player data') }}</h2>
         <div class="faq-item">
-          <p>{{ _('MunchStats displays competitive results — player names, placements, and team lists — gathered from publicly published sources: Pokémon Showdown usage statistics and public replays, Limitless, RK9.gg, the community-run VGCPastes spreadsheet, and Pokepaste. We publish only information those sources already make public, and we do not add anything to it.') }}</p>
+          <p>{{ _('MunchStats displays competitive results (player names, placements, and team lists) gathered from publicly published sources: Pokémon Showdown usage statistics and public replays, Limitless, RK9.gg, the community-run VGCPastes spreadsheet, and Pokepaste. We publish only information those sources already make public, and we do not add anything to it.') }}</p>
           <p style="margin-top: 8px;">{{ _('If you are a player and want your name or team removed from the site, contact us and we will take it down.') }}</p>
         </div>
       </div>
@@ -266,7 +273,7 @@
       <div class="faq-section">
         <h2>{{ _('Your rights') }}</h2>
         <div class="faq-item">
-          <p>{{ _('Depending on where you live — for example under the GDPR in the EU/UK, or the CCPA in California — you may have the right to request access to the personal data we hold about you, to have it corrected or deleted, to object to how we process it, or to receive a copy of it.') }}</p>
+          <p>{{ _('Depending on where you live (for example under the GDPR in the EU/UK, or the CCPA in California), you may have the right to request access to the personal data we hold about you, to have it corrected or deleted, to object to how we process it, or to receive a copy of it.') }}</p>
           <p style="margin-top: 8px;">{{ _('In practice we hold very little: unless you have emailed us, used the contact form or applied to test the app, we almost certainly hold nothing that identifies you. Where we do process data, the legal basis is our legitimate interest in keeping the site running, secure, and useful. Email us to exercise any of these rights and we will respond as quickly as we reasonably can. We do not sell personal information, and we never have.') }}</p>
         </div>
       </div>
@@ -274,7 +281,7 @@
       <div class="faq-section">
         <h2>{{ _('Children') }}</h2>
         <div class="faq-item">
-          <p>{{ _('MunchStats is a competitive statistics tool intended for a general audience aged 13 and over. It is not directed at children under 13, and we do not knowingly collect personal information from them. If you believe a child has sent us personal information through the contact form or the app tester application, email us and we will delete it.') }}</p>
+          <p>{{ _('MunchStats is a competitive statistics tool intended for a general audience aged 13 and over. It is not directed at children under 13, and we do not knowingly collect personal information from them. If you believe a child has sent us personal information through the contact form or an app tester application, email us and we will delete it.') }}</p>
         </div>
       </div>
 

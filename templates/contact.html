@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% block title %}{{ _('Contact') }} | MunchStats{% endblock %}
 
+{# The app's own "Report a bug" links come here with category=app: they
+   have the app already, so no banner for it and no pitch below. #}
+{% block app_banner %}{% if form.category != 'app' %}{{ super() }}{% endif %}{% endblock %}
+
 {% block head %}
 <style>
   body {
@@ -149,13 +153,12 @@
 <div class="container">
   <h1>{{ _('Contact') }}</h1>
   <p class="intro">
-    {{ _('Found a bug? Have a feature idea? Spotted a translation mistake? Let me know here — every message goes straight to my inbox. Leave your email if you would like a reply.') }}
+    {{ _('Found a bug? Have a feature idea? Spotted a translation mistake? Let me know here. Every message goes straight to my inbox. Leave your email if you would like a reply.') }}
   </p>
 
-  {# Not on the app's own "Report a bug" links: those come from testers. #}
   {% if form.category != 'app' and not sent %}
   <p class="intro">
-    {{ _('Want to try the Android app early?') }} <a href="{{ url_for('app_page') }}" style="color: var(--accent);">{{ _('Apply to be a tester') }}</a>
+    {{ _('MunchStats is on Android too.') }} <a href="{{ url_for('app_page') }}" style="color: var(--accent);">{{ _('Get the app') }}</a>
   </p>
   {% endif %}
 

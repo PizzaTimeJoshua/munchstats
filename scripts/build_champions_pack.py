@@ -18,7 +18,7 @@ Layout:
     stats/champions/_manifest.json
 
 Usage:
-    python build_champions_pack.py
+    python scripts/build_champions_pack.py
 
 Normally run by .github/workflows/update-champions-packs.yml, which rebuilds
 and publishes whenever the scraper pushes new battle data.
@@ -27,12 +27,16 @@ and publishes whenever the scraper pushes new battle data.
 import gzip
 import json
 import os
+import sys
 import time
 
 os.environ.setdefault("MUNCHSTATS_NO_WARM", "1")
+# Run as a file (python scripts/...): put the repo root, not scripts/, first
+# on the path, so app and the munchstats package import.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import app as A  # noqa: E402
-import mobile_api  # noqa: E402
+from munchstats import mobile_api  # noqa: E402
 
 OUT_DIR = os.path.join(A.DATA_DIRECTORY, "champions")
 MANIFEST_NAME = "_manifest.json"

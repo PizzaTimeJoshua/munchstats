@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  MunchStats\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-08-23 16:34-0700\n"
+"POT-Creation-Date: 2026-12-26 15:31-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -14,7 +14,44 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: templates/_tabs.html:7 templates/tournaments.html:964
+#: app.py:6720
+msgid "Too many messages from this connection. Please try again later."
+msgstr "Demasiados mensajes desde esta conexión. Inténtalo de nuevo más tarde."
+
+#: app.py:6722
+msgid "Captcha verification failed. Please try again."
+msgstr "La verificación del captcha ha fallado. Inténtalo de nuevo."
+
+#: app.py:6792
+msgid "Please write a few more details in the message."
+msgstr "Por favor, escribe algunos detalles más en el mensaje."
+
+#: app.py:6795
+msgid "That email address doesn't look valid."
+msgstr "Esa dirección de correo no parece válida."
+
+#: app.py:6811
+msgid "Something went wrong sending your message. Please try again later."
+msgstr "Algo salió mal al enviar tu mensaje. Inténtalo de nuevo más tarde."
+
+#: templates/_app_banner.html:8 templates/_app_banner.html:12
+#: templates/app.html:5 templates/app.html:201
+msgid "MunchStats for Android"
+msgstr "MunchStats para Android"
+
+#: templates/_app_banner.html:9 templates/teams.html:689
+msgid "Close"
+msgstr "Cerrar"
+
+#: templates/_app_banner.html:13
+msgid "Free on Google Play, and it works offline."
+msgstr "Gratis en Google Play, y funciona sin conexión."
+
+#: templates/_app_banner.html:15
+msgid "Get"
+msgstr "Obtener"
+
+#: templates/_tabs.html:7 templates/tournaments.html:861
 msgid "Usage Stats"
 msgstr "Estadísticas de Uso"
 
@@ -26,11 +63,12 @@ msgstr "Torneos"
 msgid "Insights"
 msgstr "Análisis"
 
-#: templates/_tabs.html:10 templates/tournaments.html:858
+#: templates/_tabs.html:10 templates/tools_solver.html:549
+#: templates/tournaments.html:751
 msgid "Teams"
 msgstr "Equipos"
 
-#: templates/_tabs.html:12
+#: templates/_tabs.html:13
 msgid "Calc"
 msgstr "Calculadora"
 
@@ -38,12 +76,12 @@ msgstr "Calculadora"
 msgid "Replays"
 msgstr "Replays"
 
-#: templates/_tabs.html:15 templates/tools.html:83
+#: templates/_tabs.html:15
 msgid "Tools"
 msgstr "Herramientas"
 
-#: templates/_tabs.html:18 templates/index.html:2709
-#: templates/insights.html:476 templates/replays.html:670
+#: templates/_tabs.html:18 templates/index.html:2596
+#: templates/insights.html:476 templates/replays.html:671
 #: templates/teams.html:712
 msgid "About"
 msgstr "Acerca de"
@@ -68,18 +106,42 @@ msgstr "Claro"
 msgid "Starry Night"
 msgstr "Noche estrellada"
 
-#: templates/about.html:132
+#: templates/_tabs.html:55
+#, fuzzy
+msgid "Follow"
+msgstr "sigue a"
+
+#: templates/_tools_subtabs.html:48
+msgid "Tools sections"
+msgstr ""
+
+#: templates/_tools_subtabs.html:50 templates/tools.html:84
+#, fuzzy
+msgid "Extensions"
+msgstr "Obtener extensión"
+
+#: templates/_tools_subtabs.html:52 templates/tools_solver.html:507
+#, fuzzy
+msgid "Spread Solver"
+msgstr "Distribución"
+
+#: templates/_tools_subtabs.html:54 templates/tools_draft.html:457
+msgid "Draft Scout"
+msgstr ""
+
+#: templates/about.html:122 templates/privacy.html:309
 msgid "About MunchStats"
 msgstr "Acerca de MunchStats"
 
-#: templates/about.html:134
+#: templates/about.html:124
+#, fuzzy
 msgid ""
 "This here is a side project that I've worked on just for fun. It runs ad-"
-"free! The site does include affiliate eBay merch links — if you happen to"
-" buy something, a small commission helps keep the site running. If I "
-"receive any kind of donation, it'll go directly to keeping this site up. "
-"This site was the product of \"Pikalytics is taking a while to update its"
-" usage stats.\" So instead of waiting, I made this site."
+"free, with no analytics and no trackers of any kind. We collect no "
+"personal data. If I receive any kind of donation, it'll go directly to "
+"keeping this site up. This site was created because \"Pikalytics is "
+"taking a while to update its usage stats.\" So instead of waiting, I made"
+" this site."
 msgstr ""
 "Este es un proyecto personal en el que trabajo solo por diversión. "
 "¡Funciona sin anuncios! El sitio incluye enlaces de afiliado de eBay para"
@@ -89,15 +151,15 @@ msgstr ""
 "tardando en actualizar sus estadísticas de uso.\" Así que en vez de "
 "esperar, hice este sitio."
 
-#: templates/about.html:138
+#: templates/about.html:128
 msgid "FAQ"
 msgstr "Preguntas frecuentes"
 
-#: templates/about.html:140
+#: templates/about.html:130
 msgid "Where does the data come from?"
 msgstr "¿De dónde vienen los datos?"
 
-#: templates/about.html:141
+#: templates/about.html:131
 msgid ""
 "It comes from Pokemon Showdown's Monthly Usage Stats, the same place as "
 "Pikalytics!"
@@ -105,11 +167,11 @@ msgstr ""
 "Vienen de las estadísticas de uso mensuales de Pokemon Showdown, ¡el "
 "mismo lugar que Pikalytics!"
 
-#: templates/about.html:144
+#: templates/about.html:134
 msgid "How often does this get updated?"
 msgstr "¿Con qué frecuencia se actualiza?"
 
-#: templates/about.html:145
+#: templates/about.html:135
 msgid ""
 "Once a month. Near the beginning of the month when Showdown releases its "
 "usage stats."
@@ -117,35 +179,39 @@ msgstr ""
 "Una vez al mes. Hacia principios de mes, cuando Showdown publica sus "
 "estadísticas de uso."
 
-#: templates/about.html:148
-msgid "Pokemon Showdown doesn't provide Tera Data, where do you get it from?"
-msgstr "Pokemon Showdown no proporciona datos de Tera, ¿de dónde los sacas?"
+#: templates/about.html:138
+msgid "Is there a MunchStats app?"
+msgstr "¿Hay una app de MunchStats?"
 
-#: templates/about.html:149
+#: templates/about.html:139
 msgid ""
-"Starting September 1st 2024, Pokemon Showdown DOES show Tera Data. "
-"Previously, this used to be based off public replay data."
+"Yes, for Android phones. It is free on Google Play, and the formats you "
+"download work offline. There is no iPhone version yet."
 msgstr ""
-"Desde el 1 de septiembre de 2024, Pokemon Showdown SÍ muestra datos de "
-"Tera. Antes, se basaban en datos de replays públicos."
+"Sí, para teléfonos Android. Es gratis en Google Play, y los formatos que "
+"descargas funcionan sin conexión. Todavía no hay versión para iPhone."
 
-#: templates/about.html:152
+#: templates/about.html:139
+msgid "See the app"
+msgstr "Ver la app"
+
+#: templates/about.html:142
 msgid "I found a bug! / I want to suggest a feature!"
 msgstr "¡Encontré un error! / ¡Quiero sugerir una función!"
 
-#: templates/about.html:153
+#: templates/about.html:143
 msgid "Contact me below!"
 msgstr "¡Contáctame abajo!"
 
-#: templates/about.html:158
+#: templates/about.html:148
 msgid "Pokémon Champions FAQ"
 msgstr "Preguntas frecuentes de Pokémon Champions"
 
-#: templates/about.html:160
+#: templates/about.html:150
 msgid "Where does the Pokémon Champions in-game data come from?"
 msgstr "¿De dónde vienen los datos del juego de Pokémon Champions?"
 
-#: templates/about.html:161
+#: templates/about.html:151
 msgid ""
 "The in-game usage data (the \"[Champions] In-Game\" formats) is not from "
 "Pokémon Showdown, and it is not from a third-party API. We capture it "
@@ -159,64 +225,61 @@ msgstr ""
 "directamente las pantallas de Datos de Combate, un Pokémon a la vez, "
 "tanto en Individuales como en Dobles."
 
-#: templates/about.html:164
+#: templates/about.html:154
 msgid "How often does the Pokémon Champions data get updated?"
 msgstr "¿Con qué frecuencia se actualizan los datos de Pokémon Champions?"
 
-#: templates/about.html:165
+#: templates/about.html:155
+#, fuzzy
 msgid ""
-"Every night. A full sweep covers all 235 ranked Pokémon in both formats "
-"and takes about two and a half hours, after which the site picks up the "
-"new numbers. Each Champions page shows when the data was captured, so you"
-" always know how current it is."
+"Once a day. A full sweep covers all ranked Pokémon in both formats and "
+"takes a few hours, after which the site updates automatically. Each "
+"Champions page shows when the data was captured, so you know how recent "
+"the data is."
 msgstr ""
 "Cada noche. Un barrido completo cubre los 235 Pokémon clasificados en "
 "ambos formatos y tarda unas dos horas y media; después, el sitio recoge "
 "las nuevas cifras. Cada página de Champions muestra cuándo se capturaron "
 "los datos, para que siempre sepas cómo de actuales son."
 
-#: templates/about.html:168
+#: templates/about.html:158
 msgid "What is the usage rank trend on the Champions pages?"
 msgstr "¿Qué es la tendencia de posición de uso en las páginas de Champions?"
 
-#: templates/about.html:169
+#: templates/about.html:159
 msgid ""
-"The game publishes usage as a rank rather than a percentage, so the graph"
-" tracks that rank over time — higher on the chart means more popular that"
-" day. It shows one point per nightly capture, so it is short for now and "
-"grows by a day each night."
+"The usage data provides the rank of each Pokemon. The trend shows how the"
+" rank changes over time."
 msgstr ""
-"El juego publica el uso como una posición en vez de un porcentaje, así "
-"que el gráfico sigue esa posición a lo largo del tiempo: cuanto más "
-"arriba, más popular ese día. Muestra un punto por cada captura nocturna, "
-"así que por ahora es corto y crece un día cada noche."
 
-#: templates/about.html:172
+#: templates/about.html:162
 msgid "How accurate is it?"
 msgstr "¿Qué precisión tienen?"
 
-#: templates/about.html:173
+#: templates/about.html:163
+#, fuzzy
 msgid ""
-"Every value is read off the screen, so it is checked rather than trusted."
-" Move, item, ability and nature names are matched against the list of "
-"what is actually legal, and stat spreads are verified against the game's "
-"66-point budget. Pokémon the game lists under one shared name — the four "
-"Gourgeist sizes, the two Meowstic, the Paldean Tauros breeds — are told "
-"apart from their sprites and movepools rather than guessed."
+"Likely 99.9% accurate. Every value is read off the screen, then verified "
+"automatically. Move, item, ability and nature names are matched against "
+"the list of what is actually legal, and stat spreads are verified against"
+" the game's 66-point budget. Pokémon the game lists under one name, the "
+"four Gourgeist sizes, the two Meowstic, the Paldean Tauros breeds are "
+"differentiated from their sprites and movepools, abilities, or sprite "
+"color."
 msgstr ""
 "Cada valor se lee de la pantalla, así que se comprueba en lugar de darse "
 "por bueno. Los nombres de movimientos, objetos, habilidades y naturalezas"
 " se contrastan con la lista de lo que es realmente legal, y los repartos "
 "de puntos se verifican con el presupuesto de 66 puntos del juego. Los "
-"Pokémon que el juego muestra bajo un mismo nombre —los cuatro tamaños de "
-"Gourgeist, los dos Meowstic, las razas de Tauros de Paldea— se distinguen"
+"Pokémon que el juego muestra bajo un mismo nombre (los cuatro tamaños de "
+"Gourgeist, los dos Meowstic, las razas de Tauros de Paldea) se distinguen"
 " por sus sprites y sus movimientos en vez de adivinarse."
 
-#: templates/about.html:176
+#: templates/about.html:166
 msgid "Attribution"
 msgstr "Atribución"
 
-#: templates/about.html:177
+#: templates/about.html:167
 msgid ""
 "MunchStats is not affiliated with Pokémon, Nintendo, GAME FREAK, "
 "Creatures Inc., or The Pokémon Company."
@@ -224,35 +287,38 @@ msgstr ""
 "MunchStats no está afiliado a Pokémon, Nintendo, GAME FREAK, Creatures "
 "Inc. ni The Pokémon Company."
 
-#: templates/about.html:182
+#: templates/about.html:172
 msgid "Replays FAQ"
 msgstr "Preguntas frecuentes de replays"
 
-#: templates/about.html:184
+#: templates/about.html:174
 msgid "What replays are available here?"
 msgstr "¿Qué replays están disponibles aquí?"
 
-#: templates/about.html:185
+#: templates/about.html:175
+#, fuzzy
 msgid ""
 "Only publicly available replays from Pokemon Showdown. We do not collect "
-"private replays. If a replay should not be shown, please contact us."
+"private replays. If a replay should not be shown, please contact us. "
+"Replays featuring bots are collected but automatically filtered out. You "
+"can enable the replays in the replay filter."
 msgstr ""
 "Solo replays públicos de Pokemon Showdown. No recopilamos replays "
 "privados. Si un replay no debería mostrarse, contáctanos."
 
-#: templates/about.html:188
+#: templates/about.html:178
 msgid "How often does the replay data get updated?"
 msgstr "¿Con qué frecuencia se actualizan los datos de replays?"
 
-#: templates/about.html:189
+#: templates/about.html:179
 msgid "Every 12 hours automatically."
 msgstr "Cada 12 horas, automáticamente."
 
-#: templates/about.html:192
+#: templates/about.html:182
 msgid "Can you show replays from over a month ago?"
 msgstr "¿Pueden mostrar replays de hace más de un mes?"
 
-#: templates/about.html:193
+#: templates/about.html:183
 msgid ""
 "No. Due to memory constraints, only the last month of replays is "
 "available."
@@ -260,15 +326,15 @@ msgstr ""
 "No. Por limitaciones de memoria, solo está disponible el último mes de "
 "replays."
 
-#: templates/about.html:198
+#: templates/about.html:188
 msgid "Data Sources & Attributions"
 msgstr "Fuentes de datos y atribuciones"
 
-#: templates/about.html:201
+#: templates/about.html:191
 msgid "The teams on the Teams page come from the community-run"
 msgstr "Los equipos de la página de Equipos provienen del repositorio comunitario"
 
-#: templates/about.html:201
+#: templates/about.html:191
 msgid ""
 "repository spreadsheet. Follow them for new tournament-proven teams, "
 "pokepastes and rental codes."
@@ -276,13 +342,13 @@ msgstr ""
 "(hoja de cálculo). Síguelos para ver nuevos equipos probados en torneos, "
 "pokepastes y códigos de alquiler."
 
-#: templates/about.html:205
+#: templates/about.html:195
 msgid "Online tournament results, standings and open teamsheets come from"
 msgstr ""
 "Los resultados de torneos en línea, las clasificaciones y las hojas de "
 "equipo abiertas provienen de"
 
-#: templates/about.html:205
+#: templates/about.html:195
 msgid ""
 "(play.limitlesstcg.com), the platform where most competitive online VGC "
 "events are hosted."
@@ -290,7 +356,7 @@ msgstr ""
 "(play.limitlesstcg.com), la plataforma donde se organizan la mayoría de "
 "los torneos competitivos de VGC en línea."
 
-#: templates/about.html:209
+#: templates/about.html:199
 msgid ""
 "Official tournament data (Regionals, Internationals, Worlds) is collected"
 " from public pairings and roster pages on"
@@ -298,75 +364,180 @@ msgstr ""
 "Los datos de torneos oficiales (Regionales, Internacionales, Mundiales) "
 "se recopilan de las páginas públicas de emparejamientos y listas de"
 
-#: templates/about.html:209
+#: templates/about.html:199
 msgid "the official events' tournament software."
 msgstr "el software de torneos de los eventos oficiales."
 
-#: templates/about.html:212
+#: templates/about.html:202
 msgid "Pokémon Champions (in-game)"
 msgstr "Pokémon Champions (en el juego)"
 
-#: templates/about.html:213
+#: templates/about.html:203
+#, fuzzy
 msgid ""
 "Champions in-game usage data is captured from the game itself by "
-"MunchStats — see the Champions FAQ above."
+"MunchStats."
 msgstr ""
 "Los datos de uso en el juego de Champions los captura MunchStats desde el"
 " propio juego; consulta las preguntas frecuentes de Champions más arriba."
 
-#: templates/about.html:218 templates/contact.html:2 templates/contact.html:149
-#: templates/index.html:2709 templates/insights.html:476
-#: templates/replays.html:670 templates/teams.html:712
+#: templates/about.html:208 templates/contact.html:2 templates/contact.html:154
+#: templates/index.html:2596 templates/insights.html:476
+#: templates/privacy.html:301 templates/replays.html:671
+#: templates/teams.html:712
 msgid "Contact"
 msgstr "Contacto"
 
-#: templates/about.html:220
+#: templates/about.html:210 templates/privacy.html:303
 msgid "Send feedback / report a bug"
 msgstr "Enviar comentarios / reportar un error"
 
-#: templates/about.html:226 templates/contact.html:205
+#: templates/about.html:216 templates/app.html:223 templates/privacy.html:151
+msgid "Privacy Policy"
+msgstr "Política de privacidad"
+
+#: templates/about.html:217 templates/app.html:233 templates/contact.html:216
+#: templates/privacy.html:310
 msgid "Go back to the homepage"
 msgstr "Volver a la página principal"
 
-#: templates/contact.html:142
+#: templates/app.html:188
+msgid "Usage for every format, at every rating"
+msgstr "Uso de cada formato, en cada Elo"
+
+#: templates/app.html:189
+msgid "Spreads and stat distributions for each Pokémon"
+msgstr "Distribuciones y estadísticas de cada Pokémon"
+
+#: templates/app.html:190
+msgid "Thousands of tournament teams, searchable"
+msgstr "Miles de equipos de torneo, con búsqueda"
+
+#: templates/app.html:191
+msgid "Full sets, replica codes and Pokepastes"
+msgstr "Sets completos, códigos de réplica y Pokepastes"
+
+#: templates/app.html:192
+msgid "A teambuilder that starts from the common set"
+msgstr "Un teambuilder que parte del set más común"
+
+#: templates/app.html:193
+msgid "A damage calc against usage sets"
+msgstr "Calculadora de daño contra los sets de uso"
+
+#: templates/app.html:194
+msgid "Replays, turn by turn"
+msgstr "Replays, turno a turno"
+
+#: templates/app.html:195
+msgid "Which Pokémon win tournaments, not just get used"
+msgstr "Qué Pokémon ganan torneos, no solo cuáles se usan"
+
+#: templates/app.html:200
+msgid "Now on Google Play"
+msgstr "Ya en Google Play"
+
+#: templates/app.html:202
+msgid ""
+"Competitive Pokémon stats, teams, replays and a damage calc in your "
+"pocket. Download the formats you play and it all works offline."
+msgstr ""
+"Estadísticas de Pokémon competitivo, equipos, replays y una calculadora "
+"de daño en tu bolsillo. Descarga los formatos que juegas y todo funciona "
+"sin conexión."
+
+#: templates/app.html:203 templates/app.html:228
+msgid "Get it on Google Play"
+msgstr "Disponible en Google Play"
+
+#: templates/app.html:204
+msgid "Free, for Android phones. There is no iPhone version yet."
+msgstr "Gratis, para teléfonos Android. Todavía no hay versión para iPhone."
+
+#: templates/app.html:207
+msgid "Screenshots"
+msgstr "Capturas de pantalla"
+
+#: templates/app.html:219
+msgid "Good to know"
+msgstr "Para tener en cuenta"
+
+#: templates/app.html:221
+msgid ""
+"New usage stats, teams and replays reach the app without an update. When "
+"a new regulation needs a new version, the app tells you."
+msgstr ""
+"Las nuevas estadísticas de uso, equipos y replays llegan a la app sin "
+"actualizarla. Cuando una nueva regulación necesita una versión nueva, la "
+"app te avisa."
+
+#: templates/app.html:222
+msgid "There are no ads and no accounts."
+msgstr "No tiene anuncios ni cuentas."
+
+#: templates/app.html:223
+msgid "The app collects no personal data: no analytics and no tracking. See the"
+msgstr "La app no recopila datos personales: ni analíticas ni rastreo. Consulta la"
+
+#: templates/app.html:224
+msgid ""
+"Found a bug or have an idea? Send it from the app: Settings → Report a "
+"bug or send feedback."
+msgstr ""
+"¿Encontraste un error o tienes una idea? Envíalo desde la app: Settings →"
+" Report a bug or send feedback."
+
+#: templates/app.html:232 templates/contact.html:215
+msgid "About page"
+msgstr "Acerca de"
+
+#: templates/contact.html:146
 msgid "Bug report"
 msgstr "Reporte de error"
 
-#: templates/contact.html:143
+#: templates/contact.html:147
 msgid "Mobile app"
 msgstr "Aplicación móvil"
 
-#: templates/contact.html:143
+#: templates/contact.html:148
 msgid "Feature suggestion"
 msgstr "Sugerencia de función"
 
-#: templates/contact.html:144
+#: templates/contact.html:149
 msgid "Improvement"
 msgstr "Mejora"
 
-#: templates/contact.html:145
+#: templates/contact.html:150
 msgid "Translation error"
 msgstr "Error de traducción"
 
-#: templates/contact.html:146
+#: templates/contact.html:151
 msgid "Other"
 msgstr "Otro"
 
-#: templates/contact.html:151
+#: templates/contact.html:156
 msgid ""
 "Found a bug? Have a feature idea? Spotted a translation mistake? Let me "
-"know here — every message goes straight to my inbox. Leave your email if "
+"know here. Every message goes straight to my inbox. Leave your email if "
 "you would like a reply."
 msgstr ""
 "¿Encontraste un error? ¿Tienes una idea para una función? ¿Viste un error"
 " de traducción? Cuéntamelo aquí: cada mensaje llega directamente a mi "
 "bandeja de entrada. Deja tu correo si te gustaría una respuesta."
 
-#: templates/contact.html:156
+#: templates/contact.html:161
+msgid "MunchStats is on Android too."
+msgstr "MunchStats también está en Android."
+
+#: templates/contact.html:161
+msgid "Get the app"
+msgstr "Consigue la app"
+
+#: templates/contact.html:167
 msgid "Thanks! Your message has been sent."
 msgstr "¡Gracias! Tu mensaje ha sido enviado."
 
-#: templates/contact.html:166
+#: templates/contact.html:177
 msgid ""
 "The contact form is temporarily unavailable. You can still reach me by "
 "email:"
@@ -374,102 +545,100 @@ msgstr ""
 "El formulario de contacto no está disponible temporalmente. Aún puedes "
 "escribirme por correo:"
 
-#: templates/contact.html:172
+#: templates/contact.html:183
 msgid "What is this about?"
 msgstr "¿De qué se trata?"
 
-#: templates/contact.html:180
+#: templates/contact.html:191
 msgid "Message"
 msgstr "Mensaje"
 
-#: templates/contact.html:184
+#: templates/contact.html:195
 msgid "Page it happened on (optional)"
 msgstr "Página donde ocurrió (opcional)"
 
-#: templates/contact.html:188
+#: templates/contact.html:199
 msgid "Your email (optional)"
 msgstr "Tu correo electrónico (opcional)"
 
-#: templates/contact.html:190
+#: templates/contact.html:201
 msgid "Only used to reply to you. Never shared."
 msgstr "Solo se usa para responderte. Nunca se comparte."
 
-#: templates/contact.html:199
+#: templates/contact.html:210
 msgid "Send message"
 msgstr "Enviar mensaje"
 
-#: templates/contact.html:204
-msgid "About page"
-msgstr "Acerca de"
-
-#: templates/index.html:1865 templates/tournaments.html:819
+#: templates/index.html:1760 templates/tournaments.html:712
 msgid "Loading stats..."
 msgstr "Cargando estadísticas..."
 
-#: templates/index.html:1868
+#: templates/index.html:1763
 msgid "You are viewing data from"
 msgstr "Estás viendo datos de"
 
-#: templates/index.html:1869
+#: templates/index.html:1764
 msgid "Jump to latest"
 msgstr "Ir al más reciente"
 
-#: templates/index.html:1890 templates/index.html:2608
+#: templates/index.html:1785 templates/index.html:2503
 #: templates/insights.html:231 templates/insights.html:245
-#: templates/insights.html:375 templates/tournaments.html:846
+#: templates/insights.html:375 templates/tournaments.html:739
 msgid "Usage"
 msgstr "Uso"
 
-#: templates/index.html:1896 templates/tournaments.html:850
+#: templates/index.html:1791 templates/tournaments.html:743
 msgid "Rank"
 msgstr "Puesto"
 
-#: templates/index.html:1902 templates/index.html:1964
-#: templates/replays.html:639
+#: templates/index.html:1797 templates/index.html:1859
+#: templates/replays.html:640 templates/tools_draft.html:473
+#: templates/tools_solver.html:519
 msgid "Rating"
 msgstr "Elo"
 
-#: templates/index.html:1910
+#: templates/index.html:1805
 msgid "Search for a Format"
 msgstr "Buscar un formato"
 
-#: templates/index.html:1929 templates/tournaments.html:941
+#: templates/index.html:1824 templates/tournaments.html:838
 msgid "Search for a Pokemon"
 msgstr "Buscar un Pokémon"
 
-#: templates/index.html:1956 templates/index.html:2144
+#: templates/index.html:1851 templates/index.html:2039
+#: templates/tools_solver.html:511
 msgid "Format"
 msgstr "Formato"
 
-#: templates/index.html:1977
+#: templates/index.html:1872
 msgid "Import a team"
 msgstr "Importar un equipo"
 
-#: templates/index.html:1983
+#: templates/index.html:1878
 msgid "Paste a Showdown export or a pokepast.es link…"
 msgstr "Pega una exportación de Showdown o un enlace de pokepast.es…"
 
-#: templates/index.html:1985
+#: templates/index.html:1880
 msgid "Load as your team"
 msgstr "Cargar como tu equipo"
 
-#: templates/index.html:1986
+#: templates/index.html:1881
 msgid "Load as opponent's team"
 msgstr "Cargar como equipo rival"
 
-#: templates/index.html:1987
+#: templates/index.html:1882
 msgid "Click a sprite in either panel to switch to that Pokémon."
 msgstr "Haz clic en un sprite de cualquier panel para cambiar a ese Pokémon."
 
-#: templates/index.html:2007
+#: templates/index.html:1902
 msgid "How does this damage calculator work?"
 msgstr "¿Cómo funciona esta calculadora de daño?"
 
-#: templates/index.html:2010
+#: templates/index.html:1905
 msgid "Unlike a standard damage calc,"
 msgstr "A diferencia de una calculadora de daño estándar,"
 
-#: templates/index.html:2010
+#: templates/index.html:1905
 msgid ""
 "this calculator runs your move against every spread your opponent "
 "actually uses on ladder, weighted by popularity. Instead of guessing one "
@@ -480,13 +649,13 @@ msgstr ""
 "En vez de adivinar una distribución de EVs, ves tus probabilidades reales"
 " de conseguir el KO."
 
-#: templates/index.html:2011
+#: templates/index.html:1906
 msgid "KO breakpoints:"
 msgstr "Umbrales de KO:"
 
-#: templates/index.html:2011
+#: templates/index.html:1906
 msgid ""
-"Opponent spreads are grouped by outcome — which sets you can OHKO, which "
+"Opponent spreads are grouped by outcome: which sets you can OHKO, which "
 "need two hits (2HKO), three hits (3HKO), and which survive. Each group "
 "shows what percentage of ladder sets fall into that range."
 msgstr ""
@@ -495,13 +664,13 @@ msgstr ""
 "cuáles sobreviven. Cada grupo muestra qué porcentaje de los sets del "
 "ladder cae en ese rango."
 
-#: templates/index.html:2012
+#: templates/index.html:1907
 msgid "Weighted overall:"
 msgstr "Total ponderado:"
 
-#: templates/index.html:2012
+#: templates/index.html:1907
 msgid ""
-"The final KO chance is averaged across all spreads by usage weight — "
+"The final KO chance is averaged across all spreads by usage weight, "
 "giving you a single realistic number for how often you'll get the KO on "
 "ladder."
 msgstr ""
@@ -509,134 +678,134 @@ msgstr ""
 "según su peso de uso, dándote un único número realista de la frecuencia "
 "con la que conseguirás el KO en el ladder."
 
-#: templates/index.html:2021
+#: templates/index.html:1916
 msgid "Your Pokémon"
 msgstr "Tu Pokémon"
 
-#: templates/index.html:2037 templates/index.html:2244
+#: templates/index.html:1932 templates/index.html:2139
 msgid "Form"
 msgstr "Forma"
 
-#: templates/index.html:2045 templates/index.html:2252
+#: templates/index.html:1940 templates/index.html:2147
 msgid "Type"
 msgstr "Tipo"
 
-#: templates/index.html:2047 templates/index.html:2051
-#: templates/index.html:2160 templates/index.html:2171
-#: templates/index.html:2254 templates/index.html:2258
+#: templates/index.html:1942 templates/index.html:1946
+#: templates/index.html:2055 templates/index.html:2066
+#: templates/index.html:2149 templates/index.html:2153
 msgid "None"
 msgstr "Ninguno"
 
-#: templates/index.html:2050 templates/index.html:2052
-#: templates/index.html:2257 templates/index.html:2259
+#: templates/index.html:1945 templates/index.html:1947
+#: templates/index.html:2152 templates/index.html:2154
 msgid "Tera"
 msgstr "Tera"
 
-#: templates/index.html:2056 templates/index.html:2263
+#: templates/index.html:1951 templates/index.html:2158
 msgid "Spread"
 msgstr "Distribución"
 
-#: templates/index.html:2064 templates/index.html:2271
+#: templates/index.html:1959 templates/index.html:2166
 msgid "Nature"
 msgstr "Naturaleza"
 
-#: templates/index.html:2093 templates/index.html:2302
+#: templates/index.html:1988 templates/index.html:2197
 msgid "Ability"
 msgstr "Habilidad"
 
-#: templates/index.html:2105 templates/index.html:2314
+#: templates/index.html:2000 templates/index.html:2209
 msgid "Item"
 msgstr "Objeto"
 
-#: templates/index.html:2112 templates/index.html:2321
+#: templates/index.html:2007 templates/index.html:2216
 msgid "Status"
 msgstr "Estado"
 
-#: templates/index.html:2114 templates/index.html:2323
+#: templates/index.html:2009 templates/index.html:2218
 msgid "Healthy"
 msgstr "Sano"
 
-#: templates/index.html:2115 templates/index.html:2324
+#: templates/index.html:2010 templates/index.html:2219
 msgid "Burned"
 msgstr "Quemado"
 
-#: templates/index.html:2116 templates/index.html:2325
+#: templates/index.html:2011 templates/index.html:2220
 msgid "Poisoned"
 msgstr "Envenenado"
 
-#: templates/index.html:2117 templates/index.html:2326
+#: templates/index.html:2012 templates/index.html:2221
 msgid "Badly Poisoned"
 msgstr "Gravemente envenenado"
 
-#: templates/index.html:2118 templates/index.html:2327
+#: templates/index.html:2013 templates/index.html:2222
 msgid "Paralyzed"
 msgstr "Paralizado"
 
-#: templates/index.html:2119 templates/index.html:2328
+#: templates/index.html:2014 templates/index.html:2223
 msgid "Asleep"
 msgstr "Dormido"
 
-#: templates/index.html:2120 templates/index.html:2329
+#: templates/index.html:2015 templates/index.html:2224
 msgid "Frozen"
 msgstr "Congelado"
 
-#: templates/index.html:2141
+#: templates/index.html:2036
 msgid "Field"
 msgstr "Campo"
 
-#: templates/index.html:2148
+#: templates/index.html:2043 templates/tools_draft.html:480
 msgid "Singles"
 msgstr "Individuales"
 
-#: templates/index.html:2152
+#: templates/index.html:2047
 msgid "Doubles"
 msgstr "Dobles"
 
-#: templates/index.html:2158
+#: templates/index.html:2053
 msgid "Terrain"
 msgstr "Terreno"
 
-#: templates/index.html:2169
+#: templates/index.html:2064
 msgid "Weather"
 msgstr "Clima"
 
-#: templates/index.html:2172
+#: templates/index.html:2067
 msgid "Sun"
 msgstr "Sol"
 
-#: templates/index.html:2173
+#: templates/index.html:2068
 msgid "Rain"
 msgstr "Lluvia"
 
-#: templates/index.html:2174
+#: templates/index.html:2069
 msgid "Sand"
 msgstr "Arena"
 
-#: templates/index.html:2175
+#: templates/index.html:2070
 msgid "Snow"
 msgstr "Nieve"
 
-#: templates/index.html:2180
+#: templates/index.html:2075
 msgid "Global"
 msgstr "Global"
 
-#: templates/index.html:2190
+#: templates/index.html:2085
 msgid "Attacker's Side"
 msgstr "Lado del atacante"
 
-#: templates/index.html:2195
+#: templates/index.html:2090
 msgid "Defender's Side"
 msgstr "Lado del defensor"
 
-#: templates/index.html:2228
+#: templates/index.html:2123
 msgid "Average Opponent"
 msgstr "Oponente promedio"
 
-#: templates/index.html:2334
+#: templates/index.html:2229
 msgid "Opponent's Moves"
 msgstr "Movimientos del oponente"
 
-#: templates/index.html:2353
+#: templates/index.html:2248
 msgid ""
 "Select a Pokémon and opponent, then click a move to see the full damage "
 "breakdown."
@@ -644,7 +813,7 @@ msgstr ""
 "Selecciona un Pokémon y un oponente, luego haz clic en un movimiento para"
 " ver el desglose completo de daño."
 
-#: templates/index.html:2358
+#: templates/index.html:2253
 #, python-format
 msgid ""
 "KO%% is weighted across usage spreads. Frail/Average/Bulky tiers are "
@@ -654,92 +823,92 @@ msgstr ""
 "Frágil/Promedio/Defensivo se dividen por percentil de estadística "
 "defensiva."
 
-#: templates/index.html:2367 templates/tournaments.html:978
+#: templates/index.html:2262 templates/tournaments.html:875
 msgid "Base Stats"
 msgstr "Estadísticas base"
 
-#: templates/index.html:2415
+#: templates/index.html:2310
 msgid "Usage Rank Trend"
 msgstr "Tendencia de posición de uso"
 
-#: templates/index.html:2415
+#: templates/index.html:2310
 msgid "Usage Trend"
 msgstr "Tendencia de uso"
 
-#: templates/index.html:2424 templates/tournaments.html:996
+#: templates/index.html:2319 templates/tournaments.html:893
 msgid "Moves"
 msgstr "Movimientos"
 
-#: templates/index.html:2441 templates/tournaments.html:1015
+#: templates/index.html:2336 templates/tournaments.html:912
 msgid "Teammates"
 msgstr "Compañeros de equipo"
 
-#: templates/index.html:2462 templates/tournaments.html:1036
+#: templates/index.html:2357 templates/tournaments.html:933
 msgid "Items"
 msgstr "Objetos"
 
-#: templates/index.html:2483 templates/tournaments.html:1057
+#: templates/index.html:2378 templates/tournaments.html:954
 msgid "Abilities"
 msgstr "Habilidades"
 
-#: templates/index.html:2501
+#: templates/index.html:2396
 msgid "Stat Point Spreads"
 msgstr "Distribuciones de puntos"
 
-#: templates/index.html:2501
+#: templates/index.html:2396
 msgid "EV Spreads"
 msgstr "Distribuciones de EVs"
 
-#: templates/index.html:2518 templates/tournaments.html:1095
+#: templates/index.html:2413 templates/tournaments.html:992
 msgid "Natures"
 msgstr "Naturalezas"
 
-#: templates/index.html:2537
+#: templates/index.html:2432
 msgid "Top Points By Category"
 msgstr "Mejores puntos por categoría"
 
-#: templates/index.html:2537
+#: templates/index.html:2432
 msgid "Top EVs By Category"
 msgstr "Mejores EVs por categoría"
 
-#: templates/index.html:2597
+#: templates/index.html:2492
 msgid "Stats Graph (Beta)"
 msgstr "Gráfico de estadísticas (Beta)"
 
-#: templates/index.html:2609
+#: templates/index.html:2504
 msgid "Cumulative"
 msgstr "Acumulado"
 
-#: templates/index.html:2610
+#: templates/index.html:2505
 msgid "Reverse"
 msgstr "Invertir"
 
-#: templates/index.html:2619 templates/tournaments.html:1076
+#: templates/index.html:2514 templates/tournaments.html:973
 msgid "Tera Types"
 msgstr "Tipos Tera"
 
-#: templates/index.html:2636 templates/replays.html:632
-#: templates/tournaments.html:968
+#: templates/index.html:2531 templates/replays.html:633
+#: templates/tournaments.html:865
 msgid "Top Teams"
 msgstr "Mejores equipos"
 
-#: templates/index.html:2638
+#: templates/index.html:2533
 msgid "Loading tournament data..."
 msgstr "Cargando datos de torneos..."
 
-#: templates/index.html:2644
+#: templates/index.html:2539
 msgid "Recent Replays"
 msgstr "Replays recientes"
 
-#: templates/index.html:2646
+#: templates/index.html:2541
 msgid "Loading replays..."
 msgstr "Cargando replays..."
 
-#: templates/index.html:2652 templates/tournaments.html:1114
+#: templates/index.html:2547 templates/tournaments.html:1011
 msgid "Export Pokemon"
 msgstr "Exportar Pokémon"
 
-#: templates/index.html:2652
+#: templates/index.html:2547
 msgid ""
 "Click on Moves, Items, Stat Point Spreads and Abilities to change the "
 "Export!"
@@ -747,61 +916,49 @@ msgstr ""
 "¡Haz clic en Movimientos, Objetos, Distribuciones de puntos y Habilidades"
 " para cambiar la exportación!"
 
-#: templates/index.html:2652
+#: templates/index.html:2547
 msgid "Click on Moves, Items, EV Spreads and Abilities to change the Export!"
 msgstr ""
 "¡Haz clic en Movimientos, Objetos, Distribuciones de EVs y Habilidades "
 "para cambiar la exportación!"
 
-#: templates/index.html:2654 templates/tournaments.html:1116
+#: templates/index.html:2549 templates/tournaments.html:1013
 msgid "Copy Pokemon to Clipboard"
 msgstr "Copiar Pokémon al portapapeles"
 
-#: templates/index.html:2659
+#: templates/index.html:2554
 msgid "Checks and Counters"
 msgstr "Checks y counters"
 
-#: templates/index.html:2678 templates/tournaments.html:1121
-msgid "Merch"
-msgstr "Merch"
-
-#: templates/index.html:2678 templates/tournaments.html:1121
-msgid "Hide"
-msgstr "Ocultar"
-
-#: templates/index.html:2680 templates/tournaments.html:1123
-msgid "Loading merch..."
-msgstr "Cargando merch..."
-
-#: templates/index.html:2689
+#: templates/index.html:2576
 msgid "Usage stats data from"
 msgstr "Datos de uso de"
 
-#: templates/index.html:2710
+#: templates/index.html:2597
 msgid "Game data last scraped:"
 msgstr "Últimos datos del juego obtenidos:"
 
-#: templates/index.html:2712 templates/insights.html:477
-#: templates/replays.html:671 templates/teams.html:713
+#: templates/index.html:2599 templates/insights.html:477
+#: templates/replays.html:672 templates/teams.html:713
 msgid "Pokémon and All Respective Names are Trademark & © of Nintendo 1996-2026"
 msgstr ""
 "Pokémon y todos los nombres respectivos son marcas registradas y © de "
 "Nintendo 1996-2026"
 
-#: templates/index.html:2913 templates/replays.html:661
+#: templates/index.html:2800 templates/replays.html:662
 msgid "Replay Viewer"
 msgstr "Visor de replays"
 
-#: templates/index.html:2915 templates/replays.html:663
+#: templates/index.html:2802 templates/replays.html:664
 #: templates/teams.html:705
 msgid "Open in New Tab"
 msgstr "Abrir en una pestaña nueva"
 
-#: templates/index.html:2925
+#: templates/index.html:2812
 msgid "Team Details"
 msgstr "Detalles del equipo"
 
-#: templates/index.html:2926 templates/teams.html:687
+#: templates/index.html:2813 templates/teams.html:687
 msgid "Copy Team"
 msgstr "Copiar equipo"
 
@@ -872,17 +1029,17 @@ msgstr "Conversión en torneos"
 #, python-format
 msgid ""
 "Win rates from tournament records (a tie counts half), with Mega forms "
-"resolved from held stones — Charizard-Mega-Y and -X count separately. "
+"resolved from held stones, so Charizard-Mega-Y and -X count separately. "
 "Only Pokémon with at least %(min_games)s games and %(min_teams)s teams "
 "are ranked (%(qualified)s qualify). The underperforming list is limited "
 "to Pokémon with at least %(min_usage)s%% usage."
 msgstr ""
 "Las tasas de victoria provienen de los resultados de torneos (un empate "
-"cuenta la mitad), con las formas Mega resueltas por las piedras equipadas"
-" — Charizard-Mega-Y y -X cuentan por separado. Solo se clasifican los "
-"Pokémon con al menos %(min_games)s partidas y %(min_teams)s equipos "
-"(%(qualified)s califican). La lista de bajo rendimiento se limita a "
-"Pokémon con al menos %(min_usage)s%% de uso."
+"cuenta la mitad), con las formas Mega resueltas por las piedras "
+"equipadas, así que Charizard-Mega-Y y -X cuentan por separado. Solo se "
+"clasifican los Pokémon con al menos %(min_games)s partidas y "
+"%(min_teams)s equipos (%(qualified)s califican). La lista de bajo "
+"rendimiento se limita a Pokémon con al menos %(min_usage)s%% de uso."
 
 #: templates/insights.html:229
 msgid "highest win rates"
@@ -923,12 +1080,12 @@ msgstr "Tamaño del corte"
 #, python-format
 msgid ""
 "Usage share among all %(from_teams)s public teams versus the %(to_teams)s"
-" that finished in their event's Top %(cut)s — the biggest gains and drops"
-" in usage share, like the tournament overview's Biggest Movers. Only "
+" that finished in their event's Top %(cut)s: the biggest gains and drops "
+"in usage share, like the tournament overview's Biggest Movers. Only "
 "Pokémon with at least %(min_usage)s%% usage on one side are ranked."
 msgstr ""
 "Cuota de uso entre los %(from_teams)s equipos públicos frente a los "
-"%(to_teams)s que terminaron en el Top %(cut)s de su evento — las mayores "
+"%(to_teams)s que terminaron en el Top %(cut)s de su evento: las mayores "
 "subidas y bajadas en cuota de uso, como los Mayores cambios del resumen "
 "de torneos. Solo se clasifican los Pokémon con al menos %(min_usage)s%% "
 "de uso en alguno de los dos lados."
@@ -938,7 +1095,7 @@ msgid "more common in the top cut"
 msgstr "más común en el corte"
 
 #: templates/insights.html:279 templates/insights.html:293
-#: templates/tournaments.html:908 templates/tournaments.html:932
+#: templates/tournaments.html:805 templates/tournaments.html:829
 msgid "All"
 msgstr "Todos"
 
@@ -1106,6 +1263,424 @@ msgstr ""
 "Mayores cambios de uso en el ladder de %(prev)s a %(last)s en el ladder "
 "%(fmt)s."
 
+#: templates/privacy.html:152
+msgid "Last updated:"
+msgstr ""
+
+#: templates/privacy.html:155
+msgid ""
+"The short version: MunchStats has no accounts, no logins, and no "
+"passwords, and it runs no analytics and no ads. You can browse every page"
+" without telling us who you are and without being counted. The only "
+"things we ever receive are what you choose to type into the contact form."
+" The Android app collects nothing at all. We have never sold data and "
+"never will."
+msgstr ""
+
+#: templates/privacy.html:159
+msgid "Who runs this site"
+msgstr ""
+
+#: templates/privacy.html:161
+msgid ""
+"MunchStats (munchstats.com) and the MunchStats Android app are run by an "
+"individual developer as a non-commercial side project. This policy covers"
+" both the website and the app. For anything in it, reach us at the "
+"contact address at the bottom of this page."
+msgstr ""
+
+#: templates/privacy.html:166
+msgid "What the website collects"
+msgstr ""
+
+#: templates/privacy.html:169
+msgid "Analytics"
+msgstr ""
+
+#: templates/privacy.html:170
+msgid ""
+"None. MunchStats used Google Analytics until September 2026. It has been "
+"removed and nothing replaced it: there is no analytics script, no "
+"tracking pixel, and no fingerprinting anywhere on the site. We genuinely "
+"do not measure your visit."
+msgstr ""
+
+#: templates/privacy.html:174
+#, fuzzy
+msgid "The contact form"
+msgstr "Contacto"
+
+#: templates/privacy.html:175
+msgid "If you send a message through the contact page, we receive:"
+msgstr ""
+
+#: templates/privacy.html:177
+msgid "The category you picked and the message you wrote"
+msgstr ""
+
+#: templates/privacy.html:178
+msgid "Your email address (optional, and only used to reply to you)"
+msgstr ""
+
+#: templates/privacy.html:179
+msgid ""
+"The page you were on when you opened the form, if you left that field "
+"filled in"
+msgstr ""
+
+#: templates/privacy.html:180
+msgid "Your interface language, so we know which language to reply in"
+msgstr ""
+
+#: templates/privacy.html:182
+msgid ""
+"The message is delivered to a private email inbox. It is not stored in a "
+"database and is never used for marketing. We keep messages for as long as"
+" it takes to deal with them; you can ask us to delete yours at any time."
+msgstr ""
+
+#: templates/privacy.html:183
+msgid ""
+"Your IP address is used while the form is being submitted, to check the "
+"captcha and to enforce the rate limit described below, but it is not "
+"included in the message we receive and is not stored anywhere afterwards."
+msgstr ""
+
+#: templates/privacy.html:187
+#, fuzzy
+msgid "App tester applications"
+msgstr "Enviar solicitud"
+
+#: templates/privacy.html:188
+msgid ""
+"Before the Android app was released on Google Play in December 2026, the "
+"app page had a form for applying to test it. That form has closed, and "
+"the site no longer collects anything through it."
+msgstr ""
+
+#: templates/privacy.html:189
+msgid ""
+"Applications already received (an email address, a phone model and "
+"Android version, a few answers about how you play, and an optional note) "
+"are in the same private inbox as contact messages. They are kept only "
+"while testing continues and are then deleted. If you were picked, your "
+"email address is also on the app's tester list in the Google Play "
+"Console. You can ask us to delete your application, or to take you off "
+"that list, at any time."
+msgstr ""
+
+#: templates/privacy.html:193
+msgid "Spam protection"
+msgstr ""
+
+#: templates/privacy.html:194
+msgid ""
+"The contact form is protected by Cloudflare Turnstile. When you submit "
+"it, your IP address and a challenge token are sent to Cloudflare to "
+"confirm you are not a bot. We also keep a short-lived, in-memory count of"
+" recent submissions per IP address to rate-limit the form. That list "
+"holds at most 1,000 addresses for one hour and is erased whenever the "
+"server restarts. It is never written to disk."
+msgstr ""
+
+#: templates/privacy.html:198
+msgid "Server logs"
+msgstr ""
+
+#: templates/privacy.html:199
+msgid ""
+"The site is hosted on Heroku, whose routing layer keeps standard short-"
+"term request logs (IP address, requested URL, timestamp, user agent) for "
+"operational and security purposes. We do not build profiles from them."
+msgstr ""
+
+#: templates/privacy.html:204
+msgid "Cookies and browser storage"
+msgstr ""
+
+#: templates/privacy.html:207
+msgid "Strictly functional: never leaves your browser"
+msgstr ""
+
+#: templates/privacy.html:209
+msgid "a cookie remembering whether you chose English or Spanish. Lasts one year."
+msgstr ""
+
+#: templates/privacy.html:210
+msgid "local storage holding your chosen site theme."
+msgstr ""
+
+#: templates/privacy.html:211
+msgid "local storage holding the teams you imported into the damage calculator."
+msgstr ""
+
+#: templates/privacy.html:212
+msgid "local storage remembering whether you collapsed the calculator import box."
+msgstr ""
+
+#: templates/privacy.html:213
+msgid ""
+"local storage remembering whether you collapsed the calculator's "
+"explanation."
+msgstr ""
+
+#: templates/privacy.html:214
+msgid ""
+"session storage remembering whether you were looking at the usage stats "
+"or the calculator. Cleared when you close the tab."
+msgstr ""
+
+#: templates/privacy.html:215
+msgid ""
+"local storage holding your Spread Solver cases: the teams and "
+"interactions you entered."
+msgstr ""
+
+#: templates/privacy.html:216
+msgid ""
+"local storage holding the Draft Scout comparisons you saved, and whether "
+"you turned on its full list of presets."
+msgstr ""
+
+#: templates/privacy.html:217
+msgid ""
+"local storage remembering that you closed the banner about the Android "
+"app."
+msgstr ""
+
+#: templates/privacy.html:222
+msgid "Nothing else"
+msgstr ""
+
+#: templates/privacy.html:223
+msgid ""
+"That is the complete list. MunchStats sets no analytics cookies, no "
+"advertising cookies, and no cross-site tracking cookies of any kind. "
+"Everything above is set by the site itself, stays in your browser, and "
+"exists only to remember a preference you chose or work you saved."
+msgstr ""
+
+#: templates/privacy.html:224
+msgid ""
+"Because the site is served through Cloudflare, Cloudflare sets a security"
+" cookie (__cf_bm) to distinguish human visitors from bots. It is used "
+"only to protect the site from abuse and is not used to track you across "
+"the web."
+msgstr ""
+
+#: templates/privacy.html:229
+msgid "Third parties your browser contacts"
+msgstr ""
+
+#: templates/privacy.html:231
+msgid ""
+"Almost none. Every script, stylesheet, font and image a normal MunchStats"
+" page needs is served from munchstats.com itself. The JavaScript "
+"libraries the site uses (jQuery, Chart.js, Font Awesome) used to load "
+"from public CDNs, and the header buttons used to load code from Ko-fi and"
+" Twitter; all of that is now hosted here, so browsing the site sends your"
+" IP address to nobody but us."
+msgstr ""
+
+#: templates/privacy.html:232
+msgid ""
+"Exactly two exceptions remain, and neither happens on an ordinary page "
+"view:"
+msgstr ""
+
+#: templates/privacy.html:234
+msgid "challenges.cloudflare.com: the captcha, loaded only on the contact page"
+msgstr ""
+
+#: templates/privacy.html:235
+msgid ""
+"replay.pokemonshowdown.com: the battle replay player, loaded only on a "
+"replay page you chose to open"
+msgstr ""
+
+#: templates/privacy.html:237
+msgid ""
+"Links to other sites (Smogon, Limitless, RK9, Google Play, Ko-fi, Twitter"
+" and so on) are ordinary links. Nothing is requested from those companies"
+" unless you click through, at which point their own privacy policies "
+"apply."
+msgstr ""
+
+#: templates/privacy.html:241
+msgid "No ads, no affiliates"
+msgstr ""
+
+#: templates/privacy.html:242
+msgid ""
+"MunchStats carries no advertising and no affiliate links. It previously "
+"showed eBay merchandise listings; those were removed in September 2026 "
+"along with the analytics, so no commercial third party is involved in a "
+"page you load. The site is funded by occasional donations and by the "
+"person who runs it."
+msgstr ""
+
+#: templates/privacy.html:247
+#, fuzzy
+msgid "The MunchStats Android app"
+msgstr "MunchStats para Android"
+
+#: templates/privacy.html:249
+msgid ""
+"The app collects no personal data. It contains no analytics SDK, no "
+"crash-reporting SDK, no advertising SDK, and no tracking of any kind. It "
+"does not ask for your location, contacts, camera, files, or any other "
+"sensitive permission."
+msgstr ""
+
+#: templates/privacy.html:250
+msgid ""
+"It needs network access, plus the ordinary Android permission for audio "
+"settings so it can play Pokémon cries. Everything it downloads is stored "
+"on your device so the app keeps working offline, and so are the teams you"
+" build and your settings. That data stays on your phone, is not sent "
+"anywhere unless you choose to share it, and is deleted when you clear the"
+" app data or uninstall the app."
+msgstr ""
+
+#: templates/privacy.html:251
+msgid "To get its data, the app contacts:"
+msgstr ""
+
+#: templates/privacy.html:253
+msgid "munchstats.com, for statistics and app data"
+msgstr ""
+
+#: templates/privacy.html:254
+msgid ""
+"raw.githubusercontent.com (GitHub), where MunchStats publishes the files "
+"the app downloads"
+msgstr ""
+
+#: templates/privacy.html:255
+msgid "play.pokemonshowdown.com, for battle sprites and Pokémon cries"
+msgstr ""
+
+#: templates/privacy.html:256
+msgid ""
+"replay.pokemonshowdown.com, for the log of a battle you watch that is not"
+" already on your phone"
+msgstr ""
+
+#: templates/privacy.html:257
+msgid ""
+"pokepast.es, only when you import a team from a Pokepaste link or choose "
+"to publish one. Publishing sends the team and its title to Pokepaste, "
+"which makes it a public page."
+msgstr ""
+
+#: templates/privacy.html:259
+msgid ""
+"Each of these sees what any web server sees: an IP address and which file"
+" was asked for. The app never sends an identity along with those "
+"requests, because it does not have one. GitHub, Pokémon Showdown and "
+"Pokepaste handle their own server logs under their own privacy policies."
+msgstr ""
+
+#: templates/privacy.html:260
+msgid ""
+"Report a bug or send feedback in the app's Settings, and the button on "
+"its error screen, open the contact form above in your browser with the "
+"app version, your phone model and your Android version filled in, plus "
+"the error message when it comes from the error screen. Nothing is sent "
+"until you submit the form, and you can change or remove any of it first."
+msgstr ""
+
+#: templates/privacy.html:261
+msgid ""
+"The app is distributed through Google Play, which handles downloads and "
+"updates under Google's own privacy policy. Google shows us only "
+"aggregated statistics, such as install counts, the Android versions and "
+"phone models in use, and crash rates that Android reports from phones "
+"whose owners allow it. None of it identifies you."
+msgstr ""
+
+#: templates/privacy.html:266
+#, fuzzy
+msgid "Tournament and player data"
+msgstr "Datos de torneos:"
+
+#: templates/privacy.html:268
+msgid ""
+"MunchStats displays competitive results (player names, placements, and "
+"team lists) gathered from publicly published sources: Pokémon Showdown "
+"usage statistics and public replays, Limitless, RK9.gg, the community-run"
+" VGCPastes spreadsheet, and Pokepaste. We publish only information those "
+"sources already make public, and we do not add anything to it."
+msgstr ""
+
+#: templates/privacy.html:269
+msgid ""
+"If you are a player and want your name or team removed from the site, "
+"contact us and we will take it down."
+msgstr ""
+
+#: templates/privacy.html:274
+msgid "Your rights"
+msgstr ""
+
+#: templates/privacy.html:276
+msgid ""
+"Depending on where you live (for example under the GDPR in the EU/UK, or "
+"the CCPA in California), you may have the right to request access to the "
+"personal data we hold about you, to have it corrected or deleted, to "
+"object to how we process it, or to receive a copy of it."
+msgstr ""
+
+#: templates/privacy.html:277
+msgid ""
+"In practice we hold very little: unless you have emailed us, used the "
+"contact form or applied to test the app, we almost certainly hold nothing"
+" that identifies you. Where we do process data, the legal basis is our "
+"legitimate interest in keeping the site running, secure, and useful. "
+"Email us to exercise any of these rights and we will respond as quickly "
+"as we reasonably can. We do not sell personal information, and we never "
+"have."
+msgstr ""
+
+#: templates/privacy.html:282
+#, fuzzy
+msgid "Children"
+msgstr "Ocultar"
+
+#: templates/privacy.html:284
+msgid ""
+"MunchStats is a competitive statistics tool intended for a general "
+"audience aged 13 and over. It is not directed at children under 13, and "
+"we do not knowingly collect personal information from them. If you "
+"believe a child has sent us personal information through the contact form"
+" or an app tester application, email us and we will delete it."
+msgstr ""
+
+#: templates/privacy.html:289
+msgid "Security and changes to this policy"
+msgstr ""
+
+#: templates/privacy.html:291
+msgid "Security"
+msgstr ""
+
+#: templates/privacy.html:292
+msgid ""
+"The site is served over HTTPS. Because there are no accounts, there are "
+"no passwords to steal and no stored profile to breach."
+msgstr ""
+
+#: templates/privacy.html:295
+#, fuzzy
+msgid "Changes"
+msgstr "Cambio"
+
+#: templates/privacy.html:296
+msgid ""
+"If this policy changes we will update the date at the top of the page. "
+"Significant changes will also be noted on the About page."
+msgstr ""
+
 #: templates/replays.html:600
 msgid "Replay Searcher"
 msgstr "Buscador de replays"
@@ -1142,23 +1717,23 @@ msgstr "Ocultar cuentas de bots"
 msgid "Pokemon Participated in Battle"
 msgstr "El Pokémon participó en el combate"
 
-#: templates/replays.html:620
+#: templates/replays.html:621
 msgid "Pokemon is on Winning Team"
 msgstr "El Pokémon está en el equipo ganador"
 
-#: templates/replays.html:621
+#: templates/replays.html:622
 msgid "Filter By Rating"
 msgstr "Filtrar por puntuación"
 
-#: templates/replays.html:622
+#: templates/replays.html:623
 msgid "Max Rating (eg. '1500')"
 msgstr "Puntuación máxima (ej. '1500')"
 
-#: templates/replays.html:623
+#: templates/replays.html:624
 msgid "Show Usage Score (Beta)"
 msgstr "Mostrar puntuación de uso (Beta)"
 
-#: templates/replays.html:624
+#: templates/replays.html:625
 msgid ""
 "Usage Score is the collective percentage usage of a team based on usage "
 "statistics."
@@ -1166,56 +1741,56 @@ msgstr ""
 "La puntuación de uso es el porcentaje de uso colectivo de un equipo según"
 " las estadísticas de uso."
 
-#: templates/replays.html:625
+#: templates/replays.html:626
 msgid "Filter By Usage Score"
 msgstr "Filtrar por puntuación de uso"
 
-#: templates/replays.html:627
+#: templates/replays.html:628
 msgid "Search Replays"
 msgstr "Buscar replays"
 
-#: templates/replays.html:631
+#: templates/replays.html:632
 msgid "Top Replays"
 msgstr "Mejores replays"
 
-#: templates/replays.html:635 templates/replays.html:651
+#: templates/replays.html:636 templates/replays.html:652
 #: templates/teams.html:676
 msgid "Loading..."
 msgstr "Cargando..."
 
-#: templates/replays.html:636
+#: templates/replays.html:637
 msgid "No Replays Found."
 msgstr "No se encontraron replays."
 
-#: templates/replays.html:637
+#: templates/replays.html:638
 msgid "Error: Unable to get replays."
 msgstr "Error: no se pudieron obtener los replays."
 
-#: templates/replays.html:640
+#: templates/replays.html:641
 msgid "Player 1"
 msgstr "Jugador 1"
 
-#: templates/replays.html:641
+#: templates/replays.html:642
 msgid "Player 2"
 msgstr "Jugador 2"
 
-#: templates/replays.html:642
+#: templates/replays.html:643
 msgid "Score"
 msgstr "Marcador"
 
-#: templates/replays.html:643
+#: templates/replays.html:644
 msgid "Date"
 msgstr "Fecha"
 
-#: templates/replays.html:649
+#: templates/replays.html:650
 msgid "Top Team Compositions"
 msgstr "Composiciones de equipo más usadas"
 
-#: templates/replays.html:652
+#: templates/replays.html:653
 msgid "No team data found."
 msgstr "No se encontraron datos de equipos."
 
-#: templates/replays.html:653
+#: templates/replays.html:654
 msgid "Error: Unable to get rankings."
 msgstr "Error: no se pudieron obtener las clasificaciones."
 
@@ -1279,8 +1854,8 @@ msgstr "Buscar equipos"
 msgid "Show Random Team"
 msgstr "Mostrar equipo aleatorio"
 
-#: templates/teams.html:645 templates/tournaments.html:1142
-#: templates/tournaments.html:1157
+#: templates/teams.html:645 templates/tournaments.html:1030
+#: templates/tournaments.html:1045
 msgid ""
 "Separate Pokémon with commas; words in one group must match the same team"
 " member, so \"Kingambit Focus Sash\" means a Kingambit"
@@ -1289,8 +1864,8 @@ msgstr ""
 "coincidir con el mismo miembro del equipo, así que \"Kingambit Focus "
 "Sash\" significa un Kingambit"
 
-#: templates/teams.html:646 templates/tournaments.html:1143
-#: templates/tournaments.html:1158
+#: templates/teams.html:646 templates/tournaments.html:1031
+#: templates/tournaments.html:1046
 msgid "holding"
 msgstr "que lleva"
 
@@ -1353,10 +1928,6 @@ msgstr "Visor de equipos"
 msgid "Open on Pokepaste"
 msgstr "Abrir en Pokepaste"
 
-#: templates/teams.html:689
-msgid "Close"
-msgstr "Cerrar"
-
 #: templates/teams.html:694
 msgid "Loading sets..."
 msgstr "Cargando sets..."
@@ -1373,40 +1944,40 @@ msgstr "Esto abrirá un enlace externo en una pestaña nueva:"
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: templates/tools.html:84
+#: templates/tools.html:85
 msgid "Chrome extensions for Pokemon Showdown"
 msgstr "Extensiones de Chrome para Pokemon Showdown"
 
-#: templates/tools.html:87 templates/tools.html:93
+#: templates/tools.html:88 templates/tools.html:94
 msgid "Chrome Extension"
 msgstr "Extensión de Chrome"
 
-#: templates/tools.html:88
+#: templates/tools.html:89
 msgid ""
 "Save, watch, and analyze Pokemon Showdown VGC replays locally with PASRS-"
 "inspired analysis. Automatic replay saving, a local replay library "
 "grouped by team, and deep stats including usage/win rates, lead combos, "
-"Tera frequency, move usage, matchup breakdowns, and ELO graphs — all "
-"fully private in your browser."
+"Tera frequency, move usage, matchup breakdowns, and ELO graphs, all fully"
+" private in your browser."
 msgstr ""
 "Guarda, mira y analiza replays de VGC de Pokemon Showdown localmente con "
 "un análisis inspirado en PASRS. Guardado automático de replays, una "
 "biblioteca local agrupada por equipo y estadísticas detalladas: uso y "
 "tasas de victoria, combinaciones iniciales, frecuencia de Tera, uso de "
-"movimientos, análisis de enfrentamientos y gráficos de ELO — todo "
+"movimientos, análisis de enfrentamientos y gráficos de ELO, todo "
 "totalmente privado en tu navegador."
 
-#: templates/tools.html:89 templates/tools.html:95
+#: templates/tools.html:90 templates/tools.html:96
 msgid "Get Extension"
 msgstr "Obtener extensión"
 
-#: templates/tools.html:94
+#: templates/tools.html:95
 msgid ""
 "Train smarter for VGC on Pokemon Showdown. Toggleable features that "
-"simulate real competitive conditions — hide battle info for hardcore "
-"mode, lock in moves with no take-backs, force animations, hide "
-"Elo/identities, and pin Open Team Sheets. Build practice habits that "
-"translate directly to in-person play."
+"simulate real competitive conditions: hide battle info for hardcore mode,"
+" lock in moves with no take-backs, force animations, hide Elo/identities,"
+" and pin Open Team Sheets. Build practice habits that translate directly "
+"to in-person play."
 msgstr ""
 "Entrena mejor para VGC en Pokemon Showdown. Funciones activables que "
 "simulan condiciones competitivas reales: ocultar información del combate "
@@ -1415,339 +1986,452 @@ msgstr ""
 "Crea hábitos de práctica que se trasladan directamente al juego "
 "presencial."
 
-#: templates/tournaments.html:825
+#: templates/tools_draft.html:459
+msgid ""
+"Check a whole roster at once instead of one Pokémon at a time. Add your "
+"opponent's draft on the right and yours on the left, then ask who has "
+"Fake Out, priority, speed control or screens, and see exactly how much "
+"Speed investment it takes to outspeed each of them. It reports the "
+"numbers; the team building stays yours."
+msgstr ""
+
+#: templates/tools_draft.html:465
+#, fuzzy
+msgid "Usage from"
+msgstr "Tendencia de uso"
+
+#: templates/tools_draft.html:477
+#, fuzzy
+msgid "Play style"
+msgstr "Búsqueda de jugador"
+
+#: templates/tools_draft.html:479
+#, fuzzy
+msgid "Doubles / VGC"
+msgstr "Dobles"
+
+#: templates/tools_draft.html:484
+msgid "Consider for me"
+msgstr ""
+
+#: templates/tools_draft.html:488
+msgid "Consider for them"
+msgstr ""
+
+#: templates/tools_draft.html:493
+msgid "Copy link"
+msgstr ""
+
+#: templates/tools_draft.html:494
+#, fuzzy
+msgid "Clear"
+msgstr "Cerrar"
+
+#: templates/tools_draft.html:499
+msgid "Name this comparison…"
+msgstr ""
+
+#: templates/tools_draft.html:500
+#, fuzzy
+msgid "Save"
+msgstr "Uso"
+
+#: templates/tools_draft.html:503
+#, fuzzy
+msgid "Delete"
+msgstr "Fecha"
+
+#: templates/tools_draft.html:510
+msgid "My roster"
+msgstr ""
+
+#: templates/tools_draft.html:516 templates/tools_draft.html:535
+#, fuzzy
+msgid "Add a Pokémon…"
+msgstr "Pokémon"
+
+#: templates/tools_draft.html:520 templates/tools_draft.html:539
+msgid "Paste a list or Showdown export"
+msgstr ""
+
+#: templates/tools_draft.html:522
+msgid "Incineroar, Rillaboom, Amoonguss… or paste a full Showdown team"
+msgstr ""
+
+#: templates/tools_draft.html:523 templates/tools_draft.html:542
+msgid "Add these"
+msgstr ""
+
+#: templates/tools_draft.html:529
+#, fuzzy
+msgid "Opponent roster"
+msgstr "Movimientos del oponente"
+
+#: templates/tools_draft.html:541
+msgid ""
+"Paste their whole draft: one per line, comma separated, or a Showdown "
+"export"
+msgstr ""
+
+#: templates/tools_draft.html:551
+msgid "Add a specific move or ability…"
+msgstr ""
+
+#: templates/tools_draft.html:560
+msgid "Move coverage"
+msgstr ""
+
+#: templates/tools_draft.html:563
+#, fuzzy
+msgid "By move"
+msgstr "Movimientos"
+
+#: templates/tools_draft.html:564
+#, fuzzy
+msgid "By Pokémon"
+msgstr "Pokémon"
+
+#: templates/tools_draft.html:565
+msgid "Grid"
+msgstr ""
+
+#: templates/tools_draft.html:569
+#, python-format
+msgid ""
+"Only matches are listed. A Pokémon or a move with nothing to show is "
+"summarised on one line at the end rather than filling a column with "
+"blanks. A percentage is how often that Pokémon actually runs the move on "
+"the selected ladder; “can learn” and “does run” are different questions "
+"and the second is usually the one that matters. No percentage means no "
+"usage data, which is not the same as 0%%."
+msgstr ""
+
+#: templates/tools_draft.html:575
+msgid "What it takes to outspeed"
+msgstr ""
+
+#: templates/tools_draft.html:577
+msgid ""
+"For every Pokémon on their side, the least investment that gets you past "
+"it, reported for a neutral and a +Speed nature separately, because "
+"whether that nature slot is free depends on what else you need it for. "
+"Turn on Choice Scarf, Tailwind or a boost above to have those options "
+"costed too, on either side. A Mega is listed alongside its pre-Mega "
+"forme, since Mega Evolution happens during the game and the slower row is"
+" a real turn."
+msgstr ""
+
+#: templates/tools_draft.html:583
+msgid "Speed investment curve"
+msgstr ""
+
+#: templates/tools_draft.html:585
+msgid ""
+"Every investment amount that actually raises the stat, and which of their"
+" benchmarks it newly beats. Investment stops paying at the last tick. "
+"Past that, the points buy nothing against this roster. Speed ties are "
+"shown as ties, never as wins."
+msgstr ""
+
+#: templates/tools_draft.html:591
+#, fuzzy
+msgid "Speed ladder"
+msgstr "Ladder"
+
+#: templates/tools_draft.html:593
+msgid ""
+"Both rosters merged and sorted. Opponents appear at three benchmarks "
+"because their real spread is unknown: uninvested, max neutral, and max "
+"with a boosting nature."
+msgstr ""
+
+#: templates/tools_draft.html:599
+msgid ""
+"Legality comes from Pokémon Showdown's published learnsets, filtered to "
+"this generation's sources only, so a move that exists solely as a past-"
+"generation entry is not counted. Usage percentages come from Smogon "
+"monthly statistics for the selected format and rating. Opponent Speed "
+"benchmarks are assumptions, not reads: if you know a spread from a "
+"replay, the Spread Solver will pin it down."
+msgstr ""
+
+#: templates/tools_draft.html:600
+msgid ""
+"Names are matched loosely, so “Hisuian Zoroark”, “Zoroark-Hisui” and "
+"“Zoroark Hisuian” all resolve to the same Pokémon. Check the chips to "
+"confirm it picked what you meant. Megas are included with their own "
+"stats, typing and ability; their movepool is the base forme's, marked †."
+msgstr ""
+
+#: templates/tools_draft.html:601
+msgid ""
+"The roster follows the selected format, because the rule sets disagree "
+"about which Pokémon exist: Runerigus and Mr. Rime are absent from "
+"Scarlet/Violet but present in both National Dex and Champions, while "
+"Rillaboom and Flutter Mane are in the first two and not in Champions. "
+"Champions also spends 66 stat points rather than 508 EVs, so its Speed "
+"panel is measured in SP."
+msgstr ""
+
+#: templates/tools_solver.html:508
+msgid ""
+"Work backwards from a battle. Enter the teams you know, log what each "
+"attack actually did and who moved first, and the solver keeps only the EV"
+" spreads that could have produced every number you saw, ranked by how "
+"likely the damage rolls were and how often real players run that spread."
+msgstr ""
+
+#: templates/tools_solver.html:523
+#, fuzzy
+msgid "Export JSON"
+msgstr "Exportar Pokémon"
+
+#: templates/tools_solver.html:524
+msgid "Import JSON"
+msgstr ""
+
+#: templates/tools_solver.html:525
+msgid "Clear all"
+msgstr ""
+
+#: templates/tools_solver.html:531
+msgid "How this works"
+msgstr ""
+
+#: templates/tools_solver.html:534
+msgid ""
+"Add every team involved and paste the teamsheets. Open Team Sheets give "
+"you species, item, ability, Tera and nature but no EVs, which is exactly "
+"the gap this fills. Leave an EV box blank to mark it unknown; type a "
+"number to pin it."
+msgstr ""
+
+#: templates/tools_solver.html:535
+#, python-format
+msgid ""
+"Log the interactions. Every attack you saw is a constraint: \"this move "
+"took Dragonite from 100%% to 35%%\" rules out every spread that could not"
+" land in that window."
+msgstr ""
+
+#: templates/tools_solver.html:536
+msgid ""
+"Log speed order too. Who moved first is often the sharpest constraint on "
+"a Speed EV, and it costs nothing to record."
+msgstr ""
+
+#: templates/tools_solver.html:537
+msgid ""
+"Hit Solve. Damage is calculated in your browser with the same "
+"@smogon/calc engine the site's calculator uses; the priors come from "
+"ladder usage and published team pastes."
+msgstr ""
+
+#: templates/tools_solver.html:539
+#, fuzzy
+msgid "Reading the results."
+msgstr "Ordenar resultados"
+
+#: templates/tools_solver.html:539
+msgid ""
+"Fit is the chance a spread produces every number you logged (a spread "
+"that needs the maximum roll four times running scores badly). Prior is "
+"how often that spread actually shows up in ladder usage and in published "
+"EV spreads for this format. The headline spread is the best combination "
+"of the two: when two spreads fit equally well, the one players actually "
+"run wins."
+msgstr ""
+
+#: templates/tools_solver.html:540
+#, fuzzy
+msgid "Damage rolls."
+msgstr "Calculadora de daño"
+
+#: templates/tools_solver.html:540
+msgid ""
+"A single observation rarely pins a stat down; several overlapping ones "
+"do. Log spread moves, hits on your own ally, resisted hits and chip "
+"damage. Every one of them narrows the range."
+msgstr ""
+
+#: templates/tools_solver.html:541
+msgid "Accuracy."
+msgstr ""
+
+#: templates/tools_solver.html:541
+#, python-format
+msgid ""
+"Enter exact HP numbers when you have them. Percentages carry a tolerance "
+"(default ±1%%) because Showdown rounds what it shows you; loosen it if "
+"you are reading a number off a stream."
+msgstr ""
+
+#: templates/tools_solver.html:542
+msgid ""
+"Everything is stored in this browser only. Nothing is uploaded. Use "
+"Export JSON to move a case between devices."
+msgstr ""
+
+#: templates/tools_solver.html:550
+msgid "Paste each teamsheet. Blank EV boxes are what the solver goes looking for."
+msgstr ""
+
+#: templates/tools_solver.html:551
+#, fuzzy
+msgid "+ Add team"
+msgstr "Mostrar equipo aleatorio"
+
+#: templates/tools_solver.html:560
+#, fuzzy
+msgid "Interactions"
+msgstr "Terreno"
+
+#: templates/tools_solver.html:561
+msgid "Every damage roll and every speed order you can remember."
+msgstr ""
+
+#: templates/tools_solver.html:562
+#, fuzzy
+msgid "+ Damage"
+msgstr "Calculadora de daño"
+
+#: templates/tools_solver.html:563
+msgid "+ Speed order"
+msgstr ""
+
+#: templates/tools_solver.html:564
+msgid "Collapse all"
+msgstr ""
+
+#: templates/tools_solver.html:565
+msgid "Expand all"
+msgstr ""
+
+#: templates/tools_solver.html:573
+#, fuzzy
+msgid "Solved spreads"
+msgstr "Distribuciones de EVs"
+
+#: templates/tools_solver.html:574
+msgid ""
+"Re-picks every Pokémon against the others as they actually stand, so an "
+"unknown attacker and an unknown defender resolve each other. Off is "
+"faster and slightly less accurate."
+msgstr ""
+
+#: templates/tools_solver.html:575
+#, fuzzy
+msgid "Cross-reference teams"
+msgstr "Buscar equipos"
+
+#: templates/tools_solver.html:578
+#, fuzzy
+msgid "Use published EV spreads"
+msgstr "Con EVs"
+
+#: templates/tools_solver.html:581
+#, fuzzy
+msgid "Solve"
+msgstr "Marcador"
+
+#: templates/tools_solver.html:593
+msgid "Team output"
+msgstr ""
+
+#: templates/tools_solver.html:594
+msgid ""
+"A complete, legal set for every Pokémon: solved where the rolls settled "
+"it, inferred everywhere else."
+msgstr ""
+
+#: templates/tools_solver.html:595
+msgid "Build sets"
+msgstr ""
+
+#: templates/tools_solver.html:603
+msgid ""
+"Damage is calculated locally with @smogon/calc. Ladder spread usage comes"
+" from Smogon monthly stats; published EV spreads come from"
+msgstr ""
+
+#: templates/tools_solver.html:605
+msgid ""
+"Estimates are only as good as the interactions you log. Treat a spread "
+"with one supporting roll as a guess, not a read."
+msgstr ""
+
+#: templates/tournaments.html:718
 msgid "No Tournament Data"
 msgstr "Sin datos de torneos"
 
-#: templates/tournaments.html:826
+#: templates/tournaments.html:719
 msgid ""
 "Official tournament data has not been scraped and Limitless online data "
-"is unavailable — try again shortly."
+"is unavailable. Try again shortly."
 msgstr ""
 "Los datos de torneos oficiales aún no se han recopilado y los datos en "
 "línea de Limitless no están disponibles; inténtalo de nuevo en unos "
 "minutos."
 
-#: templates/tournaments.html:854
+#: templates/tournaments.html:747
 msgid "Win Rate"
 msgstr "Tasa de victorias"
 
-#: templates/tournaments.html:867
+#: templates/tournaments.html:760
 msgid "Search for a Tournament"
 msgstr "Buscar un torneo"
 
-#: templates/tournaments.html:874
+#: templates/tournaments.html:767
 msgid "Online (Limitless)"
 msgstr "En línea (Limitless)"
 
-#: templates/tournaments.html:909
+#: templates/tournaments.html:806
 msgid "Day 2"
 msgstr "Día 2"
 
-#: templates/tournaments.html:916
+#: templates/tournaments.html:813
 msgid "Min. players per tournament"
 msgstr "Mín. de jugadores por torneo"
 
-#: templates/tournaments.html:929
+#: templates/tournaments.html:826
 msgid "Placement cut"
 msgstr "Corte de clasificación"
 
-#: templates/tournaments.html:963
+#: templates/tournaments.html:860
 msgid "Overview"
 msgstr "Resumen"
 
-#: templates/tournaments.html:1132 templates/tournaments.html:1161
+#: templates/tournaments.html:1020 templates/tournaments.html:1049
 msgid "Loading teams..."
 msgstr "Cargando equipos..."
 
-#: templates/tournaments.html:1143
+#: templates/tournaments.html:1031
 msgid "a Focus Sash. Player names work too."
 msgstr "una Focus Sash. Los nombres de jugadores también funcionan."
 
-#: templates/tournaments.html:1146
+#: templates/tournaments.html:1034
 msgid "Loading standings..."
 msgstr "Cargando clasificación..."
 
-#: templates/tournaments.html:1158
+#: templates/tournaments.html:1046
 msgid "a Focus Sash. Players and tournaments work too."
 msgstr "una Focus Sash. Jugadores y torneos también funcionan."
 
-#: templates/tournaments.html:1169
+#: templates/tournaments.html:1057
 msgid "Search tournaments..."
 msgstr "Buscar torneos..."
 
-#: templates/tournaments.html:1172
+#: templates/tournaments.html:1060
 msgid "No tournaments found."
 msgstr "No se encontraron torneos."
 
-#: templates/tournaments.html:1187
+#: templates/tournaments.html:1075
 msgid "Tournament data from"
 msgstr "Datos de torneos de"
 
-#: app.py:6560
-msgid "Too many messages from this connection. Please try again later."
-msgstr "Demasiados mensajes desde esta conexión. Inténtalo de nuevo más tarde."
-
-#: app.py:6562
-msgid "Captcha verification failed. Please try again."
-msgstr "La verificación del captcha ha fallado. Inténtalo de nuevo."
-
-#: app.py:6632
-msgid "Please write a few more details in the message."
-msgstr "Por favor, escribe algunos detalles más en el mensaje."
-
-#: app.py:6635
-msgid "That email address doesn't look valid."
-msgstr "Esa dirección de correo no parece válida."
-
-#: app.py:6651
-msgid "Something went wrong sending your message. Please try again later."
-msgstr "Algo salió mal al enviar tu mensaje. Inténtalo de nuevo más tarde."
-
-#: templates/app.html:5 templates/app.html:292
-msgid "MunchStats for Android"
-msgstr "MunchStats para Android"
-
-#: templates/app.html:267
-msgid "Usage for every format, at every rating"
-msgstr "Uso de cada formato, en cada Elo"
-
-#: templates/app.html:268
-msgid "Spreads and stat distributions for each Pokémon"
-msgstr "Distribuciones y estadísticas de cada Pokémon"
-
-#: templates/app.html:269
-msgid "Thousands of tournament teams, searchable"
-msgstr "Miles de equipos de torneo, con búsqueda"
-
-#: templates/app.html:270
-msgid "Full sets, replica codes and Pokepastes"
-msgstr "Sets completos, códigos de réplica y Pokepastes"
-
-#: templates/app.html:271
-msgid "A teambuilder that starts from the common set"
-msgstr "Un teambuilder que parte del set más común"
-
-#: templates/app.html:272
-msgid "A damage calc against usage sets"
-msgstr "Calculadora de daño contra los sets de uso"
-
-#: templates/app.html:273
-msgid "Replays, turn by turn"
-msgstr "Replays, turno a turno"
-
-#: templates/app.html:274
-msgid "Which Pokémon win tournaments, not just get used"
-msgstr "Qué Pokémon ganan torneos, no solo cuáles se usan"
-
-#: app.py:6666 templates/app.html:277
-msgid "Usage stats"
-msgstr "Estadísticas de uso"
-
-#: app.py:6667 templates/app.html:278
-msgid "Teams and teambuilder"
-msgstr "Equipos y teambuilder"
-
-#: app.py:6668 templates/app.html:279
-msgid "Damage calc"
-msgstr "Calculadora de daño"
-
-#: app.py:6670 templates/app.html:281
-msgid "Tournaments and insights"
-msgstr "Torneos y análisis"
-
-#: app.py:6673 templates/app.html:284
-msgid "Every day"
-msgstr "Todos los días"
-
-#: app.py:6674 templates/app.html:285
-msgid "A few times a week"
-msgstr "Algunas veces por semana"
-
-#: app.py:6675 templates/app.html:286
-msgid "Now and then"
-msgstr "De vez en cuando"
-
-#: templates/app.html:291
-msgid "Testing on Android"
-msgstr "En pruebas en Android"
-
-#: templates/app.html:293
-msgid ""
-"Competitive Pokémon stats, teams, replays and a damage calc in your "
-"pocket. Download the formats you play and it all works offline."
-msgstr ""
-"Estadísticas de Pokémon competitivo, equipos, replays y una calculadora "
-"de daño en tu bolsillo. Descarga los formatos que juegas y todo funciona "
-"sin conexión."
-
-#: templates/app.html:295 templates/app.html:320
-msgid "Apply to test"
-msgstr "Postúlate para probarla"
-
-#: templates/app.html:299
-msgid "Screenshots"
-msgstr "Capturas de pantalla"
-
-#: templates/app.html:311
-msgid "Testing"
-msgstr "Pruebas"
-
-#: templates/app.html:313
-msgid ""
-"Before the app reaches the Play Store, I am looking for players to try it"
-" and tell me what breaks."
-msgstr ""
-"Antes de que la app llegue a Play Store, busco jugadores que la prueben y"
-" me cuenten qué falla."
-
-#: templates/app.html:314
-msgid "You need an Android phone. There is no iPhone version yet."
-msgstr "Necesitas un teléfono Android. Todavía no hay versión para iPhone."
-
-#: templates/app.html:315
-msgid "If you are picked, I will email you an invite to install the test version."
-msgstr ""
-"Si te elijo, te enviaré por correo una invitación para instalar la "
-"versión de prueba."
-
-#: templates/app.html:316
-msgid ""
-"Use it the way you normally would, and send bugs and ideas from the app: "
-"Settings → Report a bug or send feedback."
-msgstr ""
-"Úsala como lo harías normalmente y envía errores e ideas desde la app: "
-"Settings → Report a bug or send feedback."
-
-#: templates/app.html:317
-msgid ""
-"It is free, and the test version collects no data, just like the finished"
-" app."
-msgstr ""
-"Es gratis, y la versión de prueba no recopila ningún dato, igual que la "
-"app final."
-
-#: templates/app.html:324
-#, python-format
-msgid ""
-"Thanks! Your application is in. If you are picked, your invite will go to"
-" %(email)s."
-msgstr ""
-"¡Gracias! Recibí tu solicitud. Si te elijo, la invitación llegará a "
-"%(email)s."
-
-#: templates/app.html:334
-msgid "Applications are closed for a moment. You can still apply by email:"
-msgstr ""
-"Las solicitudes están cerradas por el momento. Aún puedes postularte por "
-"correo:"
-
-#: templates/app.html:340
-msgid "Your email"
-msgstr "Tu correo electrónico"
-
-#: templates/app.html:342
-msgid ""
-"Your invite goes here. For a Google Play test, use the Google account "
-"signed in to the Play Store on your phone."
-msgstr ""
-"Aquí llegará tu invitación. Para una prueba en Google Play, usa la cuenta"
-" de Google con la que iniciaste sesión en Play Store en tu teléfono."
-
-#: templates/app.html:345
-msgid "Your phone and Android version"
-msgstr "Tu teléfono y versión de Android"
-
-#: templates/app.html:346
-msgid "e.g. Pixel 8, Android 15"
-msgstr "p. ej., Pixel 8, Android 15"
-
-#: templates/app.html:347
-msgid "Settings → About phone shows both. It helps me cover different devices."
-msgstr ""
-"Ajustes → Información del teléfono muestra ambos. Me ayuda a cubrir "
-"distintos dispositivos."
-
-#: templates/app.html:350
-msgid "What do you play? (optional)"
-msgstr "¿Qué juegas? (opcional)"
-
-#: templates/app.html:351
-msgid "e.g. VGC on Showdown, Champions ranked, Smogon OU"
-msgstr "p. ej., VGC en Showdown, ranked de Champions, Smogon OU"
-
-#: templates/app.html:354
-msgid "Which parts would you use most? (optional)"
-msgstr "¿Qué partes usarías más? (opcional)"
-
-#: templates/app.html:362
-msgid "How often would you use it?"
-msgstr "¿Con qué frecuencia la usarías?"
-
-#: templates/app.html:374
-msgid "Anything else? (optional)"
-msgstr "¿Algo más? (opcional)"
-
-#: templates/app.html:375
-msgid "Why you would like to test, or what you would want the app to do"
-msgstr "Por qué te gustaría probarla, o qué te gustaría que hiciera la app"
-
-#: templates/app.html:376
-msgid "Your answers go to my inbox and are only used for testing. See the"
-msgstr ""
-"Tus respuestas llegan a mi bandeja de entrada y solo se usan para las "
-"pruebas. Consulta la"
-
-#: templates/about.html:220 templates/app.html:376
-msgid "Privacy Policy"
-msgstr "Política de privacidad"
-
-#: templates/app.html:385
-msgid "Send application"
-msgstr "Enviar solicitud"
-
-#: templates/contact.html:158
-msgid "Want to try the Android app early?"
-msgstr "¿Quieres probar la app de Android antes que nadie?"
-
-#: templates/contact.html:158
-msgid "Apply to be a tester"
-msgstr "Postúlate como tester"
-
-#: templates/about.html:142
-msgid "Is there a MunchStats app?"
-msgstr "¿Hay una app de MunchStats?"
-
-#: templates/about.html:143
-msgid ""
-"Yes, for Android, and it is being tested now. The app page has "
-"screenshots and a form to apply as a tester. Applying sends me your email"
-" and a few answers; the Privacy Policy says how they are handled."
-msgstr ""
-"Sí, para Android, y ahora mismo está en pruebas. La página de la app "
-"tiene capturas de pantalla y un formulario para postularte como tester. "
-"Al postularte me envías tu correo y algunas respuestas; la Política de "
-"privacidad explica cómo se manejan."
-
-#: templates/about.html:143
-msgid "See the app"
-msgstr "Ver la app"
-
-#: app.py:6717
-msgid "Please enter a valid email address for your invite."
-msgstr "Escribe un correo electrónico válido para tu invitación."
-
-#: app.py:6719
-msgid "Please say which phone you would test on."
-msgstr "Indica en qué teléfono la probarías."
-
-#: app.py:6721
-msgid "Please pick how often you would use the app."
-msgstr "Elige con qué frecuencia usarías la app."
-
-#: app.py:6744
-msgid "Something went wrong sending your application. Please try again later."
-msgstr "Algo salió mal al enviar tu solicitud. Inténtalo de nuevo más tarde."
+#: app.py:74
+msgid "Hide"
+msgstr "Ocultar"
 
 #~ msgid ""
 #~ "The in-game usage data (the "
@@ -2047,4 +2731,594 @@ msgstr "Algo salió mal al enviar tu solicitud. Inténtalo de nuevo más tarde."
 
 #~ msgid "Clear imported team"
 #~ msgstr "Borrar equipo importado"
+
+#~ msgid "Pokemon Showdown doesn't provide Tera Data, where do you get it from?"
+#~ msgstr "Pokemon Showdown no proporciona datos de Tera, ¿de dónde los sacas?"
+
+#~ msgid ""
+#~ "Starting September 1st 2024, Pokemon "
+#~ "Showdown DOES show Tera Data. "
+#~ "Previously, this used to be based "
+#~ "off public replay data."
+#~ msgstr ""
+#~ "Desde el 1 de septiembre de 2024,"
+#~ " Pokemon Showdown SÍ muestra datos de"
+#~ " Tera. Antes, se basaban en datos "
+#~ "de replays públicos."
+
+#~ msgid ""
+#~ "The game publishes usage as a rank"
+#~ " rather than a percentage, so the "
+#~ "graph tracks that rank over time —"
+#~ " higher on the chart means more "
+#~ "popular that day. It shows one "
+#~ "point per nightly capture, so it "
+#~ "is short for now and grows by "
+#~ "a day each night."
+#~ msgstr ""
+#~ "El juego publica el uso como una"
+#~ " posición en vez de un porcentaje,"
+#~ " así que el gráfico sigue esa "
+#~ "posición a lo largo del tiempo: "
+#~ "cuanto más arriba, más popular ese "
+#~ "día. Muestra un punto por cada "
+#~ "captura nocturna, así que por ahora "
+#~ "es corto y crece un día cada "
+#~ "noche."
+
+#~ msgid "Merch"
+#~ msgstr "Merch"
+
+#~ msgid "Loading merch..."
+#~ msgstr "Cargando merch..."
+
+#~ msgid "Usage stats"
+#~ msgstr "Estadísticas de uso"
+
+#~ msgid "Teams and teambuilder"
+#~ msgstr "Equipos y teambuilder"
+
+#~ msgid "Tournaments and insights"
+#~ msgstr "Torneos y análisis"
+
+#~ msgid "Every day"
+#~ msgstr "Todos los días"
+
+#~ msgid "A few times a week"
+#~ msgstr "Algunas veces por semana"
+
+#~ msgid "Now and then"
+#~ msgstr "De vez en cuando"
+
+#~ msgid "Testing on Android"
+#~ msgstr "En pruebas en Android"
+
+#~ msgid "Apply to test"
+#~ msgstr "Postúlate para probarla"
+
+#~ msgid "Testing"
+#~ msgstr "Pruebas"
+
+#~ msgid ""
+#~ "Before the app reaches the Play "
+#~ "Store, I am looking for players to"
+#~ " try it and tell me what "
+#~ "breaks."
+#~ msgstr ""
+#~ "Antes de que la app llegue a "
+#~ "Play Store, busco jugadores que la "
+#~ "prueben y me cuenten qué falla."
+
+#~ msgid ""
+#~ "If you are picked, I will email"
+#~ " you an invite to install the "
+#~ "test version."
+#~ msgstr ""
+#~ "Si te elijo, te enviaré por correo"
+#~ " una invitación para instalar la "
+#~ "versión de prueba."
+
+#~ msgid ""
+#~ "It is free, and the test version"
+#~ " collects no data, just like the "
+#~ "finished app."
+#~ msgstr ""
+#~ "Es gratis, y la versión de prueba"
+#~ " no recopila ningún dato, igual que"
+#~ " la app final."
+
+#~ msgid ""
+#~ "Thanks! Your application is in. If "
+#~ "you are picked, your invite will "
+#~ "go to %(email)s."
+#~ msgstr ""
+#~ "¡Gracias! Recibí tu solicitud. Si te "
+#~ "elijo, la invitación llegará a "
+#~ "%(email)s."
+
+#~ msgid "Applications are closed for a moment. You can still apply by email:"
+#~ msgstr ""
+#~ "Las solicitudes están cerradas por el"
+#~ " momento. Aún puedes postularte por "
+#~ "correo:"
+
+#~ msgid "Your email"
+#~ msgstr "Tu correo electrónico"
+
+#~ msgid ""
+#~ "Your invite goes here. For a "
+#~ "Google Play test, use the Google "
+#~ "account signed in to the Play "
+#~ "Store on your phone."
+#~ msgstr ""
+#~ "Aquí llegará tu invitación. Para una "
+#~ "prueba en Google Play, usa la "
+#~ "cuenta de Google con la que "
+#~ "iniciaste sesión en Play Store en "
+#~ "tu teléfono."
+
+#~ msgid "e.g. Pixel 8, Android 15"
+#~ msgstr "p. ej., Pixel 8, Android 15"
+
+#~ msgid "Settings → About phone shows both. It helps me cover different devices."
+#~ msgstr ""
+#~ "Ajustes → Información del teléfono "
+#~ "muestra ambos. Me ayuda a cubrir "
+#~ "distintos dispositivos."
+
+#~ msgid "What do you play? (optional)"
+#~ msgstr "¿Qué juegas? (opcional)"
+
+#~ msgid "e.g. VGC on Showdown, Champions ranked, Smogon OU"
+#~ msgstr "p. ej., VGC en Showdown, ranked de Champions, Smogon OU"
+
+#~ msgid "Which parts would you use most? (optional)"
+#~ msgstr "¿Qué partes usarías más? (opcional)"
+
+#~ msgid "How often would you use it?"
+#~ msgstr "¿Con qué frecuencia la usarías?"
+
+#~ msgid "Anything else? (optional)"
+#~ msgstr "¿Algo más? (opcional)"
+
+#~ msgid "Why you would like to test, or what you would want the app to do"
+#~ msgstr "Por qué te gustaría probarla, o qué te gustaría que hiciera la app"
+
+#~ msgid "Your answers go to my inbox and are only used for testing. See the"
+#~ msgstr ""
+#~ "Tus respuestas llegan a mi bandeja "
+#~ "de entrada y solo se usan para "
+#~ "las pruebas. Consulta la"
+
+#~ msgid "Want to try the Android app early?"
+#~ msgstr "¿Quieres probar la app de Android antes que nadie?"
+
+#~ msgid "Apply to be a tester"
+#~ msgstr "Postúlate como tester"
+
+#~ msgid ""
+#~ "Yes, for Android, and it is being"
+#~ " tested now. The app page has "
+#~ "screenshots and a form to apply as"
+#~ " a tester. Applying sends me your "
+#~ "email and a few answers; the "
+#~ "Privacy Policy says how they are "
+#~ "handled."
+#~ msgstr ""
+#~ "Sí, para Android, y ahora mismo "
+#~ "está en pruebas. La página de la"
+#~ " app tiene capturas de pantalla y "
+#~ "un formulario para postularte como "
+#~ "tester. Al postularte me envías tu "
+#~ "correo y algunas respuestas; la Política"
+#~ " de privacidad explica cómo se "
+#~ "manejan."
+
+#~ msgid "Please enter a valid email address for your invite."
+#~ msgstr "Escribe un correo electrónico válido para tu invitación."
+
+#~ msgid "Please say which phone you would test on."
+#~ msgstr "Indica en qué teléfono la probarías."
+
+#~ msgid "Please pick how often you would use the app."
+#~ msgstr "Elige con qué frecuencia usarías la app."
+
+#~ msgid "Something went wrong sending your application. Please try again later."
+#~ msgstr "Algo salió mal al enviar tu solicitud. Inténtalo de nuevo más tarde."
+
+#~ msgid "Your email address — optional, and only used to reply to you"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Your IP address is used while the"
+#~ " form is being submitted — to "
+#~ "check the captcha and to enforce "
+#~ "the rate limit described below — "
+#~ "but it is not included in the "
+#~ "message we receive and is not "
+#~ "stored anywhere afterwards."
+#~ msgstr ""
+
+#~ msgid "Your email address — required, because that is where a test invite goes"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "The contact form and the app "
+#~ "tester application are protected by "
+#~ "Cloudflare Turnstile. When you submit "
+#~ "either, your IP address and a "
+#~ "challenge token are sent to Cloudflare"
+#~ " to confirm you are not a bot."
+#~ " We also keep a short-lived, "
+#~ "in-memory count of recent submissions "
+#~ "per IP address to rate-limit the"
+#~ " two forms together — that list "
+#~ "holds at most 1,000 addresses for "
+#~ "one hour and is erased whenever "
+#~ "the server restarts. It is never "
+#~ "written to disk."
+#~ msgstr ""
+
+#~ msgid "Strictly functional — never leaves your browser"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "challenges.cloudflare.com — the captcha, "
+#~ "loaded only on the contact page "
+#~ "and the app page"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "replay.pokemonshowdown.com — the battle replay"
+#~ " player, loaded only on a replay "
+#~ "page you chose to open"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Our servers see the same thing any"
+#~ " web server sees when the app "
+#~ "requests data — an IP address and"
+#~ " which statistics were asked for. We"
+#~ " do not link those requests to "
+#~ "an identity, because the app never "
+#~ "sends one."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "MunchStats displays competitive results — "
+#~ "player names, placements, and team lists"
+#~ " — gathered from publicly published "
+#~ "sources: Pokémon Showdown usage statistics "
+#~ "and public replays, Limitless, RK9.gg, "
+#~ "the community-run VGCPastes spreadsheet, "
+#~ "and Pokepaste. We publish only "
+#~ "information those sources already make "
+#~ "public, and we do not add anything"
+#~ " to it."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Depending on where you live — for"
+#~ " example under the GDPR in the "
+#~ "EU/UK, or the CCPA in California —"
+#~ " you may have the right to "
+#~ "request access to the personal data "
+#~ "we hold about you, to have it "
+#~ "corrected or deleted, to object to "
+#~ "how we process it, or to receive"
+#~ " a copy of it."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Check a whole roster at once "
+#~ "instead of one Pokémon at a time."
+#~ " Add your opponent's draft on the "
+#~ "right and yours on the left, then"
+#~ " ask who has Fake Out, priority, "
+#~ "speed control or screens — and see"
+#~ " exactly how much Speed investment it"
+#~ " takes to outspeed each of them. "
+#~ "It reports the numbers; the team "
+#~ "building stays yours."
+#~ msgstr ""
+
+#~ msgid "Incineroar, Rillaboom, Amoonguss…  — or paste a full Showdown team"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Paste their whole draft — one per"
+#~ " line, comma separated, or a Showdown"
+#~ " export"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Only matches are listed — a "
+#~ "Pokémon or a move with nothing to"
+#~ " show is summarised on one line "
+#~ "at the end rather than filling a"
+#~ " column with blanks. A percentage is"
+#~ " how often that Pokémon actually runs"
+#~ " the move on the selected ladder; "
+#~ "“can learn” and “does run” are "
+#~ "different questions and the second is"
+#~ " usually the one that matters. No "
+#~ "percentage means no usage data, which"
+#~ " is not the same as 0%%."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "For every Pokémon on their side, "
+#~ "the least investment that gets you "
+#~ "past it — reported for a neutral"
+#~ " and a +Speed nature separately, "
+#~ "because whether that nature slot is "
+#~ "free depends on what else you need"
+#~ " it for. Turn on Choice Scarf, "
+#~ "Tailwind or a boost above to have"
+#~ " those options costed too, on either"
+#~ " side. A Mega is listed alongside "
+#~ "its pre-Mega forme, since Mega "
+#~ "Evolution happens during the game and"
+#~ " the slower row is a real turn."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Every investment amount that actually "
+#~ "raises the stat, and which of "
+#~ "their benchmarks it newly beats. "
+#~ "Investment stops paying at the last "
+#~ "tick — past that, the points buy"
+#~ " nothing against this roster. Speed "
+#~ "ties are shown as ties, never as"
+#~ " wins."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Both rosters merged and sorted. "
+#~ "Opponents appear at three benchmarks "
+#~ "because their real spread is unknown "
+#~ "— uninvested, max neutral, and max "
+#~ "with a boosting nature."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Legality comes from Pokémon Showdown's "
+#~ "published learnsets, filtered to this "
+#~ "generation's sources only — a move "
+#~ "that exists solely as a past-"
+#~ "generation entry is not counted. Usage"
+#~ " percentages come from Smogon monthly "
+#~ "statistics for the selected format and"
+#~ " rating. Opponent Speed benchmarks are "
+#~ "assumptions, not reads: if you know "
+#~ "a spread from a replay, the Spread"
+#~ " Solver will pin it down."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Names are matched loosely, so “Hisuian"
+#~ " Zoroark”, “Zoroark-Hisui” and “Zoroark "
+#~ "Hisuian” all resolve to the same "
+#~ "Pokémon — check the chips to "
+#~ "confirm it picked what you meant. "
+#~ "Megas are included with their own "
+#~ "stats, typing and ability; their "
+#~ "movepool is the base forme's, marked "
+#~ "†."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Work backwards from a battle. Enter "
+#~ "the teams you know, log what each"
+#~ " attack actually did and who moved"
+#~ " first, and the solver keeps only "
+#~ "the EV spreads that could have "
+#~ "produced every number you saw — "
+#~ "ranked by how likely the damage "
+#~ "rolls were and how often real "
+#~ "players run that spread."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Add every team involved — paste "
+#~ "the teamsheets. Open Team Sheets give"
+#~ " you species, item, ability, Tera and"
+#~ " nature but no EVs, which is "
+#~ "exactly the gap this fills. Leave "
+#~ "an EV box blank to mark it "
+#~ "unknown; type a number to pin it."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Fit is the chance a spread "
+#~ "produces every number you logged (a "
+#~ "spread that needs the maximum roll "
+#~ "four times running scores badly). Prior"
+#~ " is how often that spread actually"
+#~ " shows up in ladder usage and "
+#~ "in published EV spreads for this "
+#~ "format. The headline spread is the "
+#~ "best combination of the two — when"
+#~ " two spreads fit equally well, the"
+#~ " one players actually run wins."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "A single observation rarely pins a "
+#~ "stat down; several overlapping ones do."
+#~ " Log spread moves, hits on your "
+#~ "own ally, resisted hits and chip "
+#~ "damage — every one of them narrows"
+#~ " the range."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Everything is stored in this browser "
+#~ "only — nothing is uploaded. Use "
+#~ "Export JSON to move a case between"
+#~ " devices."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "A complete, legal set for every "
+#~ "Pokémon — solved where the rolls "
+#~ "settled it, inferred everywhere else."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Estimates are only as good as the"
+#~ " interactions you log — treat a "
+#~ "spread with one supporting roll as "
+#~ "a guess, not a read."
+#~ msgstr ""
+
+#~ msgid "Hide"
+#~ msgstr "Ocultar"
+
+#~ msgid ""
+#~ "The short version: MunchStats has no "
+#~ "accounts, no logins, and no passwords,"
+#~ " and it runs no analytics and "
+#~ "no ads. You can browse every page"
+#~ " without telling us who you are "
+#~ "and without being counted. The only "
+#~ "things we ever receive are what "
+#~ "you choose to type into the "
+#~ "contact form or the app tester "
+#~ "application. The Android app collects "
+#~ "nothing at all. We have never sold"
+#~ " data and never will."
+#~ msgstr ""
+
+#~ msgid "If you apply to test the Android app on the app page, we receive:"
+#~ msgstr ""
+
+#~ msgid "Your email address (required, because that is where a test invite goes)"
+#~ msgstr ""
+
+#~ msgid "The phone and Android version you would test on"
+#~ msgstr "Tu teléfono y versión de Android"
+
+#~ msgid ""
+#~ "Your answers about what you play, "
+#~ "which parts of the app you would"
+#~ " use, and how often"
+#~ msgstr ""
+
+#~ msgid "A note, if you add one"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "The application is delivered to the "
+#~ "same private inbox as contact messages."
+#~ " It is not stored in a database"
+#~ " and is only used to choose "
+#~ "testers and to talk to you about"
+#~ " testing. If you are picked, we "
+#~ "email you an invite. When a test"
+#~ " runs through Google Play, your email"
+#~ " address is also added to the "
+#~ "app's tester list in the Google "
+#~ "Play Console so that your Google "
+#~ "account can install the test version;"
+#~ " Google handles that under its own"
+#~ " privacy policy."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "We keep applications for as long "
+#~ "as testing runs. You can ask us"
+#~ " to delete yours, or to take "
+#~ "you off the tester list, at any"
+#~ " time. Your IP address is handled "
+#~ "exactly as it is for the contact"
+#~ " form."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "The contact form and the app "
+#~ "tester application are protected by "
+#~ "Cloudflare Turnstile. When you submit "
+#~ "either, your IP address and a "
+#~ "challenge token are sent to Cloudflare"
+#~ " to confirm you are not a bot."
+#~ " We also keep a short-lived, "
+#~ "in-memory count of recent submissions "
+#~ "per IP address to rate-limit the"
+#~ " two forms together. That list holds"
+#~ " at most 1,000 addresses for one "
+#~ "hour and is erased whenever the "
+#~ "server restarts. It is never written "
+#~ "to disk."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "That is the complete list. MunchStats"
+#~ " sets no analytics cookies, no "
+#~ "advertising cookies, and no cross-site"
+#~ " tracking cookies of any kind. "
+#~ "Everything above is set by the "
+#~ "site itself, stays in your browser, "
+#~ "and exists only to remember a "
+#~ "preference you chose."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "challenges.cloudflare.com: the captcha, loaded "
+#~ "only on the contact page and the"
+#~ " app page"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Links to other sites (Smogon, Limitless,"
+#~ " RK9, Ko-fi, Twitter and so on)"
+#~ " are ordinary links. Nothing is "
+#~ "requested from those companies unless "
+#~ "you click through, at which point "
+#~ "their own privacy policies apply."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "The only permission it needs is "
+#~ "network access, used solely to download"
+#~ " Pokémon statistics from munchstats.com. "
+#~ "Those statistics are stored on your "
+#~ "device so the app keeps working "
+#~ "offline. That cached data stays on "
+#~ "your phone, is never transmitted "
+#~ "anywhere, and is deleted when you "
+#~ "clear the app data or uninstall "
+#~ "the app."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Our servers see the same thing any"
+#~ " web server sees when the app "
+#~ "requests data: an IP address and "
+#~ "which statistics were asked for. We "
+#~ "do not link those requests to an"
+#~ " identity, because the app never "
+#~ "sends one."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Test versions given to testers are "
+#~ "the same app and collect nothing "
+#~ "either. Testers send feedback through "
+#~ "the contact form, which is covered "
+#~ "above."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "MunchStats is a competitive statistics "
+#~ "tool intended for a general audience "
+#~ "aged 13 and over. It is not "
+#~ "directed at children under 13, and "
+#~ "we do not knowingly collect personal "
+#~ "information from them. If you believe"
+#~ " a child has sent us personal "
+#~ "information through the contact form or"
+#~ " the app tester application, email us"
+#~ " and we will delete it."
+#~ msgstr ""
 

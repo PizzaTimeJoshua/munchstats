@@ -25,7 +25,7 @@ Output (--out), published as one orphan commit so the branch never grows:
     app/teams/<format>.json.gz
 
 Usage:
-    python publish_limitless.py --out out [--seed previous-snapshot]
+    python scripts/publish_limitless.py --out out [--seed previous-snapshot]
 """
 
 import argparse
@@ -42,10 +42,13 @@ os.environ.setdefault("MUNCHSTATS_NO_WARM", "1")
 # Read before app imports limitless_stats: this is the one place allowed to
 # call the Limitless API.
 os.environ["LIMITLESS_SOURCE"] = "api"
+# Run as a file (python scripts/...): put the repo root, not scripts/, first
+# on the path, so app and the munchstats package import.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import app as A  # noqa: E402
-import limitless_stats as L  # noqa: E402
-import tournament_packs as TP  # noqa: E402
+from munchstats import limitless_stats as L  # noqa: E402
+from munchstats import tournament_packs as TP  # noqa: E402
 
 # This process has time to wait out the rate limit; the site does not.
 L.WAIT_FOR_RATE_LIMIT = True

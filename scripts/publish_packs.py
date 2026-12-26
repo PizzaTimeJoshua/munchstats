@@ -11,9 +11,9 @@ loses a race rebases onto theirs and tries again.
 
 Run by update_all_data.py after build_packs.py; on its own:
 
-    python publish_packs.py                 # the latest month with packs
-    python publish_packs.py --month 2026-08
-    python publish_packs.py --dry-run       # commit in the worktree, do not push
+    python scripts/publish_packs.py                 # the latest month with packs
+    python scripts/publish_packs.py --month 2026-08
+    python scripts/publish_packs.py --dry-run       # commit in the worktree, do not push
 """
 
 import argparse
