@@ -1,7 +1,8 @@
 name: Update replay stats
 
-# Scrapes new Showdown replays, rebuilds the searcher/team-ranking JSONs,
-# and force-pushes them gzipped as a single fresh commit to the replay-data
+# Scrapes new Showdown replays, rebuilds the searcher/team-ranking JSONs and
+# each format's search database built from them (replay_db.py), and
+# force-pushes them compressed as a single fresh commit to the replay-data
 # branch.
 # The app fetches them from raw.githubusercontent.com at runtime, so data
 # updates no longer touch main and never trigger a Heroku redeploy (and the
@@ -132,6 +133,7 @@ jobs:
           path: site
           filter: blob:none
           sparse-checkout: |
+            replay_db.py
             build_replay_packs.py
             build_battle_packs.py
             build_sprite_pack.py
@@ -144,6 +146,20 @@ jobs:
         if: steps.cfg.outputs.configured == 'true'
         continue-on-error: true
         run: python site/build_replay_packs.py --src site-data/stats/replays --data site/stats --out site-data/app
+
+      # The site's replay search databases (replay_db.py): each format's list
+      # and team rankings in one SQLite file, so a search reads only the
+      # replays that can match instead of the whole list. Built from the raw
+      # lists, like the app's files above. Never at the JSONs' expense: they
+      # are still published, and the site reads them for any format without a
+      # database (and older deploys read nothing else).
+      - name: Build the replay search databases
+        if: steps.cfg.outputs.configured == 'true'
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          pip install --quiet ijson
+          python site/replay_db.py --src site-data/stats/replays
 
       # The battles themselves, coded small for the app to watch offline
       # (build_battle_packs.py). Built on the files last published: a run
@@ -190,10 +206,19 @@ jobs:
       # shrinks the blobs force-pushed here every 6h by the same factor).
       # -n omits the mtime header so unchanged data compresses to identical
       # bytes, keeping the commit a true no-op and the app's ETag stable.
+      # The search databases get xz instead, about half gzip's size on them;
+      # the site's Python unpacks it with its own lzma module, and nothing
+      # else reads them. xz stores no timestamp, and -T1 writes one block, so
+      # the bytes do not depend on the runner's core count; -P4 compresses
+      # four files at once instead. A database build cut off by its timeout
+      # can leave a .tmp- file behind; that is not published.
       - name: Compress data
         if: steps.cfg.outputs.configured == 'true'
         working-directory: site-data
-        run: find stats/replays -name '*.json' -exec gzip -9nf {} +
+        run: |
+          find stats/replays -name '*.json' -exec gzip -9nf {} +
+          find stats/replays -name '*.sqlite.tmp-*' -delete
+          find stats/replays -name '*.sqlite' -print0 | xargs -0 -r -n1 -P4 xz -6 -T1 -f
 
       # Init here, after compression, so the single orphan commit this creates
       # is the only thing the push can carry — no history holding raw JSONs.

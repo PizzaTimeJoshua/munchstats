@@ -121,7 +121,7 @@
     <div class="container">
       <h1>{{ _('About MunchStats') }}</h1>
       <p class="intro">
-        {{ _("This here is a side project that I've worked on just for fun. It runs ad-free, with no analytics and no trackers of any kind — nothing on this site is measuring you. If I receive any kind of donation, it'll go directly to keeping this site up. This site was the product of \"Pikalytics is taking a while to update its usage stats.\" So instead of waiting, I made this site.") }}
+        {{ _("This here is a side project that I've worked on just for fun. It runs ad-free, with no analytics and no trackers of any kind. We collect no personal data. If I receive any kind of donation, it'll go directly to keeping this site up. This site was created because \"Pikalytics is taking a while to update its usage stats.\" So instead of waiting, I made this site.") }}
       </p>
 
       <div class="faq-section">
@@ -133,10 +133,6 @@
         <div class="faq-item">
           <h3>{{ _('How often does this get updated?') }}</h3>
           <p>{{ _('Once a month. Near the beginning of the month when Showdown releases its usage stats.') }}</p>
-        </div>
-        <div class="faq-item">
-          <h3>{{ _("Pokemon Showdown doesn't provide Tera Data, where do you get it from?") }}</h3>
-          <p>{{ _('Starting September 1st 2024, Pokemon Showdown DOES show Tera Data. Previously, this used to be based off public replay data.') }}</p>
         </div>
         <div class="faq-item">
           <h3>{{ _('Is there a MunchStats app?') }}</h3>
@@ -156,15 +152,15 @@
         </div>
         <div class="faq-item">
           <h3>{{ _('How often does the Pokémon Champions data get updated?') }}</h3>
-          <p>{{ _('Every night. A full sweep covers all 235 ranked Pokémon in both formats and takes about two and a half hours, after which the site picks up the new numbers. Each Champions page shows when the data was captured, so you always know how current it is.') }}</p>
+          <p>{{ _('Once a day. A full sweep covers all ranked Pokémon in both formats and takes a few hours, after which the site updates automatically. Each Champions page shows when the data was captured, so you know how recent the data is.') }}</p>
         </div>
         <div class="faq-item">
           <h3>{{ _('What is the usage rank trend on the Champions pages?') }}</h3>
-          <p>{{ _('The game publishes usage as a rank rather than a percentage, so the graph tracks that rank over time — higher on the chart means more popular that day. It shows one point per nightly capture, so it is short for now and grows by a day each night.') }}</p>
+          <p>{{ _('The usage data provides the rank of each Pokemon. The trend shows how the rank changes over time.') }}</p>
         </div>
         <div class="faq-item">
           <h3>{{ _('How accurate is it?') }}</h3>
-          <p>{{ _('Every value is read off the screen, so it is checked rather than trusted. Move, item, ability and nature names are matched against the list of what is actually legal, and stat spreads are verified against the game\'s 66-point budget. Pokémon the game lists under one shared name — the four Gourgeist sizes, the two Meowstic, the Paldean Tauros breeds — are told apart from their sprites and movepools rather than guessed.') }}</p>
+          <p>{{ _('Likely 99.9% accurate. Every value is read off the screen, then verified automatically. Move, item, ability and nature names are matched against the list of what is actually legal, and stat spreads are verified against the game\'s 66-point budget. Pokémon the game lists under one shared name — the four Gourgeist sizes, the two Meowstic, the Paldean Tauros breeds are differentiated from their sprites and movepools, abilities, or sprite color.') }}</p>
         </div>
         <div class="faq-item">
           <h3>{{ _('Attribution') }}</h3>
@@ -176,7 +172,7 @@
         <h2>{{ _('Replays FAQ') }}</h2>
         <div class="faq-item">
           <h3>{{ _('What replays are available here?') }}</h3>
-          <p>{{ _('Only publicly available replays from Pokemon Showdown. We do not collect private replays. If a replay should not be shown, please contact us.') }}</p>
+          <p>{{ _('Only publicly available replays from Pokemon Showdown. We do not collect private replays. If a replay should not be shown, please contact us. Replays featuring bots are collected but automatically filtered out. You can enable the replays in the replay filter.') }}</p>
         </div>
         <div class="faq-item">
           <h3>{{ _('How often does the replay data get updated?') }}</h3>
@@ -204,7 +200,7 @@
         </div>
         <div class="faq-item">
           <h3>{{ _('Pokémon Champions (in-game)') }}</h3>
-          <p>{{ _('Champions in-game usage data is captured from the game itself by MunchStats — see the Champions FAQ above.') }}</p>
+          <p>{{ _('Champions in-game usage data is captured from the game itself by MunchStats.') }}</p>
         </div>
       </div>
 

@@ -10,10 +10,16 @@ import threading
 import time
 import zlib
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from email.message import EmailMessage
 from collections import OrderedDict
 from datetime import datetime
 from functools import lru_cache
+
+try:
+    import lzma
+except ImportError:  # a Python built without liblzma: the replay JSONs serve
+    lzma = None
 
 import ijson
 import requests
@@ -30,6 +36,7 @@ import insights
 import limitless_stats
 import mobile_api
 import og_card
+import replay_db
 import vgcpastes
 
 load_dotenv()
@@ -213,9 +220,10 @@ REPLAY_FORMATS = [
 # and published to the repo's replay-data branch (not main, so no Heroku
 # redeploy). They are stored there gzipped — the raw JSONs run past GitHub's
 # 100MB file limit — and fetched from raw.githubusercontent.com on demand,
-# then cached on disk decompressed with ETag revalidation. Set
-# REPLAY_DATA_URL="" to skip fetching and serve the local (uncompressed)
-# stats/replays/ copies directly (dev).
+# then cached on disk decompressed with ETag revalidation. Beside them is each
+# format's search database (replay_db.py), xz-compressed, which the searcher
+# reads in preference to the JSONs. Set REPLAY_DATA_URL="" to skip fetching
+# and serve the local (uncompressed) stats/replays/ copies directly (dev).
 REPLAY_DATA_URL = os.environ.get(
     "REPLAY_DATA_URL",
     "https://raw.githubusercontent.com/PizzaTimeJoshua/munchstats/replay-data/stats/replays/",
@@ -246,12 +254,23 @@ def _replay_fetch_lock(filename):
         return _replay_fetch_locks.setdefault(filename, threading.Lock())
 
 
-def get_replay_data_file(filename):
+_REPLAY_DECOMPRESS_ERRORS = (zlib.error,) + ((lzma.LZMAError,) if lzma else ())
+
+
+def _replay_decompressor(compression):
+    if compression == "xz":
+        return lzma.LZMADecompressor()
+    # wbits=31 selects a gzip wrapper.
+    return zlib.decompressobj(31)
+
+
+def get_replay_data_file(filename, compression="gz"):
     """Return a local path to the freshest available copy of a replay data
     file, or None if it exists nowhere. Checks the remote at most once per
     REPLAY_CACHE_TTL; a stored ETag turns unchanged re-checks into cheap 304s.
     Falls back to a stale cached copy, then to the snapshot bundled in the
-    deploy at stats/replays/."""
+    deploy at stats/replays/. `compression` is how the branch stores it: "gz"
+    for the JSONs, "xz" for the search databases."""
     bundled = os.path.join(REPLAY_DATA_DIR, filename)
     if not REPLAY_DATA_URL:
         return bundled if os.path.exists(bundled) else None
@@ -278,27 +297,28 @@ def get_replay_data_file(filename):
         tmp = cached + ".tmp"
         try:
             with requests.get(
-                REPLAY_DATA_URL + filename + ".gz",
+                REPLAY_DATA_URL + filename + "." + compression,
                 headers=headers,
                 stream=True,
                 timeout=(6.1, 120),
             ) as resp:
                 status = resp.status_code
                 if status == 200:
-                    # wbits=31 selects a gzip wrapper. Inflating chunk by
-                    # chunk keeps peak memory at one chunk rather than the
-                    # whole file, which matters on a 512MB dyno.
-                    dec = zlib.decompressobj(31)
+                    # Inflating chunk by chunk keeps peak memory at one
+                    # chunk rather than the whole file, which matters on a
+                    # 512MB dyno.
+                    dec = _replay_decompressor(compression)
                     with open(tmp, "wb") as f:
                         for chunk in resp.iter_content(chunk_size=1 << 20):
                             f.write(dec.decompress(chunk))
-                        f.write(dec.flush())
+                        if compression == "gz":
+                            f.write(dec.flush())
                     if not dec.eof:
-                        raise zlib.error("truncated gzip stream")
+                        raise zlib.error("truncated %s stream" % compression)
                     os.replace(tmp, cached)
                     with open(marker, "w", encoding="utf-8") as f:
                         f.write(resp.headers.get("ETag", ""))
-        except (requests.RequestException, zlib.error, OSError):
+        except (requests.RequestException, OSError) + _REPLAY_DECOMPRESS_ERRORS:
             # A failure partway through a 200 leaves status at 200 on purpose,
             # so the TTL window below still resets: back off and serve the
             # stale copy instead of re-downloading tens of MB every request.
@@ -3523,8 +3543,9 @@ def get_pokemon_sprite_num(pokemon_name):
 def showdown_user_id(name):
     """A Showdown userid: lowercase with every non-alphanumeric stripped. The
     player-name filter below is deliberately looser (it only drops spaces);
-    bot ids are matched exactly, so they need the real rule."""
-    return re.sub(r"[^a-z0-9]+", "", (name or "").lower())
+    bot ids are matched exactly, so they need the real rule. replay_db
+    indexes players by the same function, to skip bots there too."""
+    return replay_db.user_id(name)
 
 
 # Accounts carrying Showdown's bot rank, published by the scraper beside the
@@ -3557,8 +3578,66 @@ def get_bot_players():
     return _bot_players["ids"]
 
 
+def _replay_db_file(fmt):
+    """The format's search database (replay_db.py), or None when none is
+    published or this Python cannot read one; callers then read the JSON."""
+    if lzma is None or not replay_db.AVAILABLE:
+        return None
+    return get_replay_data_file(replay_db.db_filename(fmt), compression="xz")
+
+
+_replay_db_warned = set()
+
+
+def _replay_db_unusable(db_path, error):
+    """Log that a search database could not be read (once per copy of it,
+    not every search), the JSON being read instead."""
+    try:
+        key = (db_path, os.path.getmtime(db_path))
+    except OSError:
+        key = (db_path, None)
+    if key not in _replay_db_warned:
+        _replay_db_warned.add(key)
+        app.logger.warning("replay search: %s unusable, reading the JSON: %s", db_path, error)
+
+
+def _replay_records(stack, meta, poke_search, filters, bot_ids):
+    """find_replays' input, in the list's order: from the format's search
+    database when one is published, only the replays that could pass its
+    filters; else the whole JSON list. None if neither exists. Whatever is
+    opened is closed with `stack`."""
+    db_path = _replay_db_file(meta)
+    if db_path:
+        player_search = filters.get("player_search", [])
+        players = ()
+        if len(player_search) > 0 and player_search[0] != "":
+            players = [replay_db.player_key(p) for p in player_search]
+        try:
+            return stack.enter_context(replay_db.replays(
+                db_path,
+                pokemon=poke_search or (),
+                all_pokemon=bool(filters.get("filter_all_pokemon")),
+                used=bool(filters.get("teamused")),
+                winner=bool(filters.get("winner")),
+                players=players,
+                max_rating=filters.get("rating", 0),
+                max_usage=filters.get("usage_score", 0),
+                skip_users=bot_ids,
+            ))
+        except replay_db.Unusable as e:
+            _replay_db_unusable(db_path, e)
+    filepath = get_replay_data_file(f"search-replays-list-{meta}.json")
+    if not filepath:
+        return None
+    return ijson.items(stack.enter_context(open(filepath, "rb")), "item")
+
+
 def find_replays(poke_search, meta, replay_total=100, filters=None):
-    """Stream through replay JSON and return matching replays. Uses ijson for low memory."""
+    """The first replay_total replays that pass the filters, in the list's
+    order. The format's search database, when there is one, hands over only
+    the replays that could pass; otherwise the JSON list is streamed with ijson
+    (low memory). Either way each one goes through the checks below, so the
+    results are the same."""
     if filters is None:
         filters = {
             "teamused": False,
@@ -3574,17 +3653,16 @@ def find_replays(poke_search, meta, replay_total=100, filters=None):
     # interpolated into a cache path and a fetch URL.
     if not re.fullmatch(r"[a-z0-9]+", meta or ""):
         return []
-    filepath = get_replay_data_file(f"search-replays-list-{meta}.json")
-    if not filepath:
-        return []
 
     # Resolved once per search, not per replay: the list is fetched like any
     # other replay data file.
     bot_ids = get_bot_players() if filters.get("filter_bots", True) else frozenset()
 
     search_replays = []
-    with open(filepath, "rb") as file:
-        replay_data = ijson.items(file, "item")
+    with ExitStack() as stack:
+        replay_data = _replay_records(stack, meta, poke_search, filters, bot_ids)
+        if replay_data is None:
+            return []
         for replay in replay_data:
             # Drop bot games first -- two set lookups, and in some formats
             # they are nearly half the file.
@@ -3610,11 +3688,12 @@ def find_replays(poke_search, meta, replay_total=100, filters=None):
 
             # Apply Player Search
             if len(filters.get("player_search", [])) > 0 and filters.get("player_search")[0] != "":
+                # player_key: the spelling the search database indexes.
                 players = set(
-                    p.lower().replace(" ", "") for p in filters.get("player_search")
+                    replay_db.player_key(p) for p in filters.get("player_search")
                 )
                 replay_players = set(
-                    p.lower().replace(" ", "") for p in replay["players"]
+                    replay_db.player_key(p) for p in replay["players"]
                 )
                 if not (players & replay_players):
                     continue
@@ -3689,17 +3768,37 @@ def find_replays(poke_search, meta, replay_total=100, filters=None):
     return search_replays
 
 
-def stream_team_rankings(format_name, poke_filter=None, filter_all_pokemon=True, limit=50):
-    """Stream team rankings JSON with ijson for low memory usage."""
-    if not re.fullmatch(r"[a-z0-9]+", format_name or ""):
-        return []
+def _team_records(stack, format_name, poke_filter, filter_all_pokemon):
+    """stream_team_rankings' input, in ranking order: like _replay_records,
+    from the search database when it holds the rankings, else the JSON."""
+    db_path = _replay_db_file(format_name)
+    if db_path:
+        try:
+            return stack.enter_context(replay_db.teams(
+                db_path, pokemon=poke_filter or (), all_pokemon=bool(filter_all_pokemon),
+            ))
+        except replay_db.NoRankings:
+            pass
+        except replay_db.Unusable as e:
+            _replay_db_unusable(db_path, e)
     filepath = get_replay_data_file(f"team-rankings-{format_name}.json")
     if not filepath:
+        return None
+    return ijson.items(stack.enter_context(open(filepath, "rb")), "item")
+
+
+def stream_team_rankings(format_name, poke_filter=None, filter_all_pokemon=True, limit=50):
+    """The first `limit` ranked teams with the Pokemon in poke_filter, from the
+    search database or the JSON as _team_records finds them."""
+    if not re.fullmatch(r"[a-z0-9]+", format_name or ""):
         return []
 
     results = []
-    with open(filepath, "rb") as f:
-        for team in ijson.items(f, "item"):
+    with ExitStack() as stack:
+        team_data = _team_records(stack, format_name, poke_filter, filter_all_pokemon)
+        if team_data is None:
+            return []
+        for team in team_data:
             if poke_filter:
                 team_names = set(team["team"])
                 if filter_all_pokemon:
@@ -3734,7 +3833,9 @@ _default_replays = {"key": None, "data": []}
 
 
 def get_default_replays():
-    filepath = get_replay_data_file(f"search-replays-list-{REPLAY_FORMATS[0]}.json")
+    # The file find_replays will read: the search database if there is one.
+    fmt = REPLAY_FORMATS[0]
+    filepath = _replay_db_file(fmt) or get_replay_data_file(f"search-replays-list-{fmt}.json")
     if not filepath:
         return []
     bots = get_replay_data_file("bot-players.json")
@@ -3747,7 +3848,7 @@ def get_default_replays():
 
 
 # Prefetch in the background after (re)start so the first /replays/ visitor
-# doesn't wait on the ~80 MB download.
+# doesn't wait on the download (tens of MB once decompressed).
 threading.Thread(target=get_default_replays, daemon=True).start()
 
 

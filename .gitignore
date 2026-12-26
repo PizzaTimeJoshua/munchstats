@@ -16,3 +16,9 @@ cache/
 stats/*/_packs/
 stats/champions/
 stats/builder/
+
+# Replay search databases (replay_db.py). Built by the update-replay-stats
+# workflow and published to the replay-data branch; a copy built here for local
+# testing must not reach main.
+stats/replays/*.sqlite
+stats/replays/*.sqlite.tmp-*
