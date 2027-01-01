@@ -127,6 +127,13 @@
     vertical-align: middle;
     line-height: 14px;
   }
+  .left .usage-note {
+    margin: 2px 0 8px;
+    padding: 0 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
   .usage-score {
     font-size: 11px;
     color: var(--text-dim);
@@ -601,18 +608,18 @@
     <h4>{{ _('Select Format') }}</h4>
     <select id="formatSelect">
       {% for format in replay_formats %}
-        <option value="{{ format }}"{% if format == selected_replay_format %} selected{% endif %}>{{ format_display_names.get(format, format) }}</option>
+        <option value="{{ format }}"{% if format in usage_formats %} data-has-usage{% endif %}{% if format == selected_replay_format %} selected{% endif %}>{{ format_display_names.get(format, format) }}</option>
       {% endfor %}
     </select>
     <fieldset>
       <legend>{{ _('Filter By Pokemon') }}</legend>
-      <input id="pokemonValue" placeholder='Separate by comma, e.g. "Incineroar, Flutter Mane"' type="text">
+      <input id="pokemonValue" placeholder="{{ _('Separate by comma, e.g. {example}').replace('{example}', '\"Incineroar, Flutter Mane\"') }}" type="text">
       <label><input checked id="allPokemon" name="pokeFilter" type="radio" value="allPokemon"> {{ _('Find All Pokemon on a Team') }}</label>
       <label><input id="anyPokemon" name="pokeFilter" type="radio" value="anyPokemon"> {{ _('Find Any Pokemon on a Team') }}</label>
     </fieldset>
     <fieldset>
       <legend>{{ _('Filter By Players') }}</legend>
-      <input id="playerValue" placeholder='Separate by comma, e.g. "Ash, Wolfe"' type="text">
+      <input id="playerValue" placeholder="{{ _('Separate by comma, e.g. {example}').replace('{example}', '\"Ash, Wolfe\"') }}" type="text">
     </fieldset>
     <fieldset>
       <legend>{{ _('Options') }}</legend>
@@ -622,7 +629,8 @@
       <label><input id="ratingToggle" type="checkbox"> {{ _('Filter By Rating') }}</label>
       <input id="ratingValue" placeholder="{{ _("Max Rating (eg. '1500')") }}" style="display: none;" type="text">
       <label><input id="usageScoreToggle" type="checkbox"> {{ _('Show Usage Score (Beta)') }}</label>
-      <i id="usageScoreExplained" style="display: none; font-size: 12px; padding: 0px 6px;">{{ _('Usage Score is the collective percentage usage of a team based on usage statistics.') }}</i>
+      <p id="usageScoreExplained" class="usage-note" style="display: none;">{{ _('Usage Score is the collective percentage usage of a team based on usage statistics.') }}</p>
+      <p id="usageScoreMissing" class="usage-note" style="display: none;">{{ _('This format has no usage statistics yet, so there are no scores to show or filter by.') }}</p>
       <input id="usageScoreValue" placeholder="{{ _('Filter By Usage Score') }}" style="display: none;" type="text">
     </fieldset>
     <button id="loadButton">{{ _('Search Replays') }}</button>
@@ -661,8 +669,8 @@
     <div class="replay-modal-header">
       <span class="replay-modal-title" id="replayModalTitle">{{ _('Replay Viewer') }}</span>
       <div class="replay-modal-games" id="replayModalGames"></div>
-      <a class="replay-modal-external" href="#" id="replayExternalLink" target="_blank" title="Open on Pokemon Showdown">{{ _('Open in New Tab') }}</a>
-      <button class="replay-modal-close" id="replayModalClose" title="Close">&times;</button>
+      <a class="replay-modal-external" href="#" id="replayExternalLink" target="_blank" title="{{ _('Open on Pokemon Showdown') }}">{{ _('Open in New Tab') }}</a>
+      <button class="replay-modal-close" id="replayModalClose" title="{{ _('Close') }}">&times;</button>
     </div>
     <iframe class="replay-modal-iframe" id="replayIframe" src="about:blank"></iframe>
   </div>

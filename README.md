@@ -151,7 +151,7 @@ pybabel compile -d translations
 
 - Commit the compiled `messages.mo`. The server does not compile translations.
 - Write a literal `%` as `%%` in translated strings.
-- Strings in `JS_UI_STRINGS` in `app.py` are not found by `extract`, so check that their entries are still there after `update`.
+- Text written by the scripts goes through `t()` or `msT()`. Add each string to `JS_UI_STRINGS` in `app.py`, wrapped in `N_()`, or it stays in English.
 - Pokémon, move, item and ability names stay in English.
 
 ## Development notes

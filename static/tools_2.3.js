@@ -130,7 +130,7 @@ $(document).ready(function () {
       data: {
         labels: labels,
         datasets: [{
-          label: pokemonName + (isRank ? " Rank" : " Usage"),
+          label: pokemonName + " " + t(isRank ? "Rank" : "Usage"),
           data: resolved,
           borderColor: "rgba(245, 166, 35, 1)",
           backgroundColor: "rgba(245, 166, 35, 0.1)",
@@ -1113,11 +1113,11 @@ $(document).ready(function () {
   $(document).on("click", "#copy-button", function () {
     var textToCopy = document.getElementById("showdown-set").value;
     navigator.clipboard.writeText(textToCopy).then(function () {
-      document.getElementById("copy-button").textContent = "Copied!";
+      document.getElementById("copy-button").textContent = t("Copied!");
     });
     setTimeout(function () {
       document.getElementById("copy-button").textContent =
-        "Copy Pokemon to Clipboard";
+        t("Copy Pokemon to Clipboard");
     }, 2000);
   });
 
@@ -1173,17 +1173,17 @@ $(document).ready(function () {
     var statsHTML = "";
     if (data.current_pokemon[1] !== "") {
       statsHTML +=
-        '<div class="info-stat"><span class="info-stat-label">Usage</span><span class="info-stat-value">' +
+        '<div class="info-stat"><span class="info-stat-label">' + t("Usage") + '</span><span class="info-stat-value">' +
         data.current_pokemon[1] + "%</span></div>";
     }
     if (data.current_pokemon[2] !== "") {
       statsHTML +=
-        '<div class="info-stat"><span class="info-stat-label">Rank</span><span class="info-stat-value">#' +
+        '<div class="info-stat"><span class="info-stat-label">' + t("Rank") + '</span><span class="info-stat-value">#' +
         data.current_pokemon[2] + "</span></div>";
     }
     if (data.rating_options && data.rating_options.length > 0) {
       statsHTML +=
-        '<div class="info-stat"><span class="info-stat-label">Rating</span><span class="info-stat-value">' +
+        '<div class="info-stat"><span class="info-stat-label">' + t("Rating") + '</span><span class="info-stat-value">' +
         esc(data.selected_rating) + "+</span></div>";
     }
     return (
@@ -1477,7 +1477,7 @@ $(document).ready(function () {
   function buildGraphHTML(graphData) {
     var isEmpty = graphData === "[[],[],[],[],[],[]]" || !graphData;
     var html = "<div" + (isEmpty ? ' style="display: none;"' : "") + ">";
-    html += '<h2 style="margin-bottom: 5px;">Stats Graph (Beta)</h2>';
+    html += '<h2 style="margin-bottom: 5px;">' + t("Stats Graph (Beta)") + '</h2>';
     html +=
       '<div class="Data" style="max-height: 225px; height: 225px; margin-bottom: 0px; overflow: hidden;"><div>';
     html +=
@@ -1494,9 +1494,9 @@ $(document).ready(function () {
       '<button type="button" class="stat-button underline" onclick="updateChartData(event, 5)" id="stat-Speed">SPE</button>';
     html +=
       '</div><div class="graph-toggle-row">' +
-      '<button type="button" class="graph-toggle-button selected" id="graph-toggle-usage" onclick="toggleGraphDataset(event, \'usage\')" aria-pressed="true">Usage</button>' +
-      '<button type="button" class="graph-toggle-button" id="graph-toggle-cumulative" onclick="toggleGraphDataset(event, \'cumulative\')" aria-pressed="false">Cumulative</button>' +
-      '<button type="button" class="graph-toggle-button" id="graph-toggle-reverseCumulative" onclick="toggleGraphDataset(event, \'reverseCumulative\')" aria-pressed="false">Reverse</button>' +
+      '<button type="button" class="graph-toggle-button selected" id="graph-toggle-usage" onclick="toggleGraphDataset(event, \'usage\')" aria-pressed="true">' + t("Usage") + '</button>' +
+      '<button type="button" class="graph-toggle-button" id="graph-toggle-cumulative" onclick="toggleGraphDataset(event, \'cumulative\')" aria-pressed="false">' + t("Cumulative") + '</button>' +
+      '<button type="button" class="graph-toggle-button" id="graph-toggle-reverseCumulative" onclick="toggleGraphDataset(event, \'reverseCumulative\')" aria-pressed="false">' + t("Reverse") + '</button>' +
       '</div><div id="chart-container"><canvas id="evChart"></canvas></div></div></div>';
     return html;
   }
@@ -1528,13 +1528,15 @@ $(document).ready(function () {
     if (!hasEvs && !data.is_champions_game) return "";
     var isChampions = data.is_champions;
     var html =
-      '<h2>' + t("Export Pokemon") + ' <span class="fa has-tooltip" style="font-size: 14px; vertical-align: text-top; cursor: pointer;" data-tooltip="Click on Moves, Items, ' +
-      t(isChampions ? "Stat Point Spreads" : "EV Spreads") +
-      ' and Abilities to change the Export!">&#xf059;</span></h2>';
+      '<h2>' + t("Export Pokemon") + ' <span class="fa has-tooltip" style="font-size: 14px; vertical-align: text-top; cursor: pointer;" data-tooltip="' +
+      esc(isChampions
+        ? t("Click on Moves, Items, Stat Point Spreads and Abilities to change the Export!")
+        : t("Click on Moves, Items, EV Spreads and Abilities to change the Export!")) +
+      '">&#xf059;</span></h2>';
     html +=
       '<textarea class="Export" id="showdown-set" spellcheck="false"></textarea>';
     html +=
-      '<button type="button" class="copy-button" id="copy-button" style="text-align: center;">Copy Pokemon to Clipboard</button>';
+      '<button type="button" class="copy-button" id="copy-button" style="text-align: center;">' + t("Copy Pokemon to Clipboard") + '</button>';
     return html;
   }
 
@@ -1640,6 +1642,7 @@ $(document).ready(function () {
 
   var loadingTimer = null;
   function showLoading() {
+    clearTimeout(loadingTimer);
     loadingTimer = setTimeout(function () {
       var overlay = document.getElementById("loading-overlay");
       if (overlay) overlay.classList.add("active");
@@ -1651,9 +1654,17 @@ $(document).ready(function () {
     if (overlay) overlay.classList.remove("active");
   }
 
-  async function fetchPageData(format, rating, pokemon) {
-    if (isLoading) return;
+  // fromHistory: this is a Back or Forward. The browser has already moved to
+  // that entry, so it must not be pushed again (that would trap Back and erase
+  // Forward), and it replaces a load in progress instead of being ignored like
+  // a click, or the page would not match the address bar.
+  // month is the month to load: currentMonth only changes once it has arrived.
+  var latestLoad = 0;
+  async function fetchPageData(format, rating, pokemon, month, fromHistory) {
+    if (isLoading && !fromHistory) return;
+    var thisLoad = ++latestLoad;
     isLoading = true;
+    msClearLoadError();
     showLoading();
     try {
       var url =
@@ -1663,16 +1674,12 @@ $(document).ready(function () {
         encodeURIComponent(rating) +
         "/" +
         encodeURIComponent(pokemon);
-      if (currentMonth) {
-        url += "?month=" + encodeURIComponent(currentMonth);
+      if (month) {
+        url += "?month=" + encodeURIComponent(month);
       }
-      var res = await fetch(url);
-      if (!res.ok) {
-        isLoading = false;
-        hideLoading();
-        return;
-      }
-      var data = await res.json();
+      var data = await msFetchJson(url);
+      if (thisLoad !== latestLoad) return;
+      currentMonth = month;
       updatePage(data);
       var newUrl;
       if (data.is_champions_game) {
@@ -1694,22 +1701,27 @@ $(document).ready(function () {
           newUrl += "?month=" + encodeURIComponent(data.selected_month);
         }
       }
-      history.pushState(
-        {
-          format: data.selected_format[0],
-          rating: data.selected_rating,
-          pokemon: data.selected_pokemon,
-          month: data.selected_month,
-        },
-        "",
-        newUrl
-      );
+      if (!fromHistory) {
+        history.pushState(
+          {
+            format: data.selected_format[0],
+            rating: data.selected_rating,
+            pokemon: data.selected_pokemon,
+            month: data.selected_month,
+          },
+          "",
+          newUrl
+        );
+      }
       document.title =
         data.selected_pokemon +
         " | MunchStats | " +
         data.selected_format[1];
     } catch (e) {
-      console.error("Failed to fetch data:", e);
+      if (thisLoad !== latestLoad) return;
+      msLoadError(e, function () {
+        fetchPageData(format, rating, pokemon, month, fromHistory);
+      });
     }
     isLoading = false;
     hideLoading();
@@ -1865,28 +1877,27 @@ $(document).ready(function () {
 
   // ========== OVERRIDE SELECTION FUNCTIONS ==========
   window.selectPokemon = function (pokemonName) {
-    fetchPageData(currentFormatCode, currentRatingValue, pokemonName);
+    fetchPageData(currentFormatCode, currentRatingValue, pokemonName, currentMonth);
   };
   window.selectMeta = function (metaCode) {
     // Carry the selected Pokemon into the new format; the server falls
     // back to the top-usage Pokemon when it isn't in that format.
-    fetchPageData(metaCode, currentRatingValue, currentPokemonName);
+    fetchPageData(metaCode, currentRatingValue, currentPokemonName, currentMonth);
   };
   window.selectRating = function (ratingType) {
-    fetchPageData(currentFormatCode, ratingType, currentPokemonName);
+    fetchPageData(currentFormatCode, ratingType, currentPokemonName, currentMonth);
   };
   window.selectMonth = function (month) {
-    currentMonth = month;
     var dropdown = document.getElementById("month-dropdown");
     if (dropdown) dropdown.style.display = "none";
-    fetchPageData(currentFormatCode, currentRatingValue, currentPokemonName);
+    fetchPageData(currentFormatCode, currentRatingValue, currentPokemonName, month);
   };
 
   // ========== BROWSER HISTORY ==========
   window.addEventListener("popstate", function (event) {
     if (event.state) {
-      currentMonth = event.state.month || "";
-      fetchPageData(event.state.format, event.state.rating, event.state.pokemon);
+      fetchPageData(event.state.format, event.state.rating, event.state.pokemon,
+                    event.state.month || "", true);
     }
   });
   // Set initial state so back button works correctly
@@ -1905,7 +1916,7 @@ $(document).ready(function () {
   function loadTournamentTeams(pokemonName, formatCode) {
     var container = document.querySelector("#tournament-teams-section .Data");
     if (!container) return;
-    container.innerHTML = '<div class="section-loading">Loading tournament data...</div>';
+    container.innerHTML = '<div class="section-loading">' + t("Loading tournament data...") + '</div>';
 
     fetch("/api/pokemon-teams/" + encodeURIComponent(formatCode) + "/" + encodeURIComponent(pokemonName))
       .then(function (res) { return res.json(); })
@@ -1934,23 +1945,23 @@ $(document).ready(function () {
     _topTeamsData = teams;
     var html = "";
     for (var i = 0; i < teams.length; i++) {
-      var t = teams[i];
-      var record = formatTeamRecord(t.record);
-      var placement = t.placement ? '#' + t.placement + ' ' : '';
+      var entry = teams[i];
+      var record = formatTeamRecord(entry.record);
+      var placement = entry.placement ? '#' + entry.placement + ' ' : '';
       html += '<div class="team-entry" data-team-idx="' + i + '" style="cursor:pointer;">';
       html += '<div class="team-entry-header">';
-      html += '<span class="placement">' + placement + t.player + record + '</span>';
-      html += '<span class="tournament-info">' + t.tournament_name + '</span>';
+      html += '<span class="placement">' + placement + entry.player + record + '</span>';
+      html += '<span class="tournament-info">' + entry.tournament_name + '</span>';
       html += '</div>';
       html += '<div class="team-entry-sprites">';
-      for (var j = 0; j < t.team.length; j++) {
-        var sp = t.team[j].sprite;
+      for (var j = 0; j < entry.team.length; j++) {
+        var sp = entry.team[j].sprite;
         html += '<div class="image-pokemon" style="background-position: ' + (sp[1] * -40) + 'px ' + (sp[0] * -30) + 'px;"></div>';
       }
       html += '</div>';
       html += '</div>';
     }
-    html += '<a class="section-more-link" href="/tournaments/">View all tournaments &rarr;</a>';
+    html += '<a class="section-more-link" href="/tournaments/">' + t("View all tournaments") + ' &rarr;</a>';
     container.innerHTML = html;
 
     container.querySelectorAll('.team-entry').forEach(function(entry) {
@@ -1964,7 +1975,7 @@ $(document).ready(function () {
   function loadRecentReplays(pokemonName, formatCode) {
     var container = document.querySelector("#recent-replays-section .Data");
     if (!container) return;
-    container.innerHTML = '<div class="section-loading">Loading replays...</div>';
+    container.innerHTML = '<div class="section-loading">' + t("Loading replays...") + '</div>';
 
     fetch("/api/pokemon-replays/" + encodeURIComponent(formatCode) + "/" + encodeURIComponent(pokemonName))
       .then(function (res) { return res.json(); })
@@ -2003,7 +2014,7 @@ $(document).ready(function () {
       html += '>';
       html += '<div class="replay-entry-header">';
       html += '<span class="players">' + title + '</span>';
-      html += '<span class="rating">Rating: ' + rating + '</span>';
+      html += '<span class="rating">' + t("Rating") + ': ' + rating + '</span>';
       html += '</div>';
       html += '<div class="replay-entry-teams">';
 
@@ -2032,7 +2043,7 @@ $(document).ready(function () {
       html += '</div>';
       html += '</div>';
     }
-    html += '<a class="section-more-link" href="/replays/' + encodeURIComponent(formatCode) + '/">View all replays &rarr;</a>';
+    html += '<a class="section-more-link" href="/replays/' + encodeURIComponent(formatCode) + '/">' + t("View all replays") + ' &rarr;</a>';
     container.innerHTML = html;
 
     // Attach click handlers for replay modal
@@ -2064,17 +2075,17 @@ $(document).ready(function () {
       var firstValid = bo3Matches[0] || replayId;
       currentUsageBo3 = {
         matches: bo3Matches,
-        title: title || 'Replay',
+        title: title || t('Replay'),
         activeGame: 0
       };
-      titleEl.textContent = (title || 'Replay') + ' - Game 1';
+      titleEl.textContent = currentUsageBo3.title + ' - ' + t('Game') + ' 1';
       extLink.href = 'https://replay.pokemonshowdown.com/' + firstValid;
       iframe.src = '/replays/watch/' + firstValid;
       renderUsageBo3Buttons();
     } else {
       currentUsageBo3 = null;
       if (gamesEl) gamesEl.innerHTML = '';
-      titleEl.textContent = title || 'Replay Viewer';
+      titleEl.textContent = title || t('Replay Viewer');
       extLink.href = 'https://replay.pokemonshowdown.com/' + replayId;
       iframe.src = '/replays/watch/' + replayId;
     }
@@ -2095,7 +2106,7 @@ $(document).ready(function () {
       var cls = 'replay-modal-game-btn';
       if (isActive) cls += ' active';
       if (isDisabled) cls += ' disabled';
-      html += '<button class="' + cls + '" data-game-index="' + i + '">Game ' + (i + 1) + '</button>';
+      html += '<button class="' + cls + '" data-game-index="' + i + '">' + t('Game') + ' ' + (i + 1) + '</button>';
     }
     gamesEl.innerHTML = html;
 
@@ -2118,7 +2129,7 @@ $(document).ready(function () {
     var titleEl = document.getElementById('replayModalTitle');
     var extLink = document.getElementById('replayExternalLink');
 
-    titleEl.textContent = currentUsageBo3.title + ' - Game ' + (gameIndex + 1);
+    titleEl.textContent = currentUsageBo3.title + ' - ' + t('Game') + ' ' + (gameIndex + 1);
     extLink.href = 'https://replay.pokemonshowdown.com/' + matchId;
     iframe.contentWindow.postMessage({ type: 'loadReplay', replayId: matchId }, '*');
     renderUsageBo3Buttons();
@@ -2220,8 +2231,8 @@ $(document).ready(function () {
       var text = teamToShowdown(teamData.team);
       var btn = this;
       navigator.clipboard.writeText(text).then(function() {
-        btn.textContent = "Copied!";
-        setTimeout(function() { btn.textContent = "Copy Team"; }, 1200);
+        btn.textContent = t("Copied!");
+        setTimeout(function() { btn.textContent = t("Copy Team"); }, 1200);
       });
     };
 

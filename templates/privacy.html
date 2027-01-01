@@ -180,7 +180,7 @@
             <li>{{ _('Your interface language, so we know which language to reply in') }}</li>
           </ul>
           <p style="margin-top: 8px;">{{ _('The message is delivered to a private email inbox. It is not stored in a database and is never used for marketing. We keep messages for as long as it takes to deal with them; you can ask us to delete yours at any time.') }}</p>
-          <p style="margin-top: 8px;">{{ _('Your IP address is used while the form is being submitted, to check the captcha and to enforce the rate limit described below, but it is not included in the message we receive and is not stored anywhere afterwards.') }}</p>
+          <p style="margin-top: 8px;">{{ _('Your IP address is used when you send the form, to check the captcha and to limit how many messages one connection can send. It is not included in the message we receive. Spam protection and Server logs, below, say how long it is kept.') }}</p>
         </div>
 
         <div class="faq-item">
@@ -191,12 +191,12 @@
 
         <div class="faq-item">
           <h3>{{ _('Spam protection') }}</h3>
-          <p>{{ _('The contact form is protected by Cloudflare Turnstile. When you submit it, your IP address and a challenge token are sent to Cloudflare to confirm you are not a bot. We also keep a short-lived, in-memory count of recent submissions per IP address to rate-limit the form. That list holds at most 1,000 addresses for one hour and is erased whenever the server restarts. It is never written to disk.') }}</p>
+          <p>{{ _('The contact form is protected by Cloudflare Turnstile. When you submit it, your IP address and a challenge token are sent to Cloudflare to confirm you are not a bot. We also keep a list of recent submissions per IP address, in memory only, to rate-limit the form. An address is removed from it one hour after its last submission, or sooner if the server restarts. The list never holds more than 1,000 addresses and is never written to disk.') }}</p>
         </div>
 
         <div class="faq-item">
           <h3>{{ _('Server logs') }}</h3>
-          <p>{{ _('The site is hosted on Heroku, whose routing layer keeps standard short-term request logs (IP address, requested URL, timestamp, user agent) for operational and security purposes. We do not build profiles from them.') }}</p>
+          <p>{{ _('The site is hosted on Heroku and served through Cloudflare, so both handle every request you make to it. Heroku\'s routing layer keeps standard short-term request logs (IP address, requested URL, timestamp, user agent) for operational and security purposes. Cloudflare sees the same details and handles them under its own privacy policy. We do not build profiles from any of this.') }}</p>
         </div>
       </div>
 
@@ -228,7 +228,7 @@
       <div class="faq-section">
         <h2>{{ _('Third parties your browser contacts') }}</h2>
         <div class="faq-item">
-          <p>{{ _('Almost none. Every script, stylesheet, font and image a normal MunchStats page needs is served from munchstats.com itself. The JavaScript libraries the site uses (jQuery, Chart.js, Font Awesome) used to load from public CDNs, and the header buttons used to load code from Ko-fi and Twitter; all of that is now hosted here, so browsing the site sends your IP address to nobody but us.') }}</p>
+          <p>{{ _('Almost none. Every script, stylesheet, font and image a normal MunchStats page needs is served from munchstats.com itself. The JavaScript libraries the site uses (jQuery, Chart.js, Font Awesome) used to load from public CDNs, and the header buttons used to load code from Ko-fi and Twitter; all of that is now hosted here, so browsing the site sends your IP address to nobody but us and the two companies that deliver the site, Cloudflare and Heroku.') }}</p>
           <p style="margin-top: 8px;">{{ _('Exactly three exceptions remain, and none of them happens on an ordinary page view:') }}</p>
           <ul>
             <li>{{ _('challenges.cloudflare.com: the captcha, loaded only on the contact page') }}</li>

@@ -50,12 +50,12 @@ SCHEMA_VERSION = 1
 MAX_IN_VALUES = 200
 
 SCHEMA = """
--- Kept narrow, so a filter on rating or usage scans a few bytes a replay
+-- Kept narrow, so a filter on rating scans a few bytes a replay
 -- rather than every record's JSON; replay_doc holds that.
 CREATE TABLE replay (
     rid INTEGER PRIMARY KEY,   -- position in the list, from 1: the list's order
     rating NUMERIC,            -- the record's rating; NULL if not a number
-    usage_min NUMERIC,         -- min(usage_score); NULL unless all are numbers
+    usage_min NUMERIC,         -- min(usage_score); unused, app.py scores teams itself
     winner_side INTEGER        -- 0 or 1 for winner_index 1 or 2, else NULL
 );
 CREATE TABLE replay_doc (
@@ -167,9 +167,10 @@ def _number(value):
 
 
 def _usage_min(record):
-    """min(usage_score) as app.py takes it (missing counts as [600, 600]), or
-    None when that is not a plain comparison of numbers. A NULL keeps the
-    record a candidate, and app.py's own check then does what it always did."""
+    """min(usage_score), or None unless all are numbers. Nothing reads it now:
+    the scraper's scores are always 0, so app.py works them out from the
+    ladder stats (usage_scores). The column stays until the next schema
+    version, since dropping it would change SCHEMA_VERSION on its own."""
     scores = record.get("usage_score", [600, 600])
     if not isinstance(scores, list) or not scores:
         return None
@@ -390,7 +391,7 @@ def _query(path, build_query):
 
 
 def replays(path, pokemon=(), all_pokemon=True, used=False, winner=False,
-            players=(), max_rating=0, max_usage=0, skip_users=()):
+            players=(), max_rating=0, skip_users=()):
     """The replays app.py's find_replays still has to check, in the list's
     order. It filters as app.py does, by the same arguments:
 
@@ -399,8 +400,7 @@ def replays(path, pokemon=(), all_pokemon=True, used=False, winner=False,
     - used: the same of what a side brought to the battle;
     - winner: the same of the winning side's team;
     - players: a player whose player_key() is one of these;
-    - max_rating, max_usage: a rating, and a lower usage score, at most this
-      (0 means no limit);
+    - max_rating: a rating at most this (0 means no limit);
     - skip_users: no player whose user_id() is one of these (the bot list,
       as app.py holds it at the time; bots crowd the top of the list).
 
@@ -438,9 +438,6 @@ def replays(path, pokemon=(), all_pokemon=True, used=False, winner=False,
         if max_rating > 0:
             where.append("(r.rating IS NULL OR r.rating <= ?)")
             args.append(max_rating)
-        if max_usage > 0:
-            where.append("(r.usage_min IS NULL OR r.usage_min <= ?)")
-            args.append(max_usage)
         if skip_users:
             # Hundreds of ids, past any sensible parameter count: a temp table
             # on this connection (a read-only one can still write those).

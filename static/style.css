@@ -632,3 +632,49 @@ html.has-app-banner { padding-bottom: var(--app-banner-h, 72px); }
   padding: 8px 18px;
   border-radius: 999px;
 }
+
+/* -- "That did not load" notice (load_error.js) ---------------------------
+   Above the loading overlay (9999), and at the top because phones are
+   usually scrolled away from the top of the page when a tap fails. */
+.load-error {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 10px 8px 10px 16px;
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border: 1px solid var(--danger-text);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px var(--shadow-2);
+  font: 14px/1.35 Arial, sans-serif;
+}
+.load-error button {
+  flex: none;
+  margin: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.load-error .load-error-retry {
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-weight: bold;
+}
+.load-error .load-error-close {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+}

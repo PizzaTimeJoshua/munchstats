@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Replay Viewer</title>
+<title>{{ _('Replay Viewer') }}</title>
 <link rel="stylesheet" href="{{ asset_url('replay_assets/style/font-awesome.css') }}" />
 <link rel="stylesheet" href="{{ asset_url('replay_assets/style/battle.css') }}" />
 <link rel="stylesheet" href="{{ asset_url('replay_assets/style/replay.css') }}" />
@@ -68,10 +68,10 @@ body {
     });
   })();
 </script>
-<div class="loading-state" id="loadingState">Loading replay...</div>
+<div class="loading-state" id="loadingState">{{ _('Loading replay...') }}</div>
 <div class="error-state" id="errorState">
-  <div>Failed to load replay.</div>
-  <a id="fallbackLink" href="#" target="_blank">Open on Pokemon Showdown</a>
+  <div>{{ _('Failed to load replay.') }}</div>
+  <a id="fallbackLink" href="#" target="_blank">{{ _('Open on Pokemon Showdown') }}</a>
 </div>
 <div class="wrapper replay-wrapper" style="max-width:1180px;margin:0 auto;display:none" id="replayWrapper">
   <input type="hidden" name="replayid" value="{{ replay_id }}" />
@@ -271,22 +271,29 @@ document.addEventListener('click', function(e) {
 window.addEventListener('message', function(e) {
   if (e.data && e.data.type === 'loadReplay' && e.data.replayId) {
     var newLogUrl = "https://replay.pokemonshowdown.com/" + e.data.replayId + ".log";
+    document.getElementById('fallbackLink').href = "https://replay.pokemonshowdown.com/" + e.data.replayId;
     fetch(newLogUrl)
       .then(function(r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.text();
       })
       .then(function(logText) {
+        document.getElementById('loadingState').style.display = 'none';
+        document.getElementById('errorState').style.display = 'none';
+        document.getElementById('replayWrapper').style.display = '';
         if (Replays.battle) {
           Replays.loadNewBattle(logText, e.data.replayId);
         } else {
-          document.getElementById('loadingState').style.display = 'none';
-          document.getElementById('replayWrapper').style.display = '';
           Replays.init(logText);
         }
       })
       .catch(function(err) {
+        // The old game must not stay up under the new one's title.
         console.error('Failed to load replay:', err);
+        if (Replays.battle) Replays.pause();
+        document.getElementById('loadingState').style.display = 'none';
+        document.getElementById('replayWrapper').style.display = 'none';
+        document.getElementById('errorState').style.display = 'flex';
       });
   }
 });

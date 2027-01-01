@@ -121,6 +121,122 @@ const ABILITY_ACTIVATIONS = {
   "Cotton Down":      { defaultOn: false, target: "opponent", desc: "\u22121 Spe to opponent", boosts: { spe: -1 } },
 };
 
+// ─── GENERATIONS ─────────────────────────────────────────────────────────────
+// window.calcRules holds what the chosen format is played with: its generation,
+// level and game type (munchstats/battle_rules.py). Gens 1 to 8 always run on
+// @smogon/calc, with that generation's rules and data. The local engine below
+// only knows Gen 9 and only stands in there.
+const CURRENT_GENERATION = 9;
+
+function calcGeneration() {
+  return Number(window.calcRules?.generation) || CURRENT_GENERATION;
+}
+
+function isOldGeneration() {
+  return calcGeneration() < CURRENT_GENERATION;
+}
+
+// Gens 1 and 2 have DVs from 0 to 15 where later ones have IVs, no natures and
+// no limit on EVs. Their damage has 39 possible rolls instead of 16.
+function usesDVs() {
+  return calcGeneration() <= 2;
+}
+
+function maxIVInput() { return usesDVs() ? 15 : 31; }
+
+function neutralEVs() { return Array(6).fill(usesDVs() ? 252 : 0); }
+
+// @smogon/calc's types, moves, items and abilities for the format's generation.
+function generationData() {
+  return getOfficialCalc()?.Generations?.get(calcGeneration()) || null;
+}
+
+function toCalcId(name) {
+  return String(name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+// A pasted set can carry an ability or item from a later generation than the
+// format's. It does nothing there.
+function onlyGenerationGear(pokemon) {
+  const gen = isOldGeneration() ? generationData() : null;
+  if (!gen || !pokemon) return pokemon;
+  const { ability, item } = pokemon;
+  return {
+    ...pokemon,
+    ability: ability && gen.abilities.get(toCalcId(ability)) ? ability : "",
+    item: item && gen.items.get(toCalcId(item)) ? item : "",
+  };
+}
+
+// Attacks without a power of their own whose damage can still be worked out, by
+// @smogon/calc or by ownRolls(), and what the move list shows in its place.
+const COMPUTED_MOVES = {
+  return: 102, frustration: 102, pikapapow: 102, veeveevolley: 102,
+  trumpcard: 40,  // until its last few PP
+  seismictoss: "fixed", nightshade: "fixed", dragonrage: "fixed", sonicboom: "fixed",
+  finalgambit: "fixed", naturesmadness: "fixed", guardianofalola: "fixed",
+  superfang: "fixed", ruination: "fixed",
+  fissure: "ohko", guillotine: "ohko", horndrill: "ohko", sheercold: "ohko",
+  psywave: "random",
+  flail: "varies", reversal: "varies", crushgrip: "varies", wringout: "varies", hardpress: "varies",
+  gyroball: "varies", electroball: "varies", heatcrash: "varies", heavyslam: "varies",
+  fling: "varies", naturalgift: "varies", punishment: "varies",
+  present: "varies", magnitude: "varies",
+};
+
+// [power, chances]. Present can also heal its target, which is the 0.
+const RANDOM_POWERS = {
+  present: [[0, 2], [40, 4], [80, 3], [120, 1]],
+  magnitude: [[10, 1], [30, 2], [50, 4], [70, 6], [90, 4], [110, 2], [150, 1]],
+};
+
+function computedMovePower(move) {
+  return move?.category !== "Status" ? COMPUTED_MOVES[move?.id] || null : null;
+}
+
+// Nothing on the field or on either Pokémon changes the damage.
+function isFixedDamageMove(move) {
+  return ["fixed", "ohko", "random"].includes(computedMovePower(move));
+}
+
+// Why there is no damage to show for a move, or "" if there is. What the move
+// does can hang on things this page is never told.
+function noDamageReason(move, user) {
+  const item = onlyGenerationGear(user)?.item || "";
+  let reason = "";
+  if (move.category === "Status") {
+    reason = t("{move} is a status move, so there is no damage to calculate.");
+  } else if (["counter", "mirrorcoat", "metalburst", "comeuppance", "bide"].includes(move.id)) {
+    reason = t("{move} returns the damage its user has just taken, so it depends on the attack it answers.");
+  } else if (move.id === "endeavor") {
+    reason = t("{move} brings the target down to its user's HP, so it depends on how much HP both have left.");
+  } else if (move.id === "beatup") {
+    reason = t("{move} hits once for each healthy team member, so it depends on the whole team.");
+  } else if (move.id === "spitup") {
+    reason = t("{move} depends on how many times its user has used Stockpile.");
+  } else if ((move.id === "fling" && (!item || item === "None"))
+      || (move.id === "naturalgift" && !item.endsWith("Berry"))) {
+    reason = t("{move} fails without an item it can use.");
+  } else if (!isDamagingMove(move)) {
+    reason = t("{move} does not have supported damage data, so there is no damage to calculate.");
+  }
+  return reason.replace("{move}", move.name);
+}
+
+// ABILITY_ACTIVATIONS describes abilities as they are now. Two used to differ.
+function abilityActivation(ability) {
+  const act = ABILITY_ACTIVATIONS[ability];
+  const generation = calcGeneration();
+  if (ability === "Intimidate" && generation < 8) {
+    const later = ["Inner Focus", "Scrappy", "Oblivious", "Own Tempo"];
+    return { ...act, immuneAbilities: act.immuneAbilities.filter(name => !later.includes(name)) };
+  }
+  if (ability === "Weak Armor" && generation < 7) {
+    return { ...act, desc: "\u22121 Def +1 Spe", boosts: { def: -1, spe: 1 } };
+  }
+  return act;
+}
+
 // ─── UTILITY ─────────────────────────────────────────────────────────────────
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({
@@ -143,15 +259,15 @@ function damagePct(value) { return (Math.floor(Number(value) * 10) / 10).toFixed
 
 function chainMods(mods) {
   let M = 0x1000;
-  for (const m of mods) {
-    M = M >= 0x1000 ? Math.floor((M * m + 0x800) / 0x1000) : Math.floor(M * m / 0x1000);
-  }
+  for (const m of mods) M = (M * m + 0x800) >> 12;
   return M;
 }
 
 function getTypeEffectiveness(moveType, defTypes, defTera, field) {
-  const effectiveTypes = (defTera && defTera !== "None" && defTera !== "") ? [defTera] : defTypes;
-  const chart = TYPE_CHART[moveType];
+  const effectiveTypes = defTera && !["None", "Stellar"].includes(defTera) ? [defTera] : defTypes;
+  const chart = isOldGeneration()
+    ? generationData()?.types.get(toCalcId(moveType))?.effectiveness
+    : TYPE_CHART[moveType];
   if (!chart) return 1;
   let eff = 1;
   for (const dt of effectiveTypes) {
@@ -161,6 +277,30 @@ function getTypeEffectiveness(moveType, defTypes, defTera, field) {
     eff *= mult;
   }
   return eff;
+}
+
+const ABILITY_IGNORING_MOVES = [
+  "moongeistbeam", "sunsteelstrike", "photongeyser",
+  "menacingmoonrazemaelstrom", "searingsunrazesmash", "lightthatburnsthesky",
+];
+
+// The same for one attack between two Pokémon: a few moves and abilities bend
+// the type chart.
+function getMoveEffectiveness(move, moveType, attacker, defender, field) {
+  const tera = defender.tera && defender.tera !== "None" ? defender.tera : "";
+  const shell = abilityProtects("Tera Shell", defender, attacker) && !ABILITY_IGNORING_MOVES.includes(move.id);
+  if (move.id === "struggle" && calcGeneration() > 1) return shell ? 0.5 : 1;
+  if (moveType === "Stellar") return shell ? 0.5 : tera ? 2 : 1;
+  const seesGhosts = ["Scrappy", "Mind's Eye"].includes(attacker.ability) && ["Normal", "Fighting"].includes(moveType);
+  let eff = 1;
+  for (const type of tera && tera !== "Stellar" ? [tera] : defender.types || []) {
+    if (move.id === "freezedry" && type === "Water") eff *= 2;
+    else if ((seesGhosts && type === "Ghost") || (move.id === "nihillight" && type === "Fairy")) continue;
+    else eff *= getTypeEffectiveness(moveType, [type], "", field);
+    if (move.id === "flyingpress") eff *= getTypeEffectiveness("Flying", [type], "", field);
+  }
+  if (!eff && move.id === "thousandarrows") eff = 1;
+  return eff && shell ? 0.5 : eff;
 }
 
 function checkAbilityImmunity(moveType, defAbility, moveFlags, field) {
@@ -222,6 +362,9 @@ function getEffectiveMoveType(move, attacker = null, field = {}) {
   }
   const noTypeChange = ["terrainpulse", "struggle", "judgment", "naturalgift", "technoblast", "multiattack", "revelationdance", "terablast"];
   const moveId = (move.id || move.name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const generation = calcGeneration();
+  if (isOldGeneration() && ((moveId === "struggle" && generation >= 2)
+      || (["futuresight", "doomdesire"].includes(moveId) && generation <= 4))) return "???";
   if (move.type === "Normal" && !noTypeChange.includes(moveId)) {
     if (attacker?.ability === "Pixilate") return "Fairy";
     if (attacker?.ability === "Aerilate") return "Flying";
@@ -245,11 +388,20 @@ function getMoveBasePower(move, field = {}) {
 }
 
 function isDamagingMove(move) {
-  return !!move && move.category !== "Status" && ((Number(move.bp) || 0) > 0 || !!variableBasePowerType(move));
+  if (!move || move.category === "Status") return false;
+  // A power of 1 is a placeholder (Counter in Gen 1, Z-Moves), and so is Beat
+  // Up's 10: each party member hits with its own Attack.
+  return !!computedMovePower(move) || !!variableBasePowerType(move)
+    || (Number(move.bp) > 1 && move.id !== "beatup");
 }
 
 function moveBasePowerLabel(move, field = null) {
-  if (!isDamagingMove(move)) return "-";
+  if (move.category === "Status") return "-";
+  const computed = computedMovePower(move);
+  if (computed === "fixed") return t("Fixed damage");
+  if (computed === "ohko") return "OHKO";
+  if (["varies", "random"].includes(computed) || !isDamagingMove(move)) return t("Power varies");
+  if (computed) return `${computed} BP`;
   if (variableBasePowerType(move) === "targetWeight" && field?.targetWeightkg == null) return "20-120 BP";
   return `${getMoveBasePower(move, field || {})} BP`;
 }
@@ -358,6 +510,8 @@ function getEffectiveDefStat(defStats, defItem, atkAbility, move, defBoosts, fie
 // ─── CORE DAMAGE ROLLS ───────────────────────────────────────────────────────
 // Returns { rolls: number[], typeEff: number, immune: boolean } or null
 function calcDamageRolls(attacker, move, defStats, defTypes, defTera, defAbility, defItem, field, defBoosts) {
+  // These are Gen 9's rules. No number is better than a wrong one.
+  if (isOldGeneration()) return null;
   // Protect: blocks all damage in Gen 9 VGC (no Max/Z-moves)
   if (field.isProtected) {
     const moveType = getEffectiveMoveType(move, attacker, field);
@@ -463,29 +617,29 @@ function calcMultihitRolls(attacker, move, defStats, defTypes, defTera, defAbili
   return lastResult ? { ...lastResult, rolls: totalRolls } : null;
 }
 
-// Official engine adapter for Gen 9 and Champions-format calcs. Champions keeps its
-// local stat formula/data, then runs through Gen 9 damage mechanics with mod overrides.
+// Official engine adapter. A Pokémon's calcGeneration picks the rules: 1 to 9, or
+// 0 for Champions, which keeps its local stat formula/data and then runs through
+// Gen 9 damage mechanics with mod overrides.
 function getOfficialCalc() {
   return window.MunchSmogonCalc || window.calc || null;
 }
 
 function officialCalcGeneration(pokemon) {
   const gen = Number(pokemon?.calcGeneration);
-  if (gen === 0 || gen === 9) return gen;
+  if (gen >= 0 && gen <= CURRENT_GENERATION) return gen;
   if (pokemon?.isChampions) return 0;
   return null;
 }
 
 function officialRuntimeGeneration(pokemon) {
   const gen = officialCalcGeneration(pokemon);
-  return gen === 0 ? 9 : gen;
+  return gen === 0 ? CURRENT_GENERATION : gen;
 }
 
 function supportsOfficialCalc(attacker, defender) {
   if (!getOfficialCalc()) return false;
-  const atkGen = officialCalcGeneration(attacker);
-  const defGen = officialCalcGeneration(defender);
-  return (atkGen === 0 || atkGen === 9) && (defGen === 0 || defGen === 9);
+  const generation = officialRuntimeGeneration(attacker);
+  return !!generation && generation === officialRuntimeGeneration(defender);
 }
 
 function normalizeCalcStatus(status) {
@@ -551,10 +705,13 @@ function buildOfficialField(attacker, defender, field) {
 
 function calcSpeciesOverrides(pokemon) {
   const baseStats = pokemon?.baseStats || {};
+  const [type1 = "Normal", type2 = ""] = pokemon?.types || [];
   return {
     ...(pokemon?.speciesOverrides || {}),
     name: pokemon?.calcSpecies || pokemon?.name,
-    types: pokemon?.types?.length ? pokemon.types : ["Normal"],
+    // Always two: the library writes this list over the species' own, which
+    // would keep its second type if there were none here.
+    types: [type1, type2],
     weightkg: Number(pokemon?.weightkg) || 0,
     baseStats: {
       hp: Number(baseStats.hp) || 1,
@@ -582,22 +739,28 @@ function exactStatsFromPokemon(pokemon, spreadOrStats) {
 // re-applied to every copy or they're dropped before any damage math runs. That
 // silently reverted Champions stats (base+SP+20 × alignment) to the Gen 9 EV
 // formula, and dropped Unburden's doubled Speed.
-function applyExactStats(mon, stats) {
+// The current HP goes the same way: a clone that thought its maximum was lower
+// was no longer at full HP, so Multiscale did nothing and Eruption was weaker.
+function applyExactStats(mon, stats, curHP = stats.hp) {
   for (const k of ["hp", "atk", "def", "spa", "spd", "spe"]) {
     mon.rawStats[k] = stats[k];
     mon.stats[k] = stats[k];
   }
+  mon.originalCurHP = curHP;
   const inner = mon.clone.bind(mon);
-  mon.clone = () => applyExactStats(inner(), stats);
+  mon.clone = () => applyExactStats(inner(), stats, curHP);
   return mon;
 }
 
-function buildOfficialPokemon(pokemon, spreadOrStats) {
+function buildOfficialPokemon(pokemon, spreadOrStats, curHP) {
   const calc = getOfficialCalc();
   const genNum = officialRuntimeGeneration(pokemon);
   if (!calc || !genNum) return null;
   const stats = exactStatsFromPokemon(pokemon, spreadOrStats);
   const spread = spreadOrStats?.stats ? spreadOrStats : null;
+  // Gens 1 and 2 have one Special for both sides, and the engine refuses a
+  // spread where the two differ. It needs none: the exact stats are set below.
+  const keepSpread = genNum >= 3;
   const speciesName = pokemon?.calcSpecies || pokemon?.name || "Mew";
   const mon = new calc.Pokemon(genNum, speciesName, {
     name: pokemon?.name || speciesName,
@@ -605,33 +768,53 @@ function buildOfficialPokemon(pokemon, spreadOrStats) {
     ability: pokemon?.ability || undefined,
     item: pokemon?.item || undefined,
     status: normalizeCalcStatus(pokemon?.status),
-    teraType: pokemon?.tera && pokemon.tera !== "None" ? pokemon.tera : undefined,
-    nature: spread?.nature || pokemon?.nature || "Serious",
-    evs: spread?.evs || pokemon?.evs || {},
-    ivs: spread?.ivs || pokemon?.ivs || {},
+    teraType: genNum === CURRENT_GENERATION && pokemon?.tera && pokemon.tera !== "None" ? pokemon.tera : undefined,
+    nature: (keepSpread && (spread?.nature || pokemon?.nature)) || "Serious",
+    evs: (keepSpread && (spread?.evs || pokemon?.evs)) || undefined,
+    ivs: (keepSpread && (spread?.ivs || pokemon?.ivs)) || undefined,
     boosts: getMergedBoosts(pokemon),
-    originalCurHP: stats.hp,
     overrides: calcSpeciesOverrides(pokemon),
     abilityOn: (pokemon?.ability === "Flash Fire" && pokemon?._abilityFlags?.flashfire) || undefined,
   });
   const exact = { ...stats };
   // Unburden: double speed stat
   if (pokemon?._abilityFlags?.unburden) exact.spe = exact.spe * 2;
-  applyExactStats(mon, exact);
-  mon.originalCurHP = exact.hp;
+  applyExactStats(mon, exact, curHP);
   mon.types = pokemon?.types?.length ? pokemon.types : mon.types;
   mon.weightkg = Number(pokemon?.weightkg) || mon.weightkg || 0;
   return mon;
 }
 
-function buildOfficialMove(attacker, move, field, hits) {
+// `power` stands in for a move whose own is random or unknown to the library.
+function buildOfficialMove(attacker, move, field, hits, power) {
   const calc = getOfficialCalc();
   const genNum = officialRuntimeGeneration(attacker);
   if (!calc || !genNum) return null;
+  const moveName = move?.calcName || move?.name || move?.id || "Tackle";
+  const options = {
+    ability: attacker?.ability || undefined,
+    item: attacker?.item || undefined,
+    species: attacker?.name || undefined,
+    isCrit: !!field?.isCritical,
+    hits,
+  };
+  // An earlier generation's own data describes its moves best. Only the number
+  // of hits is ours, so that it can be chosen.
+  if (genNum < CURRENT_GENERATION && calc.Generations.get(genNum).moves.get(toCalcId(moveName))) {
+    return new calc.Move(genNum, moveName, {
+      ...options,
+      overrides: {
+        ...(move?.multihit ? { multihit: move.multihit } : {}),
+        ...(power ? { basePower: power } : {}),
+      },
+    });
+  }
   const overrides = { ...(move?.calcOverrides || {}) };
   if (!overrides.name) overrides.name = move?.calcName || move?.name;
-  if (move?.variableBp) delete overrides.basePower;
-  if (!move?.variableBp && Number(move?.bp) > 0) overrides.basePower = Number(move.bp);
+  // A power of 0 is no power: the library has its own rule for such a move.
+  if (move?.variableBp || !(Number(move?.bp) > 0)) delete overrides.basePower;
+  else overrides.basePower = Number(move.bp);
+  if (power) overrides.basePower = power;
   if (move?.type) overrides.type = move.type;
   if (move?.category) overrides.category = move.category;
   if (move?.flags) overrides.flags = move.flags;
@@ -641,14 +824,7 @@ function buildOfficialMove(attacker, move, field, hits) {
   if (attacker?._abilityFlags?.charge && (overrides.type || move?.type) === "Electric" && overrides.basePower) {
     overrides.basePower = overrides.basePower * 2;
   }
-  return new calc.Move(genNum, move?.calcName || move?.name || move?.id || "Tackle", {
-    ability: attacker?.ability || undefined,
-    item: attacker?.item || undefined,
-    species: attacker?.name || undefined,
-    isCrit: !!field?.isCritical,
-    hits,
-    overrides,
-  });
+  return new calc.Move(genNum, moveName, { ...options, overrides });
 }
 
 function rollsFromOfficialDamage(damage) {
@@ -667,20 +843,102 @@ function rollsFromOfficialDamage(damage) {
   return damage.map(d => Number(d) || 0);
 }
 
+// Whether the target's ability is this one and the attacker does not get past it.
+function abilityProtects(ability, defender, attacker) {
+  return defender.ability === ability && (defender.item === "Ability Shield"
+    || !["Mold Breaker", "Teravolt", "Turboblaze", "Neutralizing Gas"].includes(attacker.ability));
+}
+
+// The rolls of an attack @smogon/calc has no damage for, each as likely as the
+// next, or null if the library knows it. libraryRolls(power) asks the library
+// for the same attack with a power, which settles immunities too.
+function ownRolls(move, attacker, defender, atkStats, defStats, libraryRolls) {
+  const generation = calcGeneration();
+  const kind = computedMovePower(move);
+  const immune = () => libraryRolls(50).every(roll => !roll);
+
+  if (kind === "ohko") {
+    const defTypes = defender.tera && !["None", "Stellar"].includes(defender.tera) ? [defender.tera] : defender.types || [];
+    const sturdy = abilityProtects("Sturdy", defender, attacker);
+    const tooSlow = generation === 1
+      && boostedStat(atkStats.spe, attacker.boosts?.spe || 0) < boostedStat(defStats.spe, defender.boosts?.spe || 0);
+    const fails = sturdy || tooSlow || (move.id === "sheercold" && generation >= 7 && defTypes.includes("Ice"));
+    return [fails || immune() ? 0 : defStats.hp];
+  }
+  if (move.id === "superfang" || move.id === "ruination") {
+    // Gen 1's Super Fang hits Ghosts.
+    return [generation > 1 && immune() ? 0 : Math.max(1, Math.floor(defStats.hp / 2))];
+  }
+  if (kind === "random") {
+    if (immune()) return [0];
+    const level = attacker.level || 50;
+    if (usesDVs()) return Array.from({ length: Math.floor(level * 1.5) - 1 }, (_, i) => i + 1);
+    return Array.from({ length: 101 }, (_, i) => Math.max(1, Math.floor((50 + i) * level / 100)));
+  }
+  if (RANDOM_POWERS[move.id]) {
+    const rollCount = usesDVs() ? 39 : 16;
+    return RANDOM_POWERS[move.id].flatMap(([power, chances]) => {
+      let rolls = power ? libraryRolls(power) : [0];
+      if (rolls.length < rollCount) rolls = Array(rollCount).fill(rolls[0]);
+      return Array(chances).fill(rolls).flat();
+    }).sort((a, b) => a - b);
+  }
+  return null;
+}
+
+// What every use after the first does, where that is not the same again:
+// Multiscale only guards a target at full HP, the first hit can cost the target
+// its item, and some attacks take a share of the HP that is left or lose power
+// with it. `again(hp)` gives the rolls against a target with that much HP and
+// without the item it lost.
+function laterRolls(move, defender, hp, rolls, lostItem, again) {
+  if (["superfang", "ruination", "naturesmadness", "guardianofalola"].includes(move.id)) return [0];
+  const needsHP = ["Multiscale", "Shadow Shield", "Tera Shell"].includes(defender.ability)
+    || ["crushgrip", "wringout", "hardpress"].includes(move.id);
+  const left = Math.max(1, hp - rolls[Math.floor(rolls.length / 2)]);
+  return lostItem || (needsHP && left < hp) ? again(left) : rolls;
+}
+
+// { rolls, later, immune }: the damage of one use, and of any use after it.
 function calcOfficialResult(attacker, move, defender, field, hits = 1, attackerStats = null, defenderStats = null) {
   try {
     if (!supportsOfficialCalc(attacker, defender)) return null;
+    attacker = onlyGenerationGear(attacker);
+    defender = onlyGenerationGear(defender);
+    const knockOff = move.id === "knockoff";
+    // A Paradox Pokémon cannot lose its Booster Energy, so there is no bonus for it.
+    if (knockOff && defender.item === "Booster Energy" && ["Protosynthesis", "Quark Drive"].includes(defender.ability)) {
+      defender = { ...defender, item: "" };
+    }
     const calc = getOfficialCalc();
     const genNum = officialRuntimeGeneration(attacker);
+    const defSpread = defenderStats || defender.customStats || defender.averageStats;
     const atkMon = buildOfficialPokemon(attacker, attackerStats || attacker.customStats || attacker.averageStats);
-    const defMon = buildOfficialPokemon(defender, defenderStats || defender.customStats || defender.averageStats);
-    const calcMove = buildOfficialMove(attacker, move, field, hits);
+    const defMon = buildOfficialPokemon(defender, defSpread);
     const calcField = buildOfficialField(attacker, defender, field);
-    if (!atkMon || !defMon || !calcMove || !calcField) return null;
-    const official = calc.calculate(genNum, atkMon, defMon, calcMove, calcField);
-    const rolls = rollsFromOfficialDamage(official.damage);
+    if (!atkMon || !defMon || !calcField) return null;
+    // Knock Off's bonus, and whatever the item did, end with the first hit. An
+    // item that cannot be knocked off gives no bonus and does nothing for bulk,
+    // so leaving it out changes nothing.
+    let lostItem = knockOff && !!defender.item && !abilityProtects("Sticky Hold", defender, attacker);
+    const libraryRolls = (target, power) => {
+      const calcMove = buildOfficialMove(attacker, move, field, hits, power);
+      const { damage, rawDesc } = calc.calculate(genNum, atkMon, target, calcMove, calcField);
+      // The library names the target's item when it weakened the hit.
+      if (RESIST_BERRIES[rawDesc.defenderItem]) lostItem = true;
+      // Two numbers are Parental Bond's two hits, where 16 would be 16 rolls.
+      if (isFixedDamageMove(move) && damage.length === 2) return [damage[0] + damage[1]];
+      return rollsFromOfficialDamage(damage);
+    };
+    const fixedPower = COMPUTED_MOVES[move.id] > 0 ? COMPUTED_MOVES[move.id] : undefined;
+    const rollsAgainst = target =>
+      ownRolls(move, attacker, defender, atkMon.rawStats, defMon.rawStats, power => libraryRolls(target, power))
+      || libraryRolls(target, fixedPower);
+    const rolls = rollsAgainst(defMon);
     const immune = !rolls.length || rolls.every(r => r === 0);
-    return { rolls, immune, typeEff: immune ? 0 : 1, calcResult: official };
+    const later = immune ? rolls : laterRolls(move, defender, defMon.rawStats.hp, rolls, lostItem, hpLeft =>
+      rollsAgainst(buildOfficialPokemon(lostItem ? { ...defender, item: "" } : defender, defSpread, hpLeft)));
+    return { rolls, later, immune, typeEff: immune ? 0 : 1 };
   } catch (err) {
     console.warn("Official calc failed; falling back to legacy damage path.", err);
     return null;
@@ -694,7 +952,7 @@ function calcWeightedNHKOChance(entries, n) {
     const w = Number(entry.weight) || 0;
     if (!w) continue;
     total += w;
-    weighted += w * calcNHKOChance(entry.rolls, entry.hp, n);
+    weighted += w * calcNHKOChance(entry.rolls, entry.hp, n, entry.later);
   }
   return total ? weighted / total : 0;
 }
@@ -707,7 +965,7 @@ function renderWeightedNHKORow(entries) {
   if (o > 0)      { label = "OHKO"; pct = o; }
   else if (two > 0) { label = "2HKO"; pct = two; }
   else if (h > 0) { label = "3HKO"; pct = h; }
-  else return `<span style="color:var(--text-ghost-2);font-size:11px">Cannot 3HKO</span>`;
+  else return `<span style="color:var(--text-ghost-2);font-size:11px">${t("Cannot 3HKO")}</span>`;
   const col = pct >= 100 ? "var(--pos-2)" : pct >= 93.75 ? "#66bb6a" : pct >= 50 ? "var(--accent)" : "#ff9800";
   const txt = pct >= 100 ? `${label}: ${t("Guaranteed")}` : `${label}: ${pct.toFixed(1)}%`;
   return `<span class="calc-nhko-badge" style="color:${col}">${txt}</span>`;
@@ -716,10 +974,16 @@ function renderWeightedNHKORow(entries) {
 function summarizeOfficialTier(entries, isPhys) {
   if (!entries?.length) return null;
   const weight = entries.reduce((sum, e) => sum + (Number(e.weight) || 0), 0) || 1;
-  const minDamage = Math.min(...entries.flatMap(e => e.rolls));
-  const maxDamage = Math.max(...entries.flatMap(e => e.rolls));
-  const minPct = Math.min(...entries.map(e => Math.min(...e.rolls) / e.hp * 100));
-  const maxPct = Math.max(...entries.map(e => Math.max(...e.rolls) / e.hp * 100));
+  // A popular opponent runs thousands of spreads of 16 rolls each: more numbers
+  // than Math.min(...) can take as arguments.
+  let minDamage = Infinity, maxDamage = -Infinity, minPct = Infinity, maxPct = -Infinity;
+  for (const { rolls, hp } of entries) {
+    const low = Math.min(...rolls), high = Math.max(...rolls);
+    minDamage = Math.min(minDamage, low);
+    maxDamage = Math.max(maxDamage, high);
+    minPct = Math.min(minPct, low / hp * 100);
+    maxPct = Math.max(maxPct, high / hp * 100);
+  }
   const avgHP = Math.round(entries.reduce((sum, e) => sum + e.hp * e.weight, 0) / weight);
   const avgDef = Math.round(entries.reduce((sum, e) => sum + e.defStat * e.weight, 0) / weight);
   const repr = entries[Math.floor(entries.length / 2)] || entries[0];
@@ -742,13 +1006,8 @@ function summarizeOfficialTier(entries, isPhys) {
 function buildOfficialTierResults(entries, isPhys) {
   const buckets = { ohko: [], "2hko": [], "3hko": [], survives: [] };
   for (const entry of entries) {
-    const o = calcNHKOChance(entry.rolls, entry.hp, 1);
-    if (o > 0) { buckets.ohko.push(entry); continue; }
-    const two = calcNHKOChance(entry.rolls, entry.hp, 2);
-    if (two > 0) { buckets["2hko"].push(entry); continue; }
-    const h = calcNHKOChance(entry.rolls, entry.hp, 3);
-    if (h > 0) { buckets["3hko"].push(entry); continue; }
-    buckets.survives.push(entry);
+    const { o1, o2, o3 } = koChances(entry.rolls, entry.hp, entry.later);
+    buckets[o1 > 0 ? "ohko" : o2 > 0 ? "2hko" : o3 > 0 ? "3hko" : "survives"].push(entry);
   }
   return {
     ohko: summarizeOfficialTier(buckets.ohko, isPhys),
@@ -785,12 +1044,13 @@ function calcKODistributionOfficial(attacker, move, defenderData, field, hits = 
     const hp = Number(stats.hp) || 1;
     const defStat = Number(isPhys ? stats.def : stats.spd) || 1;
     const weight = Number(spread.weight) || 0;
-    if (!result || result.immune) {
+    if (!result) return null;
+    if (result.immune) {
       anyImmune = true;
       if (weight) entries.push({ weight, hp, defStat, rolls: [0], spread, immune: true });
       continue;
     }
-    entries.push({ weight, hp, defStat, rolls: result.rolls, spread, calcResult: result.calcResult });
+    entries.push({ weight, hp, defStat, rolls: result.rolls, later: result.later, spread });
   }
   if (!entries.length) return null;
   const nonImmune = entries.filter(e => !e.immune);
@@ -809,7 +1069,7 @@ function calcKODistributionOfficial(attacker, move, defenderData, field, hits = 
 function calcKODistribution(attacker, move, defenderData, field, hits = 1) {
   const official = calcKODistributionOfficial(attacker, move, defenderData, field, hits);
   if (official) return official;
-  if (!attacker || !move || !defenderData) return null;
+  if (!attacker || !move || !defenderData || isOldGeneration()) return null;
   const isPhys = move.category === "Physical";
   const allGroups = isPhys ? defenderData.defGroups : defenderData.spdGroups;
   if (!allGroups?.length) return null;
@@ -845,35 +1105,51 @@ function calcSingleKOChance(rolls, atkHP) {
 }
 
 // nHKO: probability sum of n independent random rolls >= hp
-function calcNHKOChance(rolls, hp, n) {
+// (rolls sorted, lowest first). `later` holds the rolls of every use after the first.
+function calcNHKOChance(rolls, hp, n, later = rolls) {
   if (!rolls || !rolls.length || !hp) return 0;
-  const rollCount = rolls.length;
-  if (n === 1) return (rolls.filter(r => r >= hp).length / rollCount) * 100;
-  const maxRoll = rolls[rolls.length - 1];
-  const minRoll = rolls[0];
-  if (maxRoll * n < hp) return 0;
-  if (minRoll * n >= hp) return 100;
-  let count = 0;
-  function recurse(depth, sum) {
-    if (sum + maxRoll * depth < hp) return;
-    if (depth === 0) { count++; return; }
-    for (const r of rolls) recurse(depth - 1, sum + r);
+  // How many of the ways the remaining uses can go reach `hp`.
+  function ways(left, sum) {
+    const after = left - 1;
+    const pool = left === n ? rolls : later;
+    if (sum + pool[pool.length - 1] + later[later.length - 1] * after < hp) return 0;
+    if (sum + pool[0] + later[0] * after >= hp) return pool.length * Math.pow(later.length, after);
+    if (!after) {  // the rolls from the first one that is enough
+      let low = 0, high = pool.length;
+      while (low < high) {
+        const middle = (low + high) >> 1;
+        if (sum + pool[middle] >= hp) high = middle;
+        else low = middle + 1;
+      }
+      return pool.length - low;
+    }
+    let count = 0;
+    for (let i = 0, next; i < pool.length; i = next) {
+      for (next = i + 1; pool[next] === pool[i]; next++);  // equal rolls count once
+      count += (next - i) * ways(after, sum + pool[i]);
+    }
+    return count;
   }
-  recurse(n, 0);
-  return (count / Math.pow(rollCount, n)) * 100;
+  return ways(n, 0) / (rolls.length * Math.pow(later.length, n - 1)) * 100;
+}
+
+// Chances to KO in one, two and three uses. Only the quickest that can happen counts.
+function koChances(rolls, hp, later) {
+  const o1 = calcNHKOChance(rolls, hp, 1, later);
+  const o2 = o1 > 0 ? 0 : calcNHKOChance(rolls, hp, 2, later);
+  const o3 = o1 > 0 || o2 > 0 ? 0 : calcNHKOChance(rolls, hp, 3, later);
+  return { o1, o2, o3 };
 }
 
 // Render the single best applicable nHKO label (cascade: OHKO → 2HKO → 3HKO)
-function renderNHKORow(rolls, hp) {
+function renderNHKORow(rolls, hp, later) {
   if (!rolls || !hp) return "";
-  const o = calcNHKOChance(rolls, hp, 1);
-  const two = o > 0 ? 0 : calcNHKOChance(rolls, hp, 2);
-  const h = o > 0 || two > 0 ? 0 : calcNHKOChance(rolls, hp, 3);
+  const { o1: o, o2: two, o3: h } = koChances(rolls, hp, later);
   let label, pct;
   if (o > 0)      { label = "OHKO"; pct = o; }
   else if (two > 0) { label = "2HKO"; pct = two; }
   else if (h > 0) { label = "3HKO"; pct = h; }
-  else return `<span style="color:var(--text-ghost-2);font-size:11px">Cannot 3HKO</span>`;
+  else return `<span style="color:var(--text-ghost-2);font-size:11px">${t("Cannot 3HKO")}</span>`;
   const col = pct >= 100 ? "var(--pos-2)" : pct >= 93.75 ? "#66bb6a" : pct >= 50 ? "var(--accent)" : "#ff9800";
   const txt = pct >= 100 ? `${label}: ${t("Guaranteed")}` : `${label}: ${pct.toFixed(1)}%`;
   return `<span class="calc-nhko-badge" style="color:${col}">${txt}</span>`;
@@ -1051,7 +1327,7 @@ function recomputeAbilityEffects() {
   if (!atk || !def) return;
 
   if (atk.abilityActivated) {
-    const act = ABILITY_ACTIVATIONS[atk.ability];
+    const act = abilityActivation(atk.ability);
     if (act) {
       if (act.target === "self") {
         if (act.boosts) _mergeBoosts(atk._abilityBoosts, act.boosts);
@@ -1063,7 +1339,7 @@ function recomputeAbilityEffects() {
   }
 
   if (def.abilityActivated) {
-    const act = ABILITY_ACTIVATIONS[def.ability];
+    const act = abilityActivation(def.ability);
     if (act) {
       if (act.target === "self") {
         if (act.boosts) _mergeBoosts(def._abilityBoosts, act.boosts);
@@ -1092,7 +1368,7 @@ function updateAbilityCheckbox(isAttacker) {
 
   const pokemon = calcState[stateKey];
   const ability = pokemon?.ability || "";
-  const activation = ABILITY_ACTIVATIONS[ability];
+  const activation = abilityActivation(ability);
 
   if (!activation) {
     wrapEl.style.display = "none";
@@ -1116,27 +1392,53 @@ function onAbilityActivationToggle(isAttacker) {
 }
 
 // ─── API FETCH ────────────────────────────────────────────────────────────────
+// null when this format has no such Pokémon; throws (see load_error.js) when
+// the data could not be loaded.
 async function fetchCalcData(pokemonName) {
   const key = `${window.selectedFormat}/${window.selectedRating}/${pokemonName}`;
   if (calcCache[key]) return calcCache[key];
   const monthParam = window.selectedMonth ? `?month=${window.selectedMonth}` : "";
   const url = `/api/${window.selectedFormat}/${window.selectedRating}/calc/${encodeURIComponent(pokemonName)}${monthParam}`;
   try {
-    const resp = await fetch(url);
-    if (!resp.ok) return null;
-    const data = await resp.json();
+    const data = await msFetchJson(url);
     calcCache[key] = data;
     return data;
-  } catch (e) { return null; }
+  } catch (e) {
+    if (e.reason === "missing") return null;
+    throw e;
+  }
+}
+
+// The Pokémon just picked for a side did not load. That side stays as it was,
+// so the box goes back to the name it is showing; the notice can try again.
+function calcPickFailed(side, wanted, error, retry) {
+  const input = document.getElementById(`calc-${side}-input`);
+  const shown = calcState[side]?.name;
+  if (shown) {
+    input.value = shown;
+    const formSel = document.getElementById(`calc-${side}-form`);
+    if (formSel) formSel.value = shown;
+  }
+  msLoadError(error, () => {
+    input.value = wanted;
+    return retry();
+  });
 }
 
 // ─── STAT CALCULATION FROM EVs / SPs ─────────────────────────────────────────
 const STAT_KEYS = ["hp", "atk", "def", "spa", "spd", "spe"];
 
+function boostedStat(stat, stage) {
+  if (usesDVs()) {
+    const percent = stage >= 0 ? 100 + 50 * stage : [100, 66, 50, 40, 33, 28, 25][-stage];
+    return Math.min(999, Math.max(1, Math.floor(stat * percent / 100)));
+  }
+  return Math.floor(stat * (stage >= 0 ? (2 + stage) / 2 : 2 / (2 + Math.abs(stage))));
+}
+
 function applyEffectiveStat(el, base, boost) {
   if (boost !== 0) {
-    const eff = Math.floor(base * (boost >= 0 ? (2 + boost) / 2 : 2 / (2 + Math.abs(boost))));
-    el.textContent = eff;
+    el.textContent = boostedStat(base, boost);
     el.style.color = boost > 0 ? "var(--pos-soft)" : "var(--neg-soft)";
   } else {
     el.textContent = base;
@@ -1146,12 +1448,39 @@ function applyEffectiveStat(el, base, boost) {
 
 function calcFinalStat(base, ev, natureMult, isHP, level, iv) {
   if (iv === undefined) iv = 31;
+  if (isHP && base === 1) return 1;  // Shedinja, whatever its level and EVs
   if (isHP) return Math.floor((2 * base + iv + Math.floor(ev / 4)) * level / 100) + level + 10;
   return Math.floor((Math.floor((2 * base + iv + Math.floor(ev / 4)) * level / 100) + 5) * natureMult);
 }
-function calcChampionsStat(base, sp, alignment, isHP) {
-  if (isHP) return base + sp + 75;
-  return Math.floor((base + sp + 20) * alignment);
+// The games' formula with perfect IVs, where the first stat point counts as 4 EVs
+// and each one after it as 8. At level 50, where nearly every Champions format is
+// played, that comes to base + points + 20, and base + points + 75 for HP.
+function calcChampionsStat(base, sp, alignment, isHP, level = 50) {
+  if (isHP && base === 1) return 1;
+  const inner = Math.floor((2 * base + 31 + Math.max(2 * sp - 1, 0)) * level / 100);
+  return isHP ? inner + level + 10 : Math.floor((inner + 5) * alignment);
+}
+
+// The IV typed in a stat row ("atk" = your side, "def" = the opponent's). Gens 1
+// and 2 take a DV, which is worth two IVs.
+function readIV(prefix, stat) {
+  const typed = parseInt(document.getElementById(`calc-${prefix}-iv-${stat}`)?.value);
+  const value = isNaN(typed) ? maxIVInput() : typed;
+  return usesDVs() ? value * 2 : value;
+}
+
+// In Gens 1 and 2 SpA and SpD share one DV and one EV, and HP's DV is made of the
+// last bit of the other four. The page fills those in by itself.
+function syncSharedStats(prefix) {
+  if (!usesDVs()) return;
+  const field = (kind, stat) => document.getElementById(`calc-${prefix}-${kind}-${stat}`);
+  for (const kind of ["iv", "ev"]) {
+    const spa = field(kind, "spa"), spd = field(kind, "spd");
+    if (spa && spd) spd.value = spa.value;
+  }
+  const bit = stat => (readIV(prefix, stat) / 2) % 2;
+  const hp = field("iv", "hp");
+  if (hp) hp.value = 8 * bit("atk") + 4 * bit("def") + 2 * bit("spe") + bit("spa");
 }
 
 // Reads nature + EV/SP inputs, calculates final stats, updates display spans, returns stats object.
@@ -1162,19 +1491,19 @@ function computeStatsFromInputs() {
   const mods = NATURES[nature] || {};
   const level = atk.level || 50;
   const isChamp = atk.isChampions;
+  syncSharedStats("atk");
   const stats = {};
   const evTable = {};
   const ivTable = {};
   for (const k of STAT_KEYS) {
     const ev = parseInt(document.getElementById(`calc-atk-ev-${k}`)?.value) || 0;
     evTable[k] = ev;
-    const rawIV = parseInt(document.getElementById(`calc-atk-iv-${k}`)?.value);
-    const iv = isChamp ? 31 : (isNaN(rawIV) ? 31 : rawIV);
+    const iv = isChamp ? 31 : readIV("atk", k);
     ivTable[k] = iv;
     const base = atk.baseStats[k] || 0;
     const isHP = k === "hp";
     const mult = isHP ? 1 : (mods[k] || 1);
-    stats[k] = isChamp ? calcChampionsStat(base, ev, mult, isHP)
+    stats[k] = isChamp ? calcChampionsStat(base, ev, mult, isHP, level)
                        : calcFinalStat(base, ev, mult, isHP, level, iv);
     const finalEl = document.getElementById(`calc-atk-final-${k}`);
     if (finalEl) {
@@ -1247,19 +1576,19 @@ function computeDefenderStatsFromInputs() {
   const mods = NATURES[nature] || {};
   const level = def.level || 50;
   const isChamp = def.isChampions;
+  syncSharedStats("def");
   const stats = {};
   const evTable = {};
   const ivTable = {};
   for (const k of STAT_KEYS) {
     const ev = parseInt(document.getElementById(`calc-def-ev-${k}`)?.value) || 0;
     evTable[k] = ev;
-    const rawIV = parseInt(document.getElementById(`calc-def-iv-${k}`)?.value);
-    const iv = isChamp ? 31 : (isNaN(rawIV) ? 31 : rawIV);
+    const iv = isChamp ? 31 : readIV("def", k);
     ivTable[k] = iv;
     const base = def.baseStats[k] || 0;
     const isHP = k === "hp";
     const mult = isHP ? 1 : (mods[k] || 1);
-    stats[k] = isChamp ? calcChampionsStat(base, ev, mult, isHP)
+    stats[k] = isChamp ? calcChampionsStat(base, ev, mult, isHP, level)
                        : calcFinalStat(base, ev, mult, isHP, level, iv);
     const finalEl = document.getElementById(`calc-def-final-${k}`);
     if (finalEl) {
@@ -1315,7 +1644,7 @@ function updateDefenderEVInputLimits(isChampions) {
     }
   });
   const maxLabel = document.getElementById("calc-def-ev-max");
-  if (maxLabel) maxLabel.textContent = isChampions ? "" : " / 510";
+  if (maxLabel) maxLabel.textContent = isChampions || usesDVs() ? "" : " / 510";
   updateDefenderEVTotal();
 }
 
@@ -1329,11 +1658,11 @@ function onDefenderStatChange() {
       if (v > max) { el.value = max; }
       if (v < 0) { el.value = 0; }
     }
-    // Clamp IV values (0-31)
+    // Clamp IV values (0-31, DVs 0-15)
     const ivEl = document.getElementById(`calc-def-iv-${k}`);
     if (ivEl) {
       let iv = parseInt(ivEl.value) || 0;
-      if (iv > 31) { ivEl.value = 31; }
+      if (iv > maxIVInput()) { ivEl.value = maxIVInput(); }
       if (iv < 0) { ivEl.value = 0; }
     }
   });
@@ -1350,7 +1679,7 @@ function onDefenderStatChange() {
     const readable = formatSpreadReadable(match.spread.spread);
     if (display) { display.textContent = spreadDisplayText(readable, match.spread.weight); display.dataset.value = String(match.idx); }
   } else {
-    if (display) { display.textContent = "Custom Spread"; display.dataset.value = ""; }
+    if (display) { display.textContent = t("Custom Spread"); display.dataset.value = ""; }
   }
 
   runCalc();
@@ -1361,21 +1690,20 @@ function populateTeraSelect(selectId, currentTera) {
   const types = ["None","Normal","Fire","Water","Electric","Grass","Ice","Fighting","Poison","Ground","Flying","Psychic","Bug","Rock","Ghost","Dragon","Dark","Steel","Fairy","Stellar"];
   const sel = document.getElementById(selectId);
   if (!sel) return;
-  sel.innerHTML = types.map(t => `<option value="${t}"${t === currentTera ? " selected" : ""}>${t}</option>`).join("");
+  sel.innerHTML = types.map(type => `<option value="${type}"${type === currentTera ? " selected" : ""}>${type === "None" ? t("None") : type}</option>`).join("");
 }
 
 // Registry for option autocompletes (ability/item fields)
 const _optionACs = {};
 
-// Master lists from smogon-calc (populated on init)
+// What exists in the format's generation, from smogon-calc (loadSmogonCalcLists)
 let _allAbilityNames = [];
 let _allItemNames = [];
 
 function loadSmogonCalcLists() {
-  const calc = getOfficialCalc();
-  if (!calc?.Generations) return;
   try {
-    const gen = calc.Generations.get(9);
+    const gen = generationData();
+    if (!gen) return;
     if (gen.abilities) _allAbilityNames = [...gen.abilities].map(a => a.name).sort();
     if (gen.items) _allItemNames = [...gen.items].map(i => i.name).sort();
   } catch (e) { /* ignore */ }
@@ -1488,6 +1816,13 @@ function formatSpreadReadable(spreadStr) {
   if (!nature || !evStr) return spreadStr || "";
   const labels = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"];
   const evs = evStr.split("/").map(Number);
+  if (usesDVs()) {
+    // No natures, every stat is normally full, and SpA and SpD share their EVs:
+    // name only what is not full.
+    const notFull = evs.map((v, i) => v !== 252 && i !== 4 ? `${v} ${labels[i]}` : "").filter(Boolean);
+    const rest = notFull.join(" / ");
+    return notFull.length === 5 ? rest : [t("Full EVs"), rest].filter(Boolean).join(", ");
+  }
   const parts = evs.map((v, i) => v ? `${v} ${labels[i]}` : "").filter(Boolean);
   return parts.length ? `${nature} ${parts.join(" / ")}` : nature;
 }
@@ -1545,7 +1880,7 @@ function populatePresetSelect(data) {
   const dropdown = document.getElementById("calc-attacker-preset-dropdown");
   if (!display || !dropdown) return;
   if (!data.spreads?.length) {
-    display.textContent = "No spread data";
+    display.textContent = t("No spread data");
     dropdown.innerHTML = "";
     return;
   }
@@ -1558,19 +1893,22 @@ function populatePresetSelect(data) {
 // With no usage data behind it the opponent falls back to a neutral spread, so
 // the default entry has to say that rather than claim a usage-weighted average.
 function defenderAverageLabel(data) {
-  return data?.hasUsageData === false ? "Neutral spread (no usage data)" : "Usage-weighted average";
+  return data?.hasUsageData === false ? t("Neutral spread (no usage data)") : t("Usage-weighted average");
 }
 
 function defenderAverageTip(data) {
+  if (data?.hasUsageData === false && usesDVs()) {
+    return t("This Pokémon has no spreads on ladder at this rating, so it defaults to full EVs and DVs. Pick Custom to set its spread yourself.");
+  }
   return data?.hasUsageData === false
-    ? "This Pokémon has no spreads on ladder at this rating, so it defaults to 0 EVs and a neutral nature. Pick Custom to set its spread yourself."
-    : "Stats are averaged across all spreads this Pokémon runs on ladder, weighted by usage. Damage is calculated against every individual spread.";
+    ? t("This Pokémon has no spreads on ladder at this rating, so it defaults to 0 EVs and a neutral nature. Pick Custom to set its spread yourself.")
+    : t("Stats are averaged across all spreads this Pokémon runs on ladder, weighted by usage. Damage is calculated against every individual spread.");
 }
 
 function setDefenderPresetDisplayCustom() {
   const display = document.getElementById("calc-defender-preset-display");
   if (!display) return;
-  display.innerHTML = `Custom${tipHTML("Set the opponent's nature, EVs and IVs by hand.")}`;
+  display.innerHTML = `${t("Custom")}${tipHTML(usesDVs() ? t("Set the opponent's EVs and DVs by hand.") : t("Set the opponent's nature, EVs and IVs by hand."))}`;
   display.dataset.value = "custom";
 }
 
@@ -1582,7 +1920,7 @@ function populateDefenderPresetDisplay(data) {
       <span class="calc-preset-name">${escapeHTML(defenderAverageLabel(data))}</span>
     </div>
     <div class="calc-ac-item calc-preset-item" data-value="custom">
-      <span class="calc-preset-name">Custom</span>
+      <span class="calc-preset-name">${t("Custom")}</span>
     </div>`;
     html += (data.spreads || []).map((s, i) => spreadItemHTML(s, i, "data-value")).join("");
     dropdown.innerHTML = html;
@@ -1733,7 +2071,7 @@ function orderedMoveList(pokemon) {
 
 function moveSourceTag(m, setIds) {
   if (setIds.has(m.id)) return ` <span class="move-set-tag">${t("team")}</span>`;
-  if (m.id.startsWith("custom")) return " <span style='color:var(--text-ghost);font-size:10px'>(custom)</span>";
+  if (m.id.startsWith("custom")) return ` <span style='color:var(--text-ghost);font-size:10px'>(${t("custom")})</span>`;
   return "";
 }
 
@@ -1749,12 +2087,12 @@ function renderAttackerMoveList() {
     const moveField = getEffectiveFieldForSource("attacker", isCrit);
     const hits = getMoveHits("attacker", m.id, m);
     let dmgLabel = "";
-    if (defender && isDamagingMove(m)) {
+    if (defender && !noDamageReason(m, attacker)) {
       dmgLabel = `<span class="move-dmg-badge">${quickDamageSummary(attacker, m, defender, moveField, hits)}</span>`;
     }
     const isStatus = m.category === "Status";
-    const catLabel = m.category === "Physical" ? "Phy" : m.category === "Special" ? "Spc" : "Status";
-    const critBtn = isStatus ? "" : `<button type="button" class="move-crit-btn${isCrit ? " crit-on" : ""}" data-moveid="${escapeHTML(m.id)}" aria-pressed="${isCrit}" onclick="onMoveCritToggle(this.dataset.moveid, true)">Crit</button>`;
+    const catLabel = m.category === "Physical" ? t("Phy") : m.category === "Special" ? t("Spc") : t("Status");
+    const critBtn = isStatus ? "" : `<button type="button" class="move-crit-btn${isCrit ? " crit-on" : ""}" data-moveid="${escapeHTML(m.id)}" aria-pressed="${isCrit}" onclick="onMoveCritToggle(this.dataset.moveid, true)">${t("Crit")}</button>`;
     return `<div class="calc-move-row">
       <div class="calc-move-btn${isSel ? " selected" : ""}" data-moveid="${escapeHTML(m.id)}" onclick="onMoveClick(this.dataset.moveid, true)">
         <span class="move-name">${m.name}</span>${moveSourceTag(m, setIds)}
@@ -1765,7 +2103,7 @@ function renderAttackerMoveList() {
       ${renderHitsDropdown(m, "attacker", true)}
       ${critBtn}
     </div>`;
-  }).join("") || '<div style="color:var(--text-ghost);font-size:12px">No moves</div>';
+  }).join("") || `<div style="color:var(--text-ghost);font-size:12px">${t("No moves")}</div>`;
 }
 
 function renderDefenderMoveList() {
@@ -1780,12 +2118,12 @@ function renderDefenderMoveList() {
     const moveField = getEffectiveFieldForSource("defender", isCrit);
     const hits = getMoveHits("defender", m.id, m);
     let dmgLabel = "";
-    if (attacker && isDamagingMove(m)) {
+    if (attacker && !noDamageReason(m, defender)) {
       dmgLabel = `<span class="move-dmg-badge">${quickReverseSummary(defender, m, attacker, moveField, hits)}</span>`;
     }
     const isStatus = m.category === "Status";
-    const catLabel = m.category === "Physical" ? "Phy" : m.category === "Special" ? "Spc" : "Status";
-    const critBtn = isStatus ? "" : `<button type="button" class="move-crit-btn${isCrit ? " crit-on" : ""}" data-moveid="${escapeHTML(m.id)}" aria-pressed="${isCrit}" onclick="onMoveCritToggle(this.dataset.moveid, false)">Crit</button>`;
+    const catLabel = m.category === "Physical" ? t("Phy") : m.category === "Special" ? t("Spc") : t("Status");
+    const critBtn = isStatus ? "" : `<button type="button" class="move-crit-btn${isCrit ? " crit-on" : ""}" data-moveid="${escapeHTML(m.id)}" aria-pressed="${isCrit}" onclick="onMoveCritToggle(this.dataset.moveid, false)">${t("Crit")}</button>`;
     return `<div class="calc-move-row">
       <div class="calc-move-btn${isSel ? " selected" : ""}" data-moveid="${escapeHTML(m.id)}" onclick="onMoveClick(this.dataset.moveid, false)">
         <span class="move-name">${m.name}</span>${moveSourceTag(m, setIds)}
@@ -1796,29 +2134,38 @@ function renderDefenderMoveList() {
       ${renderHitsDropdown(m, "defender", false)}
       ${critBtn}
     </div>`;
-  }).join("") || '<div style="color:var(--text-ghost);font-size:12px">No moves</div>';
+  }).join("") || `<div style="color:var(--text-ghost);font-size:12px">${t("No moves")}</div>`;
 }
 
 // ─── RESULTS RENDERING ────────────────────────────────────────────────────────
 const TIER_CONFIG = {
-  ohko:     { label: "OHKO range",  color: "#ef5350", bg: "#ef535020", tip: "Sets where at least one damage roll can knock out in a single hit." },
-  "2hko":   { label: "2HKO range",  color: "#ffa726", bg: "#ffa72620", tip: "Sets that require two hits to knock out." },
-  "3hko":   { label: "3HKO range",  color: "#ffd54f", bg: "#ffd54f20", tip: "Sets that require three hits to knock out." },
-  survives: { label: "Survives",    color: "#a5d6a7", bg: "#a5d6a720", tip: "Sets that survive three or more hits." },
+  ohko:     { label: t("OHKO range"),  color: "#ef5350", bg: "#ef535020", tip: t("Sets where at least one damage roll can knock out in a single hit.") },
+  "2hko":   { label: t("2HKO range"),  color: "#ffa726", bg: "#ffa72620", tip: t("Sets that require two hits to knock out.") },
+  "3hko":   { label: t("3HKO range"),  color: "#ffd54f", bg: "#ffd54f20", tip: t("Sets that require three hits to knock out.") },
+  survives: { label: t("Survives"),    color: "#a5d6a7", bg: "#a5d6a720", tip: t("Sets that survive three or more hits.") },
 };
 
 // Returns HTML of factor chips affecting the damage calculation
 function renderFactorChips(atkObj, move, defObj, field) {
+  atkObj = onlyGenerationGear(atkObj);
+  defObj = onlyGenerationGear(defObj);
+  const generation = calcGeneration();
   const chips = [];
+  if (computedMovePower(move) === "ohko") {
+    const atkTypes = atkObj.tera && !["None", "Stellar"].includes(atkObj.tera) ? [atkObj.tera] : atkObj.types || [];
+    const accuracy = move.id === "sheercold" && generation >= 7 && !atkTypes.includes("Ice") ? 20 : 30;
+    return `<div class="calc-factors"><span class="calc-factor-chip" style="color:#ef9a9a">${t("{n}% accuracy").replace("{n}", accuracy)}</span></div>`;
+  }
+  if (isFixedDamageMove(move)) return "";
   const isPhys = move.category === "Physical";
   const moveType = getEffectiveMoveType(move, atkObj, field);
   const basePower = getMoveBasePower(move, { ...field, attackerAbility: atkObj.ability });
-  const typeEff = getTypeEffectiveness(moveType, defObj.types || [], defObj.tera, field);
+  const typeEff = getMoveEffectiveness(move, moveType, atkObj, defObj, field);
 
-  if (typeEff === 4) chips.push(["4× effective", "#4caf50"]);
-  else if (typeEff === 2) chips.push(["2× effective", "#66bb6a"]);
-  else if (typeEff === 0.5) chips.push(["½× effective", "#ef9a9a"]);
-  else if (typeEff === 0.25) chips.push(["¼× effective", "#ef5350"]);
+  if (typeEff === 4) chips.push(["4× " + t("effective"), "#4caf50"]);
+  else if (typeEff === 2) chips.push(["2× " + t("effective"), "#66bb6a"]);
+  else if (typeEff === 0.5) chips.push(["½× " + t("effective"), "#ef9a9a"]);
+  else if (typeEff === 0.25) chips.push(["¼× " + t("effective"), "#ef5350"]);
 
   const stabMod = getSTABMod(atkObj.types || [], atkObj.ability, moveType, atkObj.tera);
   if (stabMod === 0x2400) chips.push(["Adaptability STAB ×2.25", "#ffd54f"]);
@@ -1826,12 +2173,12 @@ function renderFactorChips(atkObj, move, defObj, field) {
   else if (stabMod === 0x1800) chips.push(["STAB ×1.5", "#ffd54f"]);
   else if (stabMod > 0x1000) chips.push(["STAB", "#ffd54f"]);
 
-  if (basePower <= 60 && atkObj.ability === "Technician") chips.push(["Technician ×1.5 BP", "#b0bec5"]);
+  if (basePower > 0 && basePower <= 60 && atkObj.ability === "Technician") chips.push(["Technician ×1.5 BP", "#b0bec5"]);
   if (["Pixilate", "Aerilate", "Galvanize", "Refrigerate"].includes(atkObj.ability) && move.type === "Normal" && moveType !== "Normal") chips.push([`${atkObj.ability} ${moveType}`, "#b0bec5"]);
   if (atkObj.ability === "Fairy Aura" && moveType === "Fairy") chips.push(["Fairy Aura ×1.33", "#b0bec5"]);
-  if (defObj.ability === "Fairy Aura" && moveType === "Fairy") chips.push(["Opp Fairy Aura ×1.33", "#b0bec5"]);
+  if (defObj.ability === "Fairy Aura" && moveType === "Fairy") chips.push([t("Opp") + " Fairy Aura ×1.33", "#b0bec5"]);
   if (atkObj.ability === "Dark Aura" && moveType === "Dark") chips.push(["Dark Aura ×1.33", "#b0bec5"]);
-  if (defObj.ability === "Dark Aura" && moveType === "Dark") chips.push(["Opp Dark Aura ×1.33", "#b0bec5"]);
+  if (defObj.ability === "Dark Aura" && moveType === "Dark") chips.push([t("Opp") + " Dark Aura ×1.33", "#b0bec5"]);
   if (atkObj.ability === "Guts" && isPhys && attackerHasMajorStatus(atkObj, field)) chips.push(["Guts x1.5 Atk", "#b0bec5"]);
   if ((move.flags||{}).bite && atkObj.ability === "Strong Jaw") chips.push(["Strong Jaw ×1.5 BP", "#b0bec5"]);
   if ((move.flags||{}).punch && atkObj.ability === "Iron Fist") chips.push(["Iron Fist ×1.2 BP", "#b0bec5"]);
@@ -1845,8 +2192,7 @@ function renderFactorChips(atkObj, move, defObj, field) {
   if (atkObj.item === "Expert Belt" && typeEff > 1) chips.push(["Expert Belt ×1.2", "var(--text-soft)"]);
   if (atkObj.item === "Muscle Band" && isPhys) chips.push(["Muscle Band ×1.1", "var(--text-soft)"]);
   if (atkObj.item === "Wise Glasses" && !isPhys) chips.push(["Wise Glasses ×1.1", "var(--text-soft)"]);
-  const tboost = TYPE_BOOST_ITEMS[atkObj.item];
-  if (tboost && tboost === moveType) chips.push([`${atkObj.item} ×1.2`, "var(--text-soft)"]);
+  if (itemBoostedType(atkObj.item) === moveType) chips.push([`${atkObj.item} ${itemTypeBoostText(atkObj.item)}`, "var(--text-soft)"]);
 
   const da = defObj.ability || "";
   if ((da === "Filter" || da === "Solid Rock" || da === "Prism Armor") && typeEff > 1) chips.push([`${da} ×0.75`, "#ef9a9a"]);
@@ -1858,21 +2204,22 @@ function renderFactorChips(atkObj, move, defObj, field) {
   if (da === "Vessel of Ruin" && !isPhys) chips.push(["Vessel of Ruin ×0.75 SpA", "#ef9a9a"]);
   if (atkObj.ability === "Sword of Ruin" && isPhys) chips.push(["Sword of Ruin ×0.75 Def", "#a5d6a7"]);
   if (atkObj.ability === "Beads of Ruin" && !isPhys) chips.push(["Beads of Ruin ×0.75 SpD", "#a5d6a7"]);
-  const berry = RESIST_BERRIES[defObj.item || ""];
-  if (berry && berry === moveType && typeEff > 1) chips.push([`${defObj.item} ×0.5`, "#ef9a9a"]);
+  const berryMod = resistBerryMod(defObj, moveType, typeEff, atkObj);
+  if (berryMod < 1) chips.push([`${defObj.item} ×${berryMod}`, "#ef9a9a"]);
   if ((defObj.item || "") === "Assault Vest" && !isPhys) chips.push(["Assault Vest ×1.5 SpD", "#ef9a9a"]);
 
   const activeWeather = weatherBallWeather(field, atkObj) || field.weather;
   const sun = activeWeather === "Sun" || activeWeather === "Harsh Sunshine";
   const rain = activeWeather === "Rain" || activeWeather === "Heavy Rain";
-  if (sun && moveType === "Fire") chips.push(["Sun ×1.5", "#f08030"]);
-  if (sun && moveType === "Water") chips.push(["Sun ×0.5", "#f08030"]);
-  if (rain && moveType === "Water") chips.push(["Rain ×1.5", "#6890f0"]);
-  if (rain && moveType === "Fire") chips.push(["Rain ×0.5", "#6890f0"]);
+  if (sun && moveType === "Fire") chips.push([t("Sun") + " ×1.5", "#f08030"]);
+  if (sun && moveType === "Water") chips.push([t("Sun") + " ×0.5", "#f08030"]);
+  if (rain && moveType === "Water") chips.push([t("Rain") + " ×1.5", "#6890f0"]);
+  if (rain && moveType === "Fire") chips.push([t("Rain") + " ×0.5", "#6890f0"]);
   if (field.weather === "Sand" && atkObj.ability === "Sand Force" && ["Ground","Rock","Steel"].includes(moveType)) chips.push(["Sand Force ×1.3 BP", "#b0a070"]);
-  if (field.terrain === "Electric" && moveType === "Electric") chips.push(["Elec Terrain ×1.3 BP", "#f8d030"]);
-  if (field.terrain === "Grassy" && moveType === "Grass") chips.push(["Grassy Terrain ×1.3 BP", "#78c850"]);
-  if (field.terrain === "Psychic" && moveType === "Psychic") chips.push(["Psychic Terrain ×1.3 BP", "#f85888"]);
+  const terrainBoost = generation >= 8 ? "×1.3" : "×1.5";
+  if (field.terrain === "Electric" && moveType === "Electric") chips.push([`Elec Terrain ${terrainBoost} BP`, "#f8d030"]);
+  if (field.terrain === "Grassy" && moveType === "Grass") chips.push([`Grassy Terrain ${terrainBoost} BP`, "#78c850"]);
+  if (field.terrain === "Psychic" && moveType === "Psychic") chips.push([`Psychic Terrain ${terrainBoost} BP`, "#f85888"]);
   if (field.terrain === "Misty" && moveType === "Dragon") chips.push(["Misty Terrain ×0.5 BP", "#98d8d8"]);
 
   if (!field.isCritical) {
@@ -1880,18 +2227,22 @@ function renderFactorChips(atkObj, move, defObj, field) {
     else if (field.isReflect && isPhys) chips.push(["Reflect ÷2", "#90caf9"]);
     else if (field.isLightScreen && !isPhys) chips.push(["Light Screen ÷2", "#f8d030"]);
   }
-  if (move.isSpread && field.format !== "Singles") chips.push(["Spread ×0.75", "var(--text-muted)"]);
+  if (move.isSpread && field.format !== "Singles") {
+    if (generation >= 4) chips.push([t("Spread ×0.75"), "var(--text-muted)"]);
+    // Gen 3 halves moves that hit both foes, and leaves Earthquake and the like alone.
+    else if (generation === 3 && move.calcOverrides?.target === "allAdjacentFoes") chips.push([t("Spread ×0.5"), "var(--text-muted)"]);
+  }
   if (field.isHelpingHand) chips.push(["Helping Hand ×1.5", "#a5d6a7"]);
   if (field.isBattery && !isPhys) chips.push(["Battery ×1.3", "#a5d6a7"]);
   if (field.isPowerSpot) chips.push(["Power Spot ×1.3", "#a5d6a7"]);
   if (field.isSteelySpirit && moveType === "Steel") chips.push(["Steely Spirit ×1.5", "#a5d6a7"]);
-  if (field.isCritical) chips.push(["Crit ×1.5", "#ef9a9a"]);
-  if (attackerIsBurned(atkObj, field) && isPhys && atkObj.ability !== "Guts") chips.push(["Burned ÷2", "#f08030"]);
+  if (field.isCritical) chips.push([t("Crit") + (generation >= 6 ? " ×1.5" : " ×2"), "#ef9a9a"]);
+  if (attackerIsBurned(atkObj, field) && isPhys && atkObj.ability !== "Guts") chips.push([t("Burned") + " ÷2", "#f08030"]);
   if (field.isGravity) chips.push(["Gravity", "#b0bec5"]);
-  if (field.isProtected) chips.push(["Protected", "#ef9a9a"]);
-  if (move.overrideOffensiveStat === "def") chips.push(["Uses Def as Atk", "#90caf9"]);
-  if (move.overrideOffensivePokemon === "target") chips.push(["Uses target's Atk", "#90caf9"]);
-  if (move.overrideDefensiveStat === "def" && move.category === "Special") chips.push(["Targets Def", "#90caf9"]);
+  if (field.isProtected) chips.push([t("Protected"), "#ef9a9a"]);
+  if (move.overrideOffensiveStat === "def") chips.push([t("Uses Def as Atk"), "#90caf9"]);
+  if (move.overrideOffensivePokemon === "target") chips.push([t("Uses target's Atk"), "#90caf9"]);
+  if (move.overrideDefensiveStat === "def" && move.category === "Special") chips.push([t("Targets Def"), "#90caf9"]);
 
   const atkBoostKey = move.overrideOffensiveStat || (isPhys ? "atk" : "spa");
   const atkBoostLabel = { atk: "Atk", spa: "SpA", def: "Def", spd: "SpD", spe: "Spe" }[atkBoostKey] || atkBoostKey;
@@ -1907,14 +2258,14 @@ function renderFactorChips(atkObj, move, defObj, field) {
   const defBoost = (defObj.boosts || {})[defBoostKey] || 0;
   if (defBoost) {
     const m = defBoost >= 0 ? `×${(2+defBoost)/2}` : `÷${(2+Math.abs(defBoost))/2}`;
-    chips.push([`Opp ${defBoost>0?"+":""}${defBoost} ${defBoostLabel} ${m}`, defBoost > 0 ? "#ef9a9a" : "#a5d6a7"]);
+    chips.push([`${t("Opp")} ${defBoost>0?"+":""}${defBoost} ${defBoostLabel} ${m}`, defBoost > 0 ? "#ef9a9a" : "#a5d6a7"]);
   }
 
   // ── Ability activation chips ──
   const _statLabel = { atk:"Atk", def:"Def", spa:"SpA", spd:"SpD", spe:"Spe" };
   function _abilityChips(pokemon, opponent, isOpp) {
-    const pfx = isOpp ? "Opp " : "";
-    const act = ABILITY_ACTIVATIONS[pokemon?.ability];
+    const pfx = isOpp ? t("Opp") + " " : "";
+    const act = abilityActivation(pokemon?.ability);
     if (!act || !pokemon?.abilityActivated) return;
     // Effect-based
     if (act.effect === "charge") chips.push([`${pfx}Charge 2\u00d7 Elec BP`, "#f8d030"]);
@@ -1930,14 +2281,14 @@ function renderFactorChips(atkObj, move, defObj, field) {
     if (act.target === "opponent") {
       const ta = opponent?.ability || "";
       if (act.immuneAbilities?.includes(ta)) {
-        chips.push([`${pfx}${pokemon.ability} blocked (${ta})`, "var(--text-disabled)"]);
+        chips.push([`${pfx}${pokemon.ability} ${t("blocked")} (${ta})`, "var(--text-disabled)"]);
       } else {
         const rx = act.reactions?.[ta];
         if (rx?.reflect)  { chips.push([`${pfx}${pokemon.ability} \u2192 Mirror Armor`, isOpp ? "#a5d6a7" : "#ef9a9a"]); }
         else if (rx?.replace || rx?.extra) { chips.push([`${pfx}${pokemon.ability} \u2192 ${ta}`, "#ffd54f"]); }
         else {
           const desc = Object.entries(act.boosts).map(([k,v]) => `${v>0?"+":""}${v} ${_statLabel[k]||k}`).join(", ");
-          chips.push([`${pfx}${pokemon.ability}: ${desc} opp`, isOpp ? "#a5d6a7" : "#ef9a9a"]);
+          chips.push([`${pfx}${pokemon.ability}: ${desc} ${t("opp")}`, isOpp ? "#a5d6a7" : "#ef9a9a"]);
         }
       }
     }
@@ -1950,9 +2301,9 @@ function renderFactorChips(atkObj, move, defObj, field) {
 }
 
 function renderKOLabel(koPct, label = "OHKO") {
-  if (koPct >= 100) return `<span style="color:var(--pos-2);font-weight:bold">Guaranteed ${label}</span>`;
-  if (koPct >= 93.75) return `<span style="color:#66bb6a;font-weight:bold">${koPct.toFixed(1)}% ${label} (${Math.round(koPct/6.25)}/16)</span>`;
-  if (koPct >= 6.25) return `<span style="color:var(--accent);font-weight:bold">${koPct.toFixed(1)}% ${label} (${Math.round(koPct/6.25)}/16)</span>`;
+  if (koPct >= 100) return `<span style="color:var(--pos-2);font-weight:bold">${t("Guaranteed {ko}").replace("{ko}", label)}</span>`;
+  if (koPct >= 93.75) return `<span style="color:#66bb6a;font-weight:bold">${koPct.toFixed(1)}% ${label}${rollFraction(koPct)}</span>`;
+  if (koPct >= 6.25) return `<span style="color:var(--accent);font-weight:bold">${koPct.toFixed(1)}% ${label}${rollFraction(koPct)}</span>`;
   if (koPct > 0) return `<span style="color:#ff9800;font-weight:bold">&lt;6.25% ${label}</span>`;
   return `<span style="color:var(--text-ghost)">0% ${label}</span>`;
 }
@@ -1965,35 +2316,60 @@ function renderPrimaryResult(title, damageText, koHTML, note = "") {
   </div>`;
 }
 
-function renderBestKOLabelForRolls(rolls, hp) {
-  const o1 = calcNHKOChance(rolls, hp, 1);
-  const o2 = o1 > 0 ? 0 : calcNHKOChance(rolls, hp, 2);
-  const o3 = (o1 > 0 || o2 > 0) ? 0 : calcNHKOChance(rolls, hp, 3);
+function renderBestKOLabelForRolls(rolls, hp, later) {
+  const { o1, o2, o3 } = koChances(rolls, hp, later);
   if (o1 > 0) return renderKOLabel(o1, "OHKO");
   if (o2 > 0) return renderKOLabel(o2, "2HKO");
   if (o3 > 0) return renderKOLabel(o3, "3HKO");
-  return `<span style="color:var(--text-ghost)">Cannot 3HKO</span>`;
+  return `<span style="color:var(--text-ghost)">${t("Cannot 3HKO")}</span>`;
+}
+
+// The type an item strengthens ("" for none), and by how much.
+function itemBoostedType(item) {
+  if (calcGeneration() === 2) {
+    // The games have these two the wrong way round.
+    if (item === "Dragon Fang") return "";
+    if (item === "Dragon Scale") return "Dragon";
+    if (item === "Pink Bow" || item === "Polkadot Bow") return "Normal";
+  }
+  return TYPE_BOOST_ITEMS[item] || "";
+}
+
+function itemTypeBoostText(item) {
+  const generation = calcGeneration();
+  if (generation === 3 && item === "Sea Incense") return "×1.05";
+  return generation <= 3 ? "×1.1" : "×1.2";
+}
+
+// " (15/16)" after a KO chance. Gens 1 and 2 have 39 rolls, so no sixteenths.
+function rollFraction(koPct) {
+  return usesDVs() ? "" : ` (${Math.round(koPct / 6.25)}/16)`;
 }
 
 function doesAtkItemBoostDamage(item, move, isPhys, typeEff) {
-  if (!item || item === "None") return false;
+  if (!item || item === "None" || isFixedDamageMove(move)) return false;
   if (item === "Life Orb") return true;
   if (item === "Choice Band" && isPhys) return true;
   if (item === "Choice Specs" && !isPhys) return true;
   if (item === "Expert Belt" && typeEff > 1) return true;
   if (item === "Muscle Band" && isPhys) return true;
   if (item === "Wise Glasses" && !isPhys) return true;
-  const tboost = TYPE_BOOST_ITEMS[item];
-  if (tboost && tboost === move.type) return true;
-  return false;
+  return itemBoostedType(item) === move.type;
 }
 
-function doesDefItemReduceDamage(item, move, isPhys, typeEff) {
-  if (!item || item === "None") return false;
-  if (item === "Assault Vest" && !isPhys) return true;
-  const berry = RESIST_BERRIES[item];
-  if (berry && berry === move.type && typeEff > 1) return true;
-  return false;
+// What the target's berry leaves of a hit: 1 if it has none that helps. Chilan
+// Berry is the one that needs no weakness.
+function resistBerryMod(defender, moveType, typeEff, attacker) {
+  const type = RESIST_BERRIES[defender.item];
+  const helps = type && type === moveType && (typeEff > 1 || (type === "Normal" && typeEff > 0));
+  const ability = attacker.ability || "";
+  if (!helps || ability === "Unnerve" || ability.startsWith("As One") || defender.ability === "Klutz") return 1;
+  return defender.ability === "Ripen" ? 0.25 : 0.5;
+}
+
+function doesDefItemReduceDamage(defender, move, isPhys, typeEff, attacker) {
+  if (!defender.item || isFixedDamageMove(move)) return false;
+  return (defender.item === "Assault Vest" && !isPhys) || resistBerryMod(defender, move.type, typeEff, attacker) < 1;
 }
 
 // Builds a Smogon-style calc string.
@@ -2007,15 +2383,17 @@ function buildCalcString(atkObj, move, rolls, hp, defObj, field, useEVNotation, 
   const statLabel = isPhys ? "Atk" : "SpA";
   const moveType = getEffectiveMoveType(move, atkObj, field);
   const displayMove = { ...move, type: moveType };
-  const typeEff = getTypeEffectiveness(moveType, defObj.types || [], defObj.tera, field);
+  const typeEff = getMoveEffectiveness(move, moveType, atkObj, defObj, field);
 
   // Boost stage prefix (includes ability activation boosts)
+  const isFixed = isFixedDamageMove(move);
   const atkBoost = Math.max(-6, Math.min(6, ((atkObj.boosts || {})[statKey] || 0) + ((atkObj._abilityBoosts || {})[statKey] || 0)));
-  const boostPart = atkBoost !== 0 ? `${atkBoost > 0 ? "+" : ""}${atkBoost} ` : "";
+  const boostPart = atkBoost !== 0 && !isFixed ? `${atkBoost > 0 ? "+" : ""}${atkBoost} ` : "";
 
   // EV / nature notation (attacker side, reads from DOM)
+  // Gens 1 and 2 have no natures, and every stat is normally full.
   let evPart = "";
-  if (useEVNotation) {
+  if (useEVNotation && !usesDVs() && !isFixed) {
     const evVal = parseInt(document.getElementById(`calc-atk-ev-${statKey}`)?.value) || 0;
     const nature = document.getElementById("calc-atk-nature")?.value || "Hardy";
     const natMult = (NATURES[nature] || {})[statKey];
@@ -2023,50 +2401,48 @@ function buildCalcString(atkObj, move, rolls, hp, defObj, field, useEVNotation, 
     evPart = `${evVal}${natSign} ${statLabel} `;
   }
 
-  const hhPart = field.isHelpingHand ? "Helping Hand " : "";
+  const hhPart = field.isHelpingHand && !isFixed ? "Helping Hand " : "";
 
   // Attacker item: only show if it boosts damage
   const itemPart = doesAtkItemBoostDamage(atkObj.item, displayMove, isPhys, typeEff) ? `${atkObj.item} ` : "";
-  const statusPart = attackerIsBurned(atkObj, field) && isPhys && atkObj.ability !== "Guts" ? "burned " : "";
+  const statusPart = attackerIsBurned(atkObj, field) && isPhys && atkObj.ability !== "Guts" && !isFixed ? "burned " : "";
 
   // Defender boost on defense stat (includes ability activation boosts)
   const defBoostKey = isPhys ? "def" : "spd";
   const defBoostLabel = isPhys ? "Def" : "SpD";
   const defBoost = Math.max(-6, Math.min(6, ((defObj.boosts || {})[defBoostKey] || 0) + ((defObj._abilityBoosts || {})[defBoostKey] || 0)));
-  const defBoostPart = defBoost !== 0 ? ` (${defBoost > 0 ? "+" : ""}${defBoost} ${defBoostLabel})` : "";
+  const defBoostPart = defBoost !== 0 && !isFixed ? ` (${defBoost > 0 ? "+" : ""}${defBoost} ${defBoostLabel})` : "";
 
   // Defender EVs (only in reverse calc where user's Pokemon is the defender)
-  const defEvPart = defEvStr ? `${defEvStr} ` : "";
+  const defEvPart = defEvStr && !usesDVs() ? `${defEvStr} ` : "";
 
   // Defender item: only show if it reduces incoming damage
-  const defItemPart = doesDefItemReduceDamage(defObj.item, displayMove, isPhys, typeEff) ? `${defObj.item} ` : "";
+  const defItemPart = doesDefItemReduceDamage(defObj, displayMove, isPhys, typeEff, atkObj) ? `${defObj.item} ` : "";
 
   // Screen
   let screenPart = "";
-  if (!field.isCritical) {
+  if (!field.isCritical && !isFixed) {
     if (field.isAuroraVeil) screenPart = " through Aurora Veil";
     else if (field.isReflect && isPhys) screenPart = " through Reflect";
     else if (field.isLightScreen && !isPhys) screenPart = " through Light Screen";
   }
-  if (field.isFriendGuard) screenPart += " (Friend Guard)";
+  if (field.isFriendGuard && !isFixed) screenPart += " (Friend Guard)";
 
   // Damage range as % — use override range if provided (overall across all tiers)
   const minPct = overridePcts?.minPct != null ? overridePcts.minPct : damagePct(rolls[0] / hp * 100);
   const maxPct = overridePcts?.maxPct != null ? overridePcts.maxPct : damagePct(rolls[rolls.length - 1] / hp * 100);
 
   // KO label — use weighted override when provided, else compute from rolls
-  const o1 = overridePcts != null ? overridePcts.o1 : calcNHKOChance(rolls, hp, 1);
-  const o2 = overridePcts != null ? overridePcts.o2 : (o1 > 0 ? 0 : calcNHKOChance(rolls, hp, 2));
-  const o3 = overridePcts != null ? overridePcts.o3 : ((o1 > 0 || o2 > 0) ? 0 : calcNHKOChance(rolls, hp, 3));
+  const { o1, o2, o3 } = overridePcts || koChances(rolls, hp);
   let koText = "";
   if      (o1 >= 100)    koText = "guaranteed OHKO";
-  else if (o1 >= 93.75)  koText = `${o1.toFixed(1)}% chance to OHKO (${Math.round(o1/6.25)}/16)`;
+  else if (o1 >= 93.75)  koText = `${o1.toFixed(1)}% chance to OHKO${rollFraction(o1)}`;
   else if (o1 > 0)       koText = `${o1.toFixed(1)}% chance to OHKO`;
   else if (o2 >= 100)    koText = "guaranteed 2HKO";
-  else if (o2 >= 93.75)  koText = `${o2.toFixed(1)}% chance to 2HKO (${Math.round(o2/6.25)}/16)`;
+  else if (o2 >= 93.75)  koText = `${o2.toFixed(1)}% chance to 2HKO${rollFraction(o2)}`;
   else if (o2 > 0)       koText = `${o2.toFixed(1)}% chance to 2HKO`;
   else if (o3 >= 100)    koText = "guaranteed 3HKO";
-  else if (o3 >= 93.75)  koText = `${o3.toFixed(1)}% chance to 3HKO (${Math.round(o3/6.25)}/16)`;
+  else if (o3 >= 93.75)  koText = `${o3.toFixed(1)}% chance to 3HKO${rollFraction(o3)}`;
   else if (o3 > 0)       koText = `${o3.toFixed(1)}% chance to 3HKO`;
   else                   koText = "cannot 3HKO";
 
@@ -2079,22 +2455,26 @@ function buildCalcString(atkObj, move, rolls, hp, defObj, field, useEVNotation, 
   const str = `${boostPart}${evPart}${itemPart}${statusPart}${atkObj.name} ${hhPart}${move.name}${hitsPart} vs. ${defEvPart}${defItemPart}${defObj.name}${defBoostPart}${screenPart}: (${minPct} - ${maxPct}%) -- ${koText}${residual}`;
   // The string carries quotes and & — hand it over in a data attribute rather
   // than inlining it into onclick, where its first quote ended the attribute.
-  return `<div class="calc-string${extraClass ? ` ${extraClass}` : ""}"><code>${escapeHTML(str)}</code><button class="calc-copy-btn" data-calc="${escapeHTML(str)}" onclick="copyCalcString(this)">Copy</button></div>`;
+  return `<div class="calc-string${extraClass ? ` ${extraClass}` : ""}"><code>${escapeHTML(str)}</code><button class="calc-copy-btn" data-calc="${escapeHTML(str)}" onclick="copyCalcString(this)">${t("Copy")}</button></div>`;
 }
 
 function copyCalcString(btn) {
   const text = btn?.dataset?.calc;
   if (!text || !navigator.clipboard) return;
   navigator.clipboard.writeText(text).then(() => {
-    btn.textContent = "Copied";
-    setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+    btn.textContent = t("Copied");
+    setTimeout(() => { btn.textContent = t("Copy"); }, 1200);
   }).catch(() => {});
 }
 
+function renderNoResult() {
+  return `<div style="color:var(--text-disabled);padding:6px 0">${t("No data.")}</div>`;
+}
+
 function renderForwardResults(koDist, move, attacker, defenderData, field, hits = 1) {
-  if (!koDist) return `<div style="color:var(--text-disabled);padding:6px 0">No data.</div>`;
+  if (!koDist) return renderNoResult();
   const moveName = move.name, defenderName = defenderData.name;
-  if (koDist.immune) return renderPrimaryResult(`${moveName} -> ${defenderName}`, "No effect", `<span style="color:var(--text-disabled)">${defenderName} is immune</span>`);
+  if (koDist.immune) return renderPrimaryResult(`${moveName} -> ${defenderName}`, t("No effect"), `<span style="color:var(--text-disabled)">${t("{name} is immune").replace("{name}", defenderName)}</span>`);
 
   const defLabel = koDist.isPhys ? "Def" : "SpD";
   let html = renderFactorChips(attacker, move, defenderData, field);
@@ -2128,12 +2508,12 @@ function renderForwardResults(koDist, move, attacker, defenderData, field, hits 
       // Show KO chance within bucket for context
       const bucketKO = tier.rollResults ? calcWeightedNHKOChance(tier.rollResults, name === "ohko" ? 1 : name === "2hko" ? 2 : 3) : 0;
       const koDetail = name !== "survives" && bucketKO > 0
-        ? `<span style="color:var(--text-dim);font-size:11px">${bucketKO >= 100 ? "guaranteed" : `avg ${bucketKO.toFixed(1)}% chance`}</span>`
+        ? `<span style="color:var(--text-dim);font-size:11px">${bucketKO >= 100 ? t("guaranteed") : t("avg {n} chance").replace("{n}", `${bucketKO.toFixed(1)}%`)}</span>`
         : "";
       html += `<div class="calc-tier-row" style="border-left:3px solid ${cfg.color}">
         <div class="calc-tier-left">
           <span class="calc-tier-badge" style="background:${cfg.bg};color:${cfg.color}">${cfg.label}${tipHTML(cfg.tip)}</span>
-          <span class="calc-tier-freq">${pct}% of sets</span>
+          <span class="calc-tier-freq">${pct}% ${t("of sets")}</span>
           ${koDetail}
         </div>
         <div class="calc-tier-right">
@@ -2145,7 +2525,7 @@ function renderForwardResults(koDist, move, attacker, defenderData, field, hits 
   }
 
   if (!hasTiers) {
-    html += `<div style="color:var(--text-disabled);font-size:12px;padding:6px 0">No spread distribution available.</div>`;
+    html += `<div style="color:var(--text-disabled);font-size:12px;padding:6px 0">${t("No spread distribution available.")}</div>`;
   }
 
   const overall2 = wTotal > 0 ? w2 / wTotal : 0;
@@ -2154,16 +2534,16 @@ function renderForwardResults(koDist, move, attacker, defenderData, field, hits 
   if (koDist.koPct > 0)   { ovLabel = "OHKO"; ovPct = koDist.koPct; }
   else if (overall2 > 0)  { ovLabel = "2HKO"; ovPct = overall2; }
   else if (overall3 > 0)  { ovLabel = "3HKO"; ovPct = overall3; }
-  const ovHTML = ovLabel ? renderKOLabel(ovPct, ovLabel) : `<span style="color:var(--text-ghost-2)">Cannot 3HKO</span>`;
+  const ovHTML = ovLabel ? renderKOLabel(ovPct, ovLabel) : `<span style="color:var(--text-ghost-2)">${t("Cannot 3HKO")}</span>`;
   // Show the weighted overall line only when there are multiple tiers to aggregate
   if (activeTierCount > 1) {
-    html += `<div class="calc-overall-ko"><strong>Weighted overall:</strong>${tipHTML("KO chance averaged across all opponent spreads, weighted by how often each spread is used on ladder.")} ${ovHTML} <span style="color:var(--text-ghost);font-size:11px">across all usage sets</span></div>`;
+    html += `<div class="calc-overall-ko"><strong>${t("Weighted overall:")}</strong>${tipHTML(t("KO chance averaged across all opponent spreads, weighted by how often each spread is used on ladder."))} ${ovHTML} <span style="color:var(--text-ghost);font-size:11px">${t("across all usage sets")}</span></div>`;
   }
 
   const damageSummary = isFinite(allMinPct) && isFinite(allMaxPct)
     ? `${damagePct(allMinPct)}-${damagePct(allMaxPct)}%`
-    : "No damage range";
-  const primaryHTML = renderPrimaryResult(`${moveName} -> ${defenderName}`, damageSummary, ovHTML, `weighted across usage sets${tipHTML("Damage range and KO chance calculated against every spread your opponent runs, weighted by popularity.")}`);
+    : t("No damage range");
+  const primaryHTML = renderPrimaryResult(`${moveName} -> ${defenderName}`, damageSummary, ovHTML, `${t("weighted across usage sets")}${tipHTML(t("Damage range and KO chance calculated against every spread your opponent runs, weighted by popularity."))}`);
 
   // Calc string: overall damage range (min of all tier mins → max of all tier maxes)
   const reprTier = koDist.tiers.ohko || koDist.tiers["2hko"] || koDist.tiers["3hko"] || koDist.tiers.survives;
@@ -2183,22 +2563,24 @@ function renderForwardResults(koDist, move, attacker, defenderData, field, hits 
 
 // Renders a single-result block (reverse: defender's move vs attacker's single HP pool)
 function renderSingleResult(result, move, atkObj, defObj, field, hits = 1) {
+  if (!result) return renderNoResult();
+  const moveOwner = t("{name}'s {move}").replace("{name}", atkObj.name).replace("{move}", move.name);
   const hp = defObj.customStats?.hp || 1;
   let detailHTML = renderFactorChips(atkObj, move, defObj, field);
-  if (!result || result.immune) {
-    return renderPrimaryResult(`${atkObj.name}'s ${move.name} -> ${defObj.name}`, "No effect", `<span style="color:var(--text-disabled)">Immune</span>`);
+  if (result.immune) {
+    return renderPrimaryResult(`${moveOwner} -> ${defObj.name}`, t("No effect"), `<span style="color:var(--text-disabled)">${t("Immune")}</span>`);
   }
   const rolls = result.rolls;
   const minD = rolls[0], maxD = rolls[rolls.length - 1];
   const damageText = `${minD}-${maxD} (${damagePct(minD/hp*100)}-${damagePct(maxD/hp*100)}%)`;
-  const primaryHTML = renderPrimaryResult(`${atkObj.name}'s ${move.name} -> ${defObj.name}`, damageText, renderBestKOLabelForRolls(rolls, hp));
+  const primaryHTML = renderPrimaryResult(`${moveOwner} -> ${defObj.name}`, damageText, renderBestKOLabelForRolls(rolls, hp, result.later));
   detailHTML += `<div class="calc-tier-row" style="border-left:3px solid var(--pos-soft)">
     <div class="calc-tier-left">
       <span class="calc-tier-stats">HP ${hp}</span>
     </div>
     <div class="calc-tier-right">
       <span class="calc-tier-dmg">${minD}–${maxD} <strong>(${damagePct(minD/hp*100)}–${damagePct(maxD/hp*100)}%)</strong></span>
-      ${renderNHKORow(rolls, hp)}
+      ${renderNHKORow(rolls, hp, result.later)}
     </div>
   </div>`;
   // Defender (user's Pokemon) EVs from DOM for the calc string
@@ -2206,28 +2588,29 @@ function renderSingleResult(result, move, atkObj, defObj, field, hits = 1) {
   const _hpEV = parseInt(document.getElementById("calc-atk-ev-hp")?.value) || 0;
   const _defEV = parseInt(document.getElementById(`calc-atk-ev-${_isPhys ? "def" : "spd"}`)?.value) || 0;
   const defEvStr = `${_hpEV} HP / ${_defEV} ${_isPhys ? "Def" : "SpD"}`;
-  const calcStringHTML = buildCalcString(atkObj, move, rolls, hp, defObj, field, false, defEvStr, null, "calc-string-primary", hits);
+  const calcStringHTML = buildCalcString(atkObj, move, rolls, hp, defObj, field, false, defEvStr, koChances(rolls, hp, result.later), "calc-string-primary", hits);
   return primaryHTML + calcStringHTML + detailHTML;
 }
 
 // Renders a single-result block (forward: attacker's move vs defender's specific stats in manual mode)
 function renderSingleForwardResult(result, move, attacker, defender, field, hits = 1) {
+  if (!result) return renderNoResult();
   const hp = defender.customStats?.hp || 1;
   let detailHTML = renderFactorChips(attacker, move, defender, field);
-  if (!result || result.immune) {
-    return renderPrimaryResult(`${move.name} -> ${defender.name}`, "No effect", `<span style="color:var(--text-disabled)">Immune</span>`);
+  if (result.immune) {
+    return renderPrimaryResult(`${move.name} -> ${defender.name}`, t("No effect"), `<span style="color:var(--text-disabled)">${t("Immune")}</span>`);
   }
   const rolls = result.rolls;
   const minD = rolls[0], maxD = rolls[rolls.length - 1];
   const damageText = `${minD}-${maxD} (${damagePct(minD/hp*100)}-${damagePct(maxD/hp*100)}%)`;
-  const primaryHTML = renderPrimaryResult(`${move.name} -> ${defender.name}`, damageText, renderBestKOLabelForRolls(rolls, hp));
+  const primaryHTML = renderPrimaryResult(`${move.name} -> ${defender.name}`, damageText, renderBestKOLabelForRolls(rolls, hp, result.later));
   detailHTML += `<div class="calc-tier-row" style="border-left:3px solid var(--pos-soft)">
     <div class="calc-tier-left">
       <span class="calc-tier-stats">HP ${hp}</span>
     </div>
     <div class="calc-tier-right">
       <span class="calc-tier-dmg">${minD}–${maxD} <strong>(${damagePct(minD/hp*100)}–${damagePct(maxD/hp*100)}%)</strong></span>
-      ${renderNHKORow(rolls, hp)}
+      ${renderNHKORow(rolls, hp, result.later)}
     </div>
   </div>`;
   // Defender EVs from DOM for the calc string
@@ -2235,18 +2618,18 @@ function renderSingleForwardResult(result, move, attacker, defender, field, hits
   const _hpEV = parseInt(document.getElementById("calc-def-ev-hp")?.value) || 0;
   const _defEV = parseInt(document.getElementById(`calc-def-ev-${_isPhys ? "def" : "spd"}`)?.value) || 0;
   const defEvStr = `${_hpEV} HP / ${_defEV} ${_isPhys ? "Def" : "SpD"}`;
-  const calcStringHTML = buildCalcString(attacker, move, rolls, hp, defender, field, true, defEvStr, null, "calc-string-primary", hits);
+  const calcStringHTML = buildCalcString(attacker, move, rolls, hp, defender, field, true, defEvStr, koChances(rolls, hp, result.later), "calc-string-primary", hits);
   return primaryHTML + calcStringHTML + detailHTML;
 }
 
 // ─── SPEED COMPARISON ────────────────────────────────────────────────────────
 function defSpeedFromSpread(spreadStr, baseSpe, level, isChampions, iv) {
-  if (iv === undefined) iv = 31;
+  if (iv === undefined) iv = usesDVs() ? 30 : 31;
   const [nature, evStr] = spreadStr.split(":");
   const speEV = evStr ? (parseInt(evStr.split("/")[5]) || 0) : 0;
   const natMult = (NATURES[nature] || {}).spe || 1;
-  if (isChampions) return Math.floor((baseSpe + speEV + 20) * natMult);
-  return Math.floor((Math.floor((2 * baseSpe + iv + Math.floor(speEV / 4)) * level / 100) + 5) * natMult);
+  if (isChampions) return calcChampionsStat(baseSpe, speEV, natMult, false, level);
+  return calcFinalStat(baseSpe, speEV, natMult, false, level, iv);
 }
 
 function _weatherSpeedMultiplier(ability, weather) {
@@ -2273,13 +2656,13 @@ function computeSpeedComparison() {
   const isTR = field.isTrickRoom;
 
   const defSpeBoost = Math.max(-6, Math.min(6, ((def.boosts || {}).spe || 0) + ((def._abilityBoosts || {}).spe || 0)));
-  const defSpeBoostMult = defSpeBoost >= 0 ? (2 + defSpeBoost) / 2 : 2 / (2 + Math.abs(defSpeBoost));
-  const defUnburden = def._abilityFlags?.unburden ? 2 : 1;
-  const defWeatherSpe = _weatherSpeedMultiplier(def.ability, field.weather);
+  const defMultiplier = (def._abilityFlags?.unburden ? 2 : 1)
+    * _weatherSpeedMultiplier(def.ability, field.weather) * (field.isDefTailwind ? 2 : 1);
+  const defSpeed = spe => boostedStat(spe, defSpeBoost) * defMultiplier;
 
   // Manual mode: single speed value comparison
   if (def.defenderMode === "manual" && def.customStats?.spe) {
-    const defSpe = Math.floor(def.customStats.spe * defSpeBoostMult * defUnburden * defWeatherSpe) * (field.isDefTailwind ? 2 : 1);
+    const defSpe = defSpeed(def.customStats.spe);
     const faster = isTR ? (userSpe < defSpe) : (userSpe > defSpe);
     const slower = isTR ? (userSpe > defSpe) : (userSpe < defSpe);
     return {
@@ -2294,13 +2677,13 @@ function computeSpeedComparison() {
     };
   }
 
-  // Average mode: usage-weighted speed comparison
+  // Average mode: every spread the opponent runs, weighted by how often it does.
+  // `spreads` is only the few offered in the dropdown, and empty without usage data.
   if (!def.spreads?.length || !def.baseStats?.spe) return null;
   let totalW = 0, outW = 0, tieW = 0;
-  for (const s of def.spreads) {
-    const defBaseSpe = defSpeedFromSpread(s.spread, def.baseStats.spe, def.level, def.isChampions);
-    const defSpe = Math.floor(defBaseSpe * defSpeBoostMult * defUnburden * defWeatherSpe) * (field.isDefTailwind ? 2 : 1);
-    const w = s.usage || 1;
+  for (const s of def.allSpreads?.length ? def.allSpreads : def.spreads) {
+    const defSpe = defSpeed(defSpeedFromSpread(s.spread, def.baseStats.spe, def.level, def.isChampions, s.ivs?.spe));
+    const w = Number(s.weight) || 0;
     totalW += w;
     if (isTR ? (userSpe < defSpe) : (userSpe > defSpe)) outW += w;
     else if (userSpe === defSpe) tieW += w;
@@ -2363,11 +2746,15 @@ function runCalc() {
   }
 
   if (!attacker || !defender) {
-    resultsEl.innerHTML = `<div style="color:var(--text-dim);padding:10px 0;">Select both a Pokémon and an opponent to see results.</div>`;
+    resultsEl.innerHTML = `<div style="color:var(--text-dim);padding:10px 0;">${t("Select both a Pokémon and an opponent to see results.")}</div>`;
+    return;
+  }
+  if (isOldGeneration() && !getOfficialCalc()) {
+    resultsEl.innerHTML = `<div style="color:var(--text-dim);padding:10px 0;">${t("The damage engine did not load. Reload the page to try again.")}</div>`;
     return;
   }
   if (!selectedMove) {
-    resultsEl.innerHTML = `<div style="color:var(--text-dim);padding:10px 0;">Click a move from either side to see the damage breakdown.</div>`;
+    resultsEl.innerHTML = `<div style="color:var(--text-dim);padding:10px 0;">${t("Click a move from either side to see the damage breakdown.")}</div>`;
     return;
   }
 
@@ -2376,11 +2763,11 @@ function runCalc() {
   const hits = getMoveHits(source, move.id, move);
 
   let html = "";
-  if (source === "attacker") {
-    if (!isDamagingMove(move)) {
-      const reason = move.category === "Status" ? "is a status move" : "does not have supported damage data";
-      html = `<div class="calc-result-section"><div style="color:var(--text-dim)">${move.name} ${reason}, so there is no damage to calculate.</div></div>`;
-    } else if (defender.defenderMode === "manual" && defender.customStats) {
+  const reason = noDamageReason(move, source === "attacker" ? attacker : defender);
+  if (reason) {
+    html = `<div class="calc-result-section"><div style="color:var(--text-dim)">${reason}</div></div>`;
+  } else if (source === "attacker") {
+    if (defender.defenderMode === "manual" && defender.customStats) {
       // Manual mode: single-result calc against specific stats
       const official = calcOfficialResult(attacker, move, defender, effectiveField, hits, attacker.customStats, defender.customStats);
       const result = official || calcMultihitRolls(attacker, move, defender.customStats,
@@ -2392,31 +2779,26 @@ function runCalc() {
       html = `<div class="calc-result-section">${renderForwardResults(koDist, move, attacker, defender, effectiveField, hits)}</div>`;
     }
   } else {
-    if (!isDamagingMove(move)) {
-      const reason = move.category === "Status" ? "is a status move" : "does not have supported damage data";
-      html = `<div class="calc-result-section"><div style="color:var(--text-dim)">${move.name} ${reason}, so there is no damage to calculate.</div></div>`;
-    } else {
-      const defStats = (defender.defenderMode === "manual" && defender.customStats)
-        ? defender.customStats : defender.averageStats;
-      const defAsAttacker = {
-        name: defender.name, types: defender.types, ability: defender.ability,
-        item: defender.item, tera: defender.tera, level: defender.level,
-        customStats: defStats, boosts: defender.boosts || {},
-        status: defender.status || "Healthy",
-        weightkg: defender.weightkg,
-        baseStats: defender.baseStats || {},
-        calcSpecies: defender.calcSpecies,
-        calcGeneration: defender.calcGeneration,
-        speciesOverrides: defender.speciesOverrides,
-        _abilityBoosts: defender._abilityBoosts,
-        _abilityFlags: defender._abilityFlags,
-        abilityActivated: defender.abilityActivated,
-      };
-      const official = calcOfficialResult(defAsAttacker, move, attacker, effectiveField, hits, defStats, attacker.customStats);
-      const result = official || calcMultihitRolls(defAsAttacker, move, attacker.customStats,
-        attacker.types, attacker.tera, attacker.ability, attacker.item, effectiveField, getMergedBoosts(attacker), hits);
-      html = `<div class="calc-result-section">${renderSingleResult(result, move, defAsAttacker, attacker, effectiveField, hits)}</div>`;
-    }
+    const defStats = (defender.defenderMode === "manual" && defender.customStats)
+      ? defender.customStats : defender.averageStats;
+    const defAsAttacker = {
+      name: defender.name, types: defender.types, ability: defender.ability,
+      item: defender.item, tera: defender.tera, level: defender.level,
+      customStats: defStats, boosts: defender.boosts || {},
+      status: defender.status || "Healthy",
+      weightkg: defender.weightkg,
+      baseStats: defender.baseStats || {},
+      calcSpecies: defender.calcSpecies,
+      calcGeneration: defender.calcGeneration,
+      speciesOverrides: defender.speciesOverrides,
+      _abilityBoosts: defender._abilityBoosts,
+      _abilityFlags: defender._abilityFlags,
+      abilityActivated: defender.abilityActivated,
+    };
+    const official = calcOfficialResult(defAsAttacker, move, attacker, effectiveField, hits, defStats, attacker.customStats);
+    const result = official || calcMultihitRolls(defAsAttacker, move, attacker.customStats,
+      attacker.types, attacker.tera, attacker.ability, attacker.item, effectiveField, getMergedBoosts(attacker), hits);
+    html = `<div class="calc-result-section">${renderSingleResult(result, move, defAsAttacker, attacker, effectiveField, hits)}</div>`;
   }
   resultsEl.innerHTML = html;
 }
@@ -2539,7 +2921,7 @@ function setDefenderMode(mode) {
 
   // Toggle column header
   const colLabel = document.getElementById("calc-def-ev-col-label");
-  if (colLabel) colLabel.textContent = isAverage ? "Avg" : (calcState.defender?.isChampions ? "SP" : "EV");
+  if (colLabel) colLabel.textContent = isAverage ? t("Avg") : (calcState.defender?.isChampions ? "SP" : "EV");
 
   // Toggle avg spans vs EV inputs
   STAT_KEYS.forEach(k => {
@@ -2558,7 +2940,7 @@ function setDefenderMode(mode) {
   if (natureEl) {
     if (isAverage) {
       natureEl.disabled = true;
-      natureEl.innerHTML = "<option>Average</option>";
+      natureEl.innerHTML = `<option value="Average">${t("Average")}</option>`;
     } else {
       natureEl.disabled = false;
       populateNatureSelect("calc-defender-nature", calcState.defender?.nature || "Hardy");
@@ -2567,7 +2949,7 @@ function setDefenderMode(mode) {
 
   // Update header text
   const headerEl = document.getElementById("calc-defender-header");
-  if (headerEl) headerEl.textContent = isAverage ? "Average Opponent" : "Opponent";
+  if (headerEl) headerEl.textContent = isAverage ? t("Average Opponent") : t("Opponent");
 
   // In manual mode, update EV input limits and compute stats
   if (!isAverage && calcState.defender) {
@@ -2592,7 +2974,7 @@ function onDefenderPresetChange(val) {
   if (val === "custom") {
     // Coming from the averaged view there are no meaningful EVs in the inputs
     // yet; coming from a usage spread, keep it as the starting point to edit.
-    if (calcState.defender.defenderMode !== "manual") fillDefenderEVTable("Hardy", [0, 0, 0, 0, 0, 0]);
+    if (calcState.defender.defenderMode !== "manual") fillDefenderEVTable("Hardy", neutralEVs());
     setDefenderPresetDisplayCustom();
     setDefenderMode("manual");
     calcState.defender.customStats = computeDefenderStatsFromInputs();
@@ -2636,7 +3018,7 @@ function updateEVInputLimits(isChampions) {
     }
   });
   const maxLabel = document.getElementById("calc-atk-ev-max");
-  if (maxLabel) maxLabel.textContent = isChampions ? "" : " / 510";
+  if (maxLabel) maxLabel.textContent = isChampions || usesDVs() ? "" : " / 510";
   updateEVTotal();
 }
 
@@ -2646,9 +3028,12 @@ function populateTypeSelects(side, types) {
   const sel1 = document.getElementById(`calc-${side}-type1`);
   const sel2 = document.getElementById(`calc-${side}-type2`);
   if (!sel1 || !sel2) return;
-  sel1.innerHTML = ALL_POKEMON_TYPES.map(t => `<option value="${t}"${t === types[0] ? " selected" : ""}>${t}</option>`).join("");
-  sel2.innerHTML = `<option value="None"${types.length < 2 ? " selected" : ""}>None</option>` +
-    ALL_POKEMON_TYPES.map(t => `<option value="${t}"${types.length >= 2 && t === types[1] ? " selected" : ""}>${t}</option>`).join("");
+  // No Dark or Steel in Gen 1, no Fairy before Gen 6.
+  const gen = isOldGeneration() ? generationData() : null;
+  const available = ALL_POKEMON_TYPES.filter(type => !gen || gen.types.get(toCalcId(type)));
+  sel1.innerHTML = available.map(t => `<option value="${t}"${t === types[0] ? " selected" : ""}>${t}</option>`).join("");
+  sel2.innerHTML = `<option value="None"${types.length < 2 ? " selected" : ""}>${t("None")}</option>` +
+    available.map(t => `<option value="${t}"${types.length >= 2 && t === types[1] ? " selected" : ""}>${t}</option>`).join("");
 }
 
 function _onTypeChange(side, stateKey) {
@@ -2656,7 +3041,7 @@ function _onTypeChange(side, stateKey) {
   const t1 = document.getElementById(`calc-${side}-type1`)?.value;
   const t2 = document.getElementById(`calc-${side}-type2`)?.value;
   if (t1) {
-    calcState[stateKey].types = t2 && t2 !== "None" ? [t1, t2] : [t1];
+    calcState[stateKey].types = t2 && t2 !== "None" && t2 !== t1 ? [t1, t2] : [t1];
   }
   runCalc();
 }
@@ -2675,8 +3060,9 @@ function renderCalcDataNote(side, data) {
   }
   const rating = String(window.selectedRating ?? "0");
   const tiers = (data.dataRatings || []).map(String).filter(r => r !== rating);
-  const fallback = tiers.length ? ` Try the ${tiers[tiers.length - 1]}+ rating.` : "";
-  el.textContent = `No usage data for ${data.name} at ${rating}+. Showing base stats only.${fallback}`;
+  const fallback = tiers.length ? " " + t("Try the {rating}+ rating.").replace("{rating}", tiers[tiers.length - 1]) : "";
+  el.textContent = t("No usage data for {name} at {rating}+. Showing base stats only.")
+    .replace("{name}", data.name).replace("{rating}", rating) + fallback;
   el.style.display = "";
 }
 
@@ -2721,11 +3107,11 @@ function onAttackerStatChange() {
       if (v > max) { el.value = max; }
       if (v < 0) { el.value = 0; }
     }
-    // Clamp IV values (0-31)
+    // Clamp IV values (0-31, DVs 0-15)
     const ivEl = document.getElementById(`calc-atk-iv-${k}`);
     if (ivEl) {
       let iv = parseInt(ivEl.value) || 0;
-      if (iv > 31) { ivEl.value = 31; }
+      if (iv > maxIVInput()) { ivEl.value = maxIVInput(); }
       if (iv < 0) { ivEl.value = 0; }
     }
   });
@@ -2742,7 +3128,7 @@ function onAttackerStatChange() {
     const readable = formatSpreadReadable(match.spread.spread);
     if (display) { display.textContent = spreadDisplayText(readable, match.spread.weight); display.dataset.value = String(match.idx); }
   } else {
-    if (display) { display.textContent = "Custom Spread"; display.dataset.value = ""; }
+    if (display) { display.textContent = t("Custom Spread"); display.dataset.value = ""; }
   }
 
   runCalc();
@@ -2752,7 +3138,17 @@ async function onAttackerChange(opts = {}) {
   const input = document.getElementById("calc-attacker-input")?.value.trim();
   if (!input) return;
 
-  const data = await fetchCalcData(input);
+  // An imported set reports its own failures (applyCalcSet).
+  let data;
+  try {
+    if (!opts.fromImport) msClearLoadError();
+    data = await fetchCalcData(input);
+    if (!data && !opts.fromImport) throw Object.assign(new Error(`No data for ${input}`), { reason: "missing" });
+  } catch (e) {
+    if (opts.fromImport) throw e;
+    calcPickFailed("attacker", input, e, () => onAttackerChange(opts));
+    return;
+  }
   if (!data) {
     calcState.attacker = null;
     return;
@@ -2778,10 +3174,10 @@ async function onAttackerChange(opts = {}) {
   updateEVInputLimits(data.isChampions);
   toggleIVColumns(data.isChampions);
   if (!isFormSwap) {
-    // Reset IV inputs to 31 for new Pokemon
+    // Reset IV inputs to the best value for new Pokemon
     STAT_KEYS.forEach(k => {
       const el = document.getElementById(`calc-atk-iv-${k}`);
-      if (el) el.value = 31;
+      if (el) el.value = maxIVInput();
     });
   }
 
@@ -2826,7 +3222,7 @@ async function onAttackerChange(opts = {}) {
       const evs = evStr ? evStr.split("/").map(Number) : Array(6).fill(0);
       fillEVTable(nature, evs);
     } else {
-      fillEVTable("Hardy", Array(6).fill(0));
+      fillEVTable("Hardy", neutralEVs());
     }
   }
 
@@ -2840,17 +3236,26 @@ async function onDefenderChange(opts = {}) {
   const input = document.getElementById("calc-defender-input")?.value.trim();
   if (!input) return;
 
-  const data = await fetchCalcData(input);
+  let data;
+  try {
+    if (!opts.fromImport) msClearLoadError();
+    data = await fetchCalcData(input);
+    if (!data && !opts.fromImport) throw Object.assign(new Error(`No data for ${input}`), { reason: "missing" });
+  } catch (e) {
+    if (opts.fromImport) throw e;
+    calcPickFailed("defender", input, e, () => onDefenderChange(opts));
+    return;
+  }
   if (!data) {
     setDefenderStatDisplay({}, {});
     const presetDisplay = document.getElementById("calc-defender-preset-display");
     const presetDrop = document.getElementById("calc-defender-preset-dropdown");
-    if (presetDisplay) { presetDisplay.textContent = "Load a Pokémon first"; presetDisplay.dataset.value = ""; }
+    if (presetDisplay) { presetDisplay.textContent = t("Load a Pokémon first"); presetDisplay.dataset.value = ""; }
     if (presetDrop) presetDrop.innerHTML = "";
     const natureEl = document.getElementById("calc-defender-nature");
     if (natureEl) {
       natureEl.disabled = true;
-      natureEl.innerHTML = "<option>Average</option>";
+      natureEl.innerHTML = `<option value="Average">${t("Average")}</option>`;
     }
     calcState.defender = null;
     return;
@@ -2913,10 +3318,10 @@ async function onDefenderChange(opts = {}) {
       const el = document.getElementById(`calc-boost-opp-${k}`);
       if (el) { el.value = "0"; applyBoostColor(el); }
     });
-    // Reset IV inputs to 31 for new Pokemon
+    // Reset IV inputs to the best value for new Pokemon
     STAT_KEYS.forEach(k => {
       const el = document.getElementById(`calc-def-iv-${k}`);
-      if (el) el.value = 31;
+      if (el) el.value = maxIVInput();
     });
   }
   setDefenderMode(prevMode);
@@ -3012,9 +3417,13 @@ function toggleFieldMore(id, btn) {
 }
 
 function onFieldChange() {
+  readFieldControls();
+  runCalc();
+}
+
+function readFieldControls() {
   const checked = id => document.getElementById(id)?.checked || false;
-  calcState.field.format = document.querySelector("input[name='calc-field-format-mode']:checked")?.value
-    || document.getElementById("calc-field-format")?.value || "Doubles";
+  calcState.field.format = document.querySelector("input[name='calc-field-format-mode']:checked")?.value || "Doubles";
   calcState.field.weather = document.querySelector("input[name='calc-field-weather-mode']:checked")?.value
     || document.getElementById("calc-field-weather")?.value || "None";
   calcState.field.terrain = document.querySelector("input[name='calc-field-terrain-mode']:checked")?.value
@@ -3044,7 +3453,38 @@ function onFieldChange() {
   calcState.field.isDefTailwind = calcState.field.oppTailwind;
   calcState.field.isGravity = checked("calc-field-gravity");
   calcState.field.isTrickRoom = checked("calc-field-trickroom");
-  runCalc();
+}
+
+let _rulesFormat = null;  // the format applyFormatRules() last set the page up for
+
+// Set the page up for a format: what its generation has, and singles or doubles.
+// Switching only the rating keeps the choices already made on the page.
+function applyFormatRules(formatCode, rules) {
+  window.calcRules = rules || {};
+  if (formatCode === _rulesFormat) return;
+  _rulesFormat = formatCode;
+  loadSmogonCalcLists();
+  showGenerationControls();
+  setRadioValue("calc-field-format-mode", window.calcRules.doubles === false ? "Singles" : "Doubles");
+  readFieldControls();
+}
+
+// Hide what the generation does not have (data-from-gen and data-to-gen in
+// index.html), and switch it off so that nothing unseen changes a result.
+function showGenerationControls() {
+  const generation = calcGeneration();
+  document.querySelectorAll("#calc-panel [data-from-gen], #calc-panel [data-to-gen]").forEach(el => {
+    el.hidden = generation < (el.dataset.fromGen || 1) || generation > (el.dataset.toGen || CURRENT_GENERATION);
+    if (!el.hidden) return;
+    el.querySelectorAll("input[type=checkbox]").forEach(input => { input.checked = false; });
+    el.querySelectorAll("input[type=radio]:checked").forEach(input => setRadioValue(input.name, "None"));
+  });
+  document.querySelectorAll(".calc-iv-label").forEach(el => { el.textContent = usesDVs() ? "DV" : "IV"; });
+  document.querySelectorAll("#calc-panel .calc-iv-input").forEach(el => { el.max = maxIVInput(); });
+  ["atk", "def"].forEach(prefix => ["iv-hp", "iv-spd", "ev-spd"].forEach(field => {
+    const el = document.getElementById(`calc-${prefix}-${field}`);
+    if (el) el.disabled = usesDVs();  // filled in by syncSharedStats()
+  }));
 }
 
 // ─── TAB SWITCHING ────────────────────────────────────────────────────────────
@@ -3069,17 +3509,17 @@ function resetCalcPokemonState() {
 
   const atkMoves = document.getElementById("calc-atk-movelist");
   const defMoves = document.getElementById("calc-def-movelist");
-  if (atkMoves) atkMoves.innerHTML = '<div style="color:var(--text-ghost-2);font-size:11px">Load a Pokémon to see moves</div>';
-  if (defMoves) defMoves.innerHTML = '<div style="color:var(--text-ghost-2);font-size:11px">Load an opponent to see moves</div>';
+  if (atkMoves) atkMoves.innerHTML = `<div style="color:var(--text-ghost-2);font-size:11px">${t("Load a Pokémon to see moves")}</div>`;
+  if (defMoves) defMoves.innerHTML = `<div style="color:var(--text-ghost-2);font-size:11px">${t("Load an opponent to see moves")}</div>`;
 
   const atkPresetDisplay = document.getElementById("calc-attacker-preset-display");
   const atkPresetDrop = document.getElementById("calc-attacker-preset-dropdown");
-  if (atkPresetDisplay) { atkPresetDisplay.textContent = "Load a Pokémon first"; atkPresetDisplay.dataset.value = ""; }
+  if (atkPresetDisplay) { atkPresetDisplay.textContent = t("Load a Pokémon first"); atkPresetDisplay.dataset.value = ""; }
   if (atkPresetDrop) atkPresetDrop.innerHTML = "";
 
   const defPresetDisplay = document.getElementById("calc-defender-preset-display");
   const defPresetDrop = document.getElementById("calc-defender-preset-dropdown");
-  if (defPresetDisplay) { defPresetDisplay.textContent = "Load a Pokémon first"; defPresetDisplay.dataset.value = ""; }
+  if (defPresetDisplay) { defPresetDisplay.textContent = t("Load a Pokémon first"); defPresetDisplay.dataset.value = ""; }
   if (defPresetDrop) defPresetDrop.innerHTML = "";
 
   setBaseStatDisplay({});
@@ -3091,11 +3531,11 @@ function resetDefenderUI() {
   if (defInput) defInput.value = "";
 
   const defMoves = document.getElementById("calc-def-movelist");
-  if (defMoves) defMoves.innerHTML = '<div style="color:var(--text-ghost-2);font-size:11px">Load an opponent to see moves</div>';
+  if (defMoves) defMoves.innerHTML = `<div style="color:var(--text-ghost-2);font-size:11px">${t("Load an opponent to see moves")}</div>`;
 
   const defPresetDisplay = document.getElementById("calc-defender-preset-display");
   const defPresetDrop = document.getElementById("calc-defender-preset-dropdown");
-  if (defPresetDisplay) { defPresetDisplay.textContent = "Load a Pokémon first"; defPresetDisplay.dataset.value = ""; }
+  if (defPresetDisplay) { defPresetDisplay.textContent = t("Load a Pokémon first"); defPresetDisplay.dataset.value = ""; }
   if (defPresetDrop) defPresetDrop.innerHTML = "";
 
   setDefenderMode("average");
@@ -3126,17 +3566,17 @@ async function reloadCalcDataSource(formatCode, ratingValue) {
 
   // Clear cache only — preserve attacker, field, and (conditionally) defender state
   calcCache = {};
-  setCalcMessage("Loading usage data…");
+  msClearLoadError();
+  setCalcMessage(t("Loading usage data…"));
 
   const monthParam = window.selectedMonth ? `?month=${encodeURIComponent(window.selectedMonth)}` : "";
   try {
-    const resp = await fetch(`/api/${encodeURIComponent(formatCode)}/${encodeURIComponent(ratingValue)}/${monthParam}${monthParam ? "&" : "?"}calc=1`);
-    if (!resp.ok) throw new Error("No data found");
-    const data = await resp.json();
+    const data = await msFetchJson(`/api/${encodeURIComponent(formatCode)}/${encodeURIComponent(ratingValue)}/${monthParam}${monthParam ? "&" : "?"}calc=1`);
     window.calcPokemonOptions = (data.pokemon_names || []).map(p => ({ name: p[0], usage: p[1] }));
     window.calcPokemonNames = window.calcPokemonOptions.map(p => p.name);
     window.currentPokemonName = window.calcPokemonNames[0] || data.selected_pokemon || "";
     window.isChampions = !!data.is_champions;
+    applyFormatRules(formatCode, data.battle_rules);
     toggleIVColumns(window.isChampions);
     history.replaceState(null, "", `/calc/${encodeURIComponent(formatCode)}/${encodeURIComponent(ratingValue)}/${monthParam}`);
 
@@ -3193,7 +3633,11 @@ async function reloadCalcDataSource(formatCode, ratingValue) {
     await refreshCalcTeams();
     runCalc();
   } catch (e) {
-    setCalcMessage("No damage calc data found for that format and rating.");
+    if (e.reason && e.reason !== "missing") {
+      setCalcMessage(msLoadError(e, () => reloadCalcDataSource(formatCode, ratingValue)));
+    } else {
+      setCalcMessage(t("No damage calc data found for that format and rating."));
+    }
   }
 }
 
@@ -3428,8 +3872,15 @@ async function applyCalcSet(side, index) {
   if (!set) return;
   const input = document.getElementById(`calc-${side}-input`);
   if (input) input.value = set.species;
-  if (side === "attacker") await onAttackerChange({ fromImport: true });
-  else await onDefenderChange({ fromImport: true });
+  msClearLoadError();
+  try {
+    if (side === "attacker") await onAttackerChange({ fromImport: true });
+    else await onDefenderChange({ fromImport: true });
+  } catch (e) {
+    if (!e.reason) throw e;
+    calcPickFailed(side, set.species, e, () => applyCalcSet(side, index));
+    return;
+  }
   if (!calcState[side]) {
     // Nothing to calculate with — drop back to the format's default Pokémon
     // rather than leaving the panel pointing at a species it can't load.
@@ -3470,7 +3921,7 @@ function applyImportedSet(isAttacker, set) {
 
   // Tera type is loaded but left inactive — the Tera button still turns it on.
   const teraSel = document.getElementById(`calc-${side}-tera`);
-  if (set.tera && teraSel) {
+  if (set.tera && teraSel && !isOldGeneration()) {
     teraSel.value = set.tera;
     poke._selectedTera = set.tera;
     poke.tera = poke.teraActive ? set.tera : "None";
@@ -3492,7 +3943,8 @@ function applyImportedSet(isAttacker, set) {
     if (set.hasIvs && !poke.isChampions) {
       STAT_KEYS.forEach((k, i) => {
         const el = document.getElementById(`calc-${prefix}-iv-${k}`);
-        if (el) el.value = set.ivs?.[i] ?? 31;
+        const iv = set.ivs?.[i] ?? 31;
+        if (el) el.value = usesDVs() ? Math.floor(iv / 2) : iv;
       });
     }
     if (isAttacker) onAttackerStatChange();
@@ -3527,7 +3979,6 @@ function setRadioValue(name, value) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  loadSmogonCalcLists();
   initCalcAutocomplete("calc-attacker-input", "calc-attacker-dropdown", () => onAttackerChange());
   initCalcAutocomplete("calc-defender-input", "calc-defender-dropdown", () => onDefenderChange());
   initOptionAutocomplete("calc-attacker-ability", "calc-attacker-ability-dropdown", onAttackerAbilityChange);
@@ -3541,15 +3992,7 @@ document.addEventListener("DOMContentLoaded", () => {
   loadStoredCalcTeams();
   renderCalcTeamStrips();
 
-  const fmtIsDoubles = window.selectedFormat && (
-    window.selectedFormat.includes("vgc") || window.selectedFormat.includes("doubl") ||
-    window.selectedFormat.includes("champions") || window.selectedFormat.includes("bss")
-  );
-  calcState.field.format = fmtIsDoubles ? "Doubles" : "Singles";
-  const fmtSel = document.getElementById("calc-field-format");
-  if (fmtSel) fmtSel.value = calcState.field.format;
-  setRadioValue("calc-field-format-mode", calcState.field.format);
-
+  applyFormatRules(window.selectedFormat, window.calcRules);
   toggleIVColumns(!!window.isChampions);
 
   // Show explainer on first visit

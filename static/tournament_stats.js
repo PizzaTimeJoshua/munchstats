@@ -119,22 +119,36 @@ $(document).ready(function () {
     }
   }
 
+  function viewState() {
+    return { view: currentView, requested: pokemonRequested, cut: currentCut };
+  }
+  function setViewState(state) {
+    currentView = state.view;
+    pokemonRequested = state.requested;
+    currentCut = state.cut;
+  }
+  // What is on screen now; applyView keeps it up to date.
+  var shownState = viewState();
+
   async function fetchHubData(source, url, skipPush) {
     if (isLoading) return;
     isLoading = true;
+    msClearLoadError();
     document.getElementById("loading-overlay").classList.add("active");
 
     try {
-      var res = await fetch(url);
-      if (res.ok) {
-        var data = await res.json();
-        updatePage(data, source);
-        if (!skipPush) pushHistory(false);
-      } else {
-        console.error("Tournament data request failed:", res.status, url);
-      }
+      var data = await msFetchJson(url);
+      updatePage(data, source);
+      if (!skipPush) pushHistory(false);
     } catch (e) {
-      console.error("Failed to fetch tournament data:", e);
+      // The click already set the view, cut and "a Pokemon was picked" for
+      // the page that did not come. Back to what is on screen, until a retry.
+      var wanted = viewState();
+      setViewState(shownState);
+      msLoadError(e, function () {
+        setViewState(wanted);
+        fetchHubData(source, url, skipPush);
+      });
     }
 
     isLoading = false;
@@ -211,14 +225,15 @@ $(document).ready(function () {
     if (source === "limitless") {
       $("#info-context").text(
         data.selected_format_name + " · " + data.tournament_count +
-        " online tournaments · last " + data.window_days + " days · " +
-        data.min_players + "+ players" + cutSuffix
+        " " + t("online tournaments") + " · " +
+        t("last {n} days").replace("{n}", data.window_days) + " · " +
+        data.min_players + "+ " + t("players") + cutSuffix
       );
       document.title = "Tournaments | MunchStats | " + data.selected_format_name + " (Online)";
     } else if (source === "limitless_event") {
       var ev = data.selected_event;
       var bits = [ev.name];
-      if (ev.players) bits.push(ev.players + " players");
+      if (ev.players) bits.push(ev.players + " " + t("players"));
       if (ev.date) bits.push(ev.date.slice(0, 10));
       $("#info-context").text(bits.join(" · ") + cutSuffix);
       document.title = "Tournaments | MunchStats | " + ev.name;
@@ -511,7 +526,7 @@ $(document).ready(function () {
   $(document).on("click", "#copy-button", function () {
     var textToCopy = document.getElementById("showdown-set").value;
     navigator.clipboard.writeText(textToCopy).then(function () {
-      document.getElementById("copy-button").textContent = "Copied!";
+      document.getElementById("copy-button").textContent = t("Copied!");
       setTimeout(function () {
         document.getElementById("copy-button").textContent = t("Copy Pokemon to Clipboard");
       }, 2000);
@@ -537,7 +552,7 @@ $(document).ready(function () {
   }
 
   // "2026-03-02..." -> "Mar 2, 2026"; falls back to the raw YYYY-MM-DD
-  // if the string isn't a parseable date.
+  // if the string isn't a parseable date. Other languages use their own form.
   function fmtDate(d) {
     if (!d) return "";
     var iso = String(d).slice(0, 10);
@@ -548,6 +563,11 @@ $(document).ready(function () {
     var m = parseInt(parts[1], 10);
     var day = parseInt(parts[2], 10);
     if (!m || !day || m < 1 || m > 12) return iso;
+    var lang = document.documentElement.lang || "en";
+    if (lang !== "en") {
+      return new Date(parseInt(parts[0], 10), m - 1, day).toLocaleDateString(
+        lang, { day: "numeric", month: "short", year: "numeric" });
+    }
     return months[m - 1] + " " + day + ", " + parts[0];
   }
 
@@ -556,7 +576,7 @@ $(document).ready(function () {
   function buildTeamEntryHtml(entry, prefix, idx, opts) {
     var placing = entry.placing != null ? entry.placing : entry.placement;
     var player = entry.player || entry.name || "";
-    var t = entry.tournament || null;
+    var tournament = entry.tournament || null;
     var placementClass = opts.muted ? "team-placement team-standing" : "team-placement";
 
     var html = '<div class="team-card" onclick="toggleTeamDetail(\'' + prefix + '\', ' + idx + ')">';
@@ -566,11 +586,11 @@ $(document).ready(function () {
       html += ' <span class="team-record">(' + entry.record.wins + '-' + entry.record.losses + ')</span>';
     }
     html += '</span>';
-    if (opts.showTournament && t) {
-      var tMeta = escapeAttr(t.name || "");
-      var tDate = fmtDate(t.date);
+    if (opts.showTournament && tournament) {
+      var tMeta = escapeAttr(tournament.name || "");
+      var tDate = fmtDate(tournament.date);
       if (tDate) tMeta += ' &middot; ' + tDate;
-      if (t.players) tMeta += ' &middot; ' + t.players + ' players';
+      if (tournament.players) tMeta += ' &middot; ' + tournament.players + ' ' + t("players");
       html += '<span class="team-tournament">' + tMeta + '</span>';
     }
     html += '<span class="team-sprites">';
@@ -587,17 +607,17 @@ $(document).ready(function () {
       html += '<div class="team-detail-pokemon">';
       html += '<div class="td-name">' + escapeAttr(slot.pokemon) + '</div>';
       html += '<div class="td-info">';
-      if (slot.tera_type) html += 'Tera: ' + escapeAttr(slot.tera_type) + '<br>';
-      if (slot.nature) html += 'Nature: ' + escapeAttr(slot.nature) + '<br>';
-      if (slot.ability) html += 'Ability: ' + escapeAttr(slot.ability) + '<br>';
-      if (slot.item) html += 'Item: ' + escapeAttr(slot.item) + '<br>';
+      if (slot.tera_type) html += t("Tera") + ': ' + escapeAttr(slot.tera_type) + '<br>';
+      if (slot.nature) html += t("Nature") + ': ' + escapeAttr(slot.nature) + '<br>';
+      if (slot.ability) html += t("Ability") + ': ' + escapeAttr(slot.ability) + '<br>';
+      if (slot.item) html += t("Item") + ': ' + escapeAttr(slot.item) + '<br>';
       if (slot.moves && slot.moves.length > 0) {
         slot.moves.forEach(function (m) { html += '- ' + escapeAttr(m) + '<br>'; });
       }
       html += '</div></div>';
     });
     html += '</div>';
-    html += '<button class="team-copy-btn" onclick="copyTeam(event, \'' + prefix + '\', ' + idx + ')">Copy Team to Clipboard</button>';
+    html += '<button class="team-copy-btn" onclick="copyTeam(event, \'' + prefix + '\', ' + idx + ')">' + t("Copy Team to Clipboard") + '</button>';
     html += '</div>';
     return html;
   }
@@ -630,7 +650,7 @@ $(document).ready(function () {
     var text = teamToShowdown(entries[idx].team);
     navigator.clipboard.writeText(text).then(function () {
       var btn = event.target;
-      btn.textContent = "Copied!";
+      btn.textContent = t("Copied!");
       btn.classList.add("copied");
       setTimeout(function () {
         btn.textContent = t("Copy Team to Clipboard");
@@ -714,7 +734,7 @@ $(document).ready(function () {
       standingsLimit = STANDINGS_PAGE;
       renderStandings();
     } catch (e) {
-      container.innerHTML = '<p style="color: var(--text-disabled); font-size: 13px;">Failed to load standings.</p>';
+      container.innerHTML = '<p style="color: var(--text-disabled); font-size: 13px;">' + t("Failed to load standings.") + '</p>';
     }
   }
 
@@ -780,8 +800,8 @@ $(document).ready(function () {
     });
     if (matched.length > shown.length) {
       html += '<div class="show-more-row">';
-      html += '<button type="button" class="team-copy-btn" onclick="showMoreStandings(false)">Show ' +
-        Math.min(100, matched.length - shown.length) + ' more</button>';
+      html += '<button type="button" class="team-copy-btn" onclick="showMoreStandings(false)">' +
+        t("Show {n} more").replace("{n}", Math.min(100, matched.length - shown.length)) + '</button>';
       html += '<button type="button" class="team-copy-btn" onclick="showMoreStandings(true)">' + t("Show all") + ' ' +
         matched.length + '</button>';
       html += '</div>';
@@ -818,15 +838,15 @@ $(document).ready(function () {
       var topPlayer = a.players.length ? a.players[0].player : "";
       html += '<div class="team-card" onclick="toggleArchetype(' + idx + ')">';
       html += '<span class="team-placement">#' + (idx + 1) + '</span>';
-      html += '<span class="team-player">' + a.count + (a.count === 1 ? ' team' : ' teams');
-      html += ' <span class="team-record">(' + a.points + ' pts';
+      html += '<span class="team-player">' + a.count + ' ' + t(a.count === 1 ? "team" : "teams");
+      html += ' <span class="team-record">(' + a.points + ' ' + t("pts");
       if (a.win_rate !== null && a.win_rate !== undefined) {
-        html += ' &middot; ' + a.win_rate + '% WR';
+        html += ' &middot; ' + a.win_rate + '% ' + t("WR");
       }
       html += ')</span>';
       html += '</span>';
       html += '<span class="team-tournament">' + escapeAttr(topPlayer) +
-              (a.count > 1 ? ' +' + (a.count - 1) + ' more' : '') + '</span>';
+              (a.count > 1 ? ' +' + (a.count - 1) + ' ' + t("more") : '') + '</span>';
       html += '<span class="team-sprites">';
       a.pokemon.forEach(function (p) {
         var bgPos = (p.sprite[1] * -40) + "px " + (p.sprite[0] * -30) + "px";
@@ -854,8 +874,9 @@ $(document).ready(function () {
       renderTeamEntries(a.players, playersEl, "arch" + idx,
         { muted: true, showTournament: currentSource === "limitless" });
       if (a.count > a.players.length) {
-        playersEl.innerHTML += '<p style="color: var(--text-disabled); font-size: 12px;">Showing the top ' +
-          a.players.length + ' of ' + a.count + ' teams.</p>';
+        playersEl.innerHTML += '<p style="color: var(--text-disabled); font-size: 12px;">' +
+          t("Showing the top {shown} of {total} teams.")
+            .replace("{shown}", a.players.length).replace("{total}", a.count) + '</p>';
       }
     }
   };
@@ -905,11 +926,11 @@ $(document).ready(function () {
   });
 
   // ========== EVENTS BROWSER (individual Limitless tournaments) ==========
-  function eventCard(t) {
-    return '<div class="team-card" onclick="selectEvent(\'' + escapeAttr(t.id) + '\')">' +
-      '<span class="event-date">' + escapeAttr((t.date || "").slice(0, 10)) + '</span>' +
-      '<span class="team-player" style="flex: 1;">' + escapeAttr(t.name || "") + '</span>' +
-      '<span class="team-record">' + (t.players || 0) + ' players</span>' +
+  function eventCard(ev) {
+    return '<div class="team-card" onclick="selectEvent(\'' + escapeAttr(ev.id) + '\')">' +
+      '<span class="event-date">' + escapeAttr((ev.date || "").slice(0, 10)) + '</span>' +
+      '<span class="team-player" style="flex: 1;">' + escapeAttr(ev.name || "") + '</span>' +
+      '<span class="team-record">' + (ev.players || 0) + ' ' + t("players") + '</span>' +
       '</div>';
   }
 
@@ -924,8 +945,8 @@ $(document).ready(function () {
     });
 
     $("#events-count").text(
-      events.length + (events.length === 1 ? " tournament" : " tournaments") +
-      (minPlayers ? " · " + minPlayers + "+ players" : "")
+      events.length + " " + t(events.length === 1 ? "tournament" : "tournaments") +
+      (minPlayers ? " · " + minPlayers + "+ " + t("players") : "")
     );
     if (events.length === 0) {
       container.innerHTML = '<p style="color: var(--text-disabled); font-size: 13px;">' + t("No tournaments found.") + '</p>';
@@ -983,7 +1004,7 @@ $(document).ready(function () {
     if (!container) return;
     if (!hubOverview || !hubOverview.stages || !hubOverview.stages.length) {
       container.innerHTML = '<p style="color: var(--text-disabled); font-size: 13px; text-align: left;">' +
-        'No stage data is available for this tournament yet.</p>';
+        t("No stage data is available for this tournament yet.") + '</p>';
       return;
     }
 
@@ -992,9 +1013,9 @@ $(document).ready(function () {
     html += '<div class="ov-panels">';
     hubOverview.stages.forEach(function (stage) {
       html += '<div class="ov-panel"><h3>' + escapeAttr(t(stage.label)) + '</h3>';
-      html += '<p class="ov-panel-sub">' + stage.total_teams +
-        (stage.total_teams === 1 ? " team" : " teams") + '</p>';
-      html += '<table><tr><th class="mon-col">Pokemon</th><th>Usage</th><th>Δ</th></tr>';
+      html += '<p class="ov-panel-sub">' + stage.total_teams + ' ' +
+        t(stage.total_teams === 1 ? "team" : "teams") + '</p>';
+      html += '<table><tr><th class="mon-col">' + t("Pokemon") + '</th><th>' + t("Usage") + '</th><th>Δ</th></tr>';
       stage.rows.forEach(function (row) {
         html += '<tr class="ov-row" onclick="selectPokemon(\'' + ovName(row.name) + '\')">';
         html += ovMonCell(row);
@@ -1011,8 +1032,8 @@ $(document).ready(function () {
         '<p class="ov-sub">' + t("Largest changes in usage share between stages: a quick read on what worked and what didn't.") + '</p>';
       html += '<div class="ov-panels">';
       hubOverview.movers.forEach(function (transition) {
-        html += '<div class="ov-panel"><h3>' + escapeAttr(t(transition.label)) + '</h3>';
-        html += '<table><tr><th class="mon-col">Pokemon</th><th>From</th><th>To</th><th>Δ</th></tr>';
+        html += '<div class="ov-panel"><h3>' + escapeAttr(transition.label.split(" → ").map(function (s) { return t(s); }).join(" → ")) + '</h3>';
+        html += '<table><tr><th class="mon-col">' + t("Pokemon") + '</th><th>' + t("From") + '</th><th>' + t("To") + '</th><th>Δ</th></tr>';
         transition.gains.concat(transition.drops).forEach(function (row) {
           html += '<tr class="ov-row" onclick="selectPokemon(\'' + ovName(row.name) + '\')">';
           html += ovMonCell(row);
@@ -1103,6 +1124,7 @@ $(document).ready(function () {
     $("#btn-usage-view").toggleClass("active", currentView === "usage");
     $("#btn-secondary-view").toggleClass("active", currentView === "secondary");
     updateEventsButton();
+    shownState = viewState();
   }
 
   window.switchView = function (view) {

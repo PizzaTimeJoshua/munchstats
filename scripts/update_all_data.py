@@ -532,6 +532,186 @@ def generateFormatList():
         pyjson5.dump(meta_names, file)
 
 
+SHOWDOWN_CONFIG_URL = "https://raw.githubusercontent.com/smogon/pokemon-showdown/master/"
+# Games Showdown gives changes of their own on top of their generation's.
+OLD_GEN_DATASETS = (
+    "gen8", "gen7", "gen6", "gen5", "gen4", "gen3", "gen2", "gen1",
+    "gen8bdsp", "gen7letsgo", "gen5bw1", "gen3rs",
+)
+
+
+def _ts_objects(source, indent):
+    """The `{ ... }` blocks of a Showdown config file that start and end at one
+    indentation, as (key, body) pairs. The key is "" inside a list."""
+    tabs = "\t" * indent
+    pattern = rf"^{tabs}(?:(\w+): )?\{{\n(.*?)^{tabs}\}},?$"
+    return re.findall(pattern, source, re.S | re.M)
+
+
+def _ts_field(body, name, indent):
+    """A string field of a block, or a list-of-strings field, or None."""
+    tabs = "\t" * indent
+    text = re.search(rf"^{tabs}{name}: (['\"])(.*?)\1,$", body, re.M)
+    if text:
+        return text.group(2)
+    items = re.search(rf"^{tabs}{name}: \[(.*?)\],$", body, re.S | re.M)
+    if not items:
+        return None
+    return [
+        (single or double).replace("\\'", "'")
+        for single, double in re.findall(
+            r"'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"", items.group(1)
+        )
+    ]
+
+
+def parse_format_rules(formats_ts, rulesets_ts, champions_ts):
+    """{format: [level, "singles"/"doubles", dataset]} for every format in
+    Showdown's config/formats.ts.
+
+    The level comes from rules such as "Adjust Level = 50", which usually sit
+    in a ruleset the format names ("Flat Rules"), or in another format it
+    builds on, so the names are followed until one is found.
+    """
+    def to_id(text):
+        return re.sub(r"[^a-z0-9]+", "", text.lower())
+
+    def rule_table(source):
+        return {
+            key.lower(): rules for key, body in _ts_objects(source, 1)
+            if isinstance(rules := _ts_field(body, "ruleset", 2), list)
+        }
+
+    base_rules = rule_table(rulesets_ts)
+    champions_rules = {**base_rules, **rule_table(champions_ts)}
+    formats = {}
+    for _, body in _ts_objects(formats_ts, 1):
+        name = _ts_field(body, "name", 2)
+        if name:
+            formats[to_id(name)] = {
+                "mod": _ts_field(body, "mod", 2) or "",
+                "game": _ts_field(body, "gameType", 2) or "singles",
+                "rules": _ts_field(body, "ruleset", 2) or [],
+            }
+
+    def find(rules, table, wanted, depth=0):
+        """The value of the first `wanted` rule, the format's own ones first."""
+        for rule in rules:
+            name, _, value = rule.partition("=")
+            if value and to_id(name) == wanted:
+                return int(value)
+        for rule in rules:
+            key = to_id(rule)
+            if rule[:1] in "!+-*" or depth > 12:
+                continue
+            nested = table.get(key) or (formats.get(key) or {}).get("rules")
+            found = find(nested, table, wanted, depth + 1) if nested else None
+            if found:
+                return found
+        return None
+
+    def uses(rules, table, wanted, depth=0):
+        return depth <= 12 and any(
+            to_id(rule) == wanted
+            or uses(table.get(to_id(rule)) or [], table, wanted, depth + 1)
+            for rule in rules if rule[:1] not in "!+-*"
+        )
+
+    result = {}
+    for code, entry in formats.items():
+        champions = entry["mod"] == "champions"
+        table = champions_rules if champions else base_rules
+        level = next(
+            (found for wanted in ("adjustlevel", "adjustleveldown", "defaultlevel", "maxlevel")
+             if (found := find(entry["rules"], table, wanted))),
+            100,
+        )
+        # Champions stats are fixed at level 50 unless a format opts out.
+        if champions and not uses(entry["rules"], table, "levelclausemod"):
+            level = 50
+        row = [min(level, 100), "singles" if entry["game"] == "singles" else "doubles"]
+        if entry["mod"] in OLD_GEN_DATASETS[8:]:
+            row.append(entry["mod"])
+        result[code] = row
+    return result
+
+
+def updateFormatRules():
+    """Level and singles/doubles for the newest month's formats.
+
+    Only those are touched: an older format keeps the rules it was played with
+    even if Showdown has changed or dropped it since."""
+    print("Getting format rules.")
+    sources = []
+    for path in ("config/formats.ts", "data/rulesets.ts", "data/mods/champions/rulesets.ts"):
+        response = requests.get(SHOWDOWN_CONFIG_URL + path, timeout=60)
+        response.raise_for_status()
+        sources.append(response.text)
+    parsed = parse_format_rules(*sources)
+    if len(parsed) < 100 or not any(row[0] == 50 for row in parsed.values()):
+        raise RuntimeError(f"Only {len(parsed)} formats read; the layout of Showdown's formats.ts changed")
+
+    path = "stats/format_rules.json"
+    with open(path, encoding="utf-8") as file:
+        rules = json.load(file)
+    latest = os.path.join("stats", max(
+        d for d in os.listdir("stats") if re.match(r"\d{4}-\d{2}$", d)
+    ))
+    for code in sorted(os.listdir(latest)):
+        if code.startswith("_") or not os.path.isdir(os.path.join(latest, code)):
+            continue
+        if code in parsed:
+            if rules.get(code) != parsed[code]:
+                print(f"  {code}: {rules.get(code)} -> {parsed[code]}")
+            rules[code] = parsed[code]
+        elif code not in rules:
+            print(f"  {code}: not in formats.ts any more, so its level is guessed from its name.")
+    rows = ",\n".join(
+        f"{json.dumps(code)}:{json.dumps(row, separators=(',', ':'))}"
+        for code, row in sorted(rules.items())
+    )
+    with open(path, "w", encoding="utf-8", newline="\n") as file:
+        file.write("{\n" + rows + "\n}\n")
+
+
+def parse_old_gens(tables_js):
+    """What was different in each earlier generation, from the tables behind
+    Showdown's teambuilder."""
+    packed = re.search(r"JSON\.parse\('(.*)'\)", tables_js, re.S).group(1)
+    tables = json.loads(re.sub(r"\\(.)", r"\1", packed, flags=re.S))
+    keep = {
+        "species": ("overrideSpeciesData", ("types", "baseStats", "abilities", "isNonstandard")),
+        "moves": ("overrideMoveData", (
+            "basePower", "type", "category", "target", "flags", "priority",
+            "accuracy", "desc", "isNonstandard",
+        )),
+    }
+    return {
+        dataset: {
+            kind: {
+                key: fields for key, entry in tables[dataset].get(table, {}).items()
+                if (fields := {f: entry[f] for f in wanted if f in entry})
+            }
+            for kind, (table, wanted) in keep.items()
+        }
+        for dataset in OLD_GEN_DATASETS
+    }
+
+
+def updateOldGens():
+    """Has to follow updateData(): these are changes to the files it writes."""
+    print("Getting older generations.")
+    response = requests.get(
+        "https://play.pokemonshowdown.com/data/teambuilder-tables.js", timeout=120
+    )
+    response.raise_for_status()
+    data = parse_old_gens(response.content.decode("utf-8"))
+    for dataset in OLD_GEN_DATASETS[:8]:
+        if len(data[dataset]["species"]) < 50 or len(data[dataset]["moves"]) < 50:
+            raise RuntimeError(f"{dataset} came back almost empty; Showdown's tables changed")
+    _write_compact_json("stats/old_gens.json", data)
+
+
 def parse_ts_overrides(ts_content, relevant_fields):
     """Parse a Showdown TS mod file and extract relevant field overrides."""
     overrides = {}
@@ -925,6 +1105,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     updateData()
+    updateOldGens()
     buildLearnsets(mode="gen9")
     buildLearnsets(mode="natdex")
     updateImage()
@@ -932,6 +1113,7 @@ if __name__ == "__main__":
     splitMetagameFiles()
     generate_trend_data()
     generateFormatList()
+    updateFormatRules()
     updateChampionsMods()
     updateChampionsIndex()
     if not args.no_packs:

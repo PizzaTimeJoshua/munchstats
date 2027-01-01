@@ -28,10 +28,12 @@ from flask import (
     Flask, Response, jsonify, redirect, render_template, request, send_file,
     url_for,
 )
+from babel.dates import format_date
 from flask_babel import Babel, get_locale, gettext
 import pyjson5
 
 from munchstats import (
+    battle_rules,
     draft_tools,
     insights,
     limitless_stats,
@@ -61,46 +63,140 @@ def _select_locale():
 
 babel = Babel(app, locale_selector=_select_locale)
 
+def N_(text):
+    """Marks text for `pybabel extract` where it is not translated on the spot.
+    Without the mark, the next `pybabel update` drops its translation."""
+    return text
+
+
+# Text the templates translate as _(variable), which extract cannot read:
+# the data credits and the tournament list's headings.
+N_("Team data from the VGCPastes Repository")
+N_("Data from Limitless TCG")
+N_("Regionals")
+N_("Internationals")
+N_("Specials")
+N_("Worlds")
+
 # Strings rendered by static JS (client-side HTML builders). Served to the
 # page as window.I18N so JS can translate via msT(); English pages get an
-# empty dict and msT() falls back to the key.
+# empty dict and msT() falls back to the key. So text a script passes to t()
+# or msT() shows in English until it is listed here, each string in N_().
 JS_UI_STRINGS = [
     # usage page sections (tools_2.3.js rebuilds the right panel on click)
-    "Base Stats", "Moves", "Teammates", "Items", "Abilities", "Natures",
-    "Tera Types", "EV Spreads", "Stat Point Spreads", "Top EVs By Category",
-    "Top Points By Category", "Export Pokemon", "Checks and Counters",
-    "Usage Trend", "Usage Rank Trend", "Top Teams", "Recent Replays",
-    "Copy Pokemon to Clipboard", "Copy Team", "Copy Team to Clipboard",
-    "Show", "Hide", "Show all", "Export", "Usage", "Rank",
-    "Cumulative", "Reverse Cumulative",
-    "Loading tournament data...", "No tournament data found",
-    "Could not load tournament data", "Loading replays...",
-    "No replays found", "Could not load replays",
+    N_("Base Stats"), N_("Moves"), N_("Teammates"), N_("Items"),
+    N_("Abilities"), N_("Natures"), N_("Tera Types"), N_("EV Spreads"),
+    N_("Stat Point Spreads"), N_("Top EVs By Category"),
+    N_("Top Points By Category"), N_("Export Pokemon"),
+    N_("Checks and Counters"), N_("Usage Trend"), N_("Usage Rank Trend"),
+    N_("Top Teams"), N_("Recent Replays"), N_("Copy Pokemon to Clipboard"),
+    N_("Copy Team"), N_("Copy Team to Clipboard"), N_("Show"), N_("Hide"),
+    N_("Show all"), N_("Export"), N_("Usage"), N_("Rank"), N_("Cumulative"),
+    N_("Reverse Cumulative"), N_("Loading tournament data..."),
+    N_("No tournament data found"), N_("Could not load tournament data"),
+    N_("Loading replays..."), N_("No replays found"),
+    N_("Could not load replays"),
+    # the notice for a click whose data did not load (load_error.js)
+    N_("That did not load. Check your connection and try again."),
+    N_("No stats could be found for that choice."),
+    N_("That did not load because of a problem on the site. Try again in a moment."),
+    N_("Try again"), N_("Close"),
     # damage calc
-    "Outspeeds", "Ties", "Slower", "of sets", "More", "Less", "Guaranteed",
+    N_("Outspeeds"), N_("Ties"), N_("Slower"), N_("of sets"), N_("More"),
+    N_("Less"), N_("Guaranteed"),
     # damage calc team importer
-    "team", "Paste a team first.", "Importing…", "Couldn't import that paste.",
-    "Pokémon imported to", "your side", "the opponent",
-    "no data in this format.", "Clear imported team",
+    N_("team"), N_("Paste a team first."), N_("Importing…"),
+    N_("Couldn't import that paste."), N_("Pokémon imported to"),
+    N_("your side"), N_("the opponent"), N_("no data in this format."),
+    N_("Clear imported team"),
     # teams page cards
-    "View Team", "Source", "Report", "Untitled Team", "No EVs",
-    "Click to copy", "Rental Code", "Replica Code",
+    N_("View Team"), N_("Source"), N_("Report"), N_("Untitled Team"),
+    N_("No EVs"), N_("Click to copy"), N_("Rental Code"), N_("Replica Code"),
     # teams page Limitless section
-    "Loading tournament teams...", "No matching tournament teams.",
-    "No Limitless data for this format yet.", "matching teams",
-    "points", "win rate", "best",
+    N_("Loading tournament teams..."), N_("No matching tournament teams."),
+    N_("No Limitless data for this format yet."), N_("matching teams"),
+    N_("points"), N_("win rate"), N_("best"),
     # tournaments hub
-    "Loading teams...", "No teams found.", "Failed to load teams.",
-    "Loading standings...", "No standings available.",
-    "Failed to load standings.", "No tournaments found.",
-    "Largest Fields", "Most Recent", "Top Usage by Stage", "Biggest Movers",
-    "players", "Standings", "Events", "All Events",
-    "Day 1", "Day 2", "Top Cut", "All Teams", "Top 8", "Top 16", "Top 32",
-    "Most used Pokemon at each stage of the tournament. Δ is the change in usage share (percentage points) from the previous stage. Click a Pokemon for its full stats.",
-    "Largest changes in usage share between stages: a quick read on what worked and what didn't.",
+    N_("Loading teams..."), N_("No teams found."), N_("Failed to load teams."),
+    N_("Loading standings..."), N_("No standings available."),
+    N_("Failed to load standings."), N_("No tournaments found."),
+    N_("Largest Fields"), N_("Most Recent"), N_("Top Usage by Stage"),
+    N_("Biggest Movers"), N_("players"), N_("Standings"), N_("Events"),
+    N_("All Events"), N_("Day 1"), N_("Day 2"), N_("Top Cut"), N_("All Teams"),
+    N_("Top 8"), N_("Top 16"), N_("Top 32"),
+    N_("Most used Pokemon at each stage of the tournament. Δ is the change in usage share (percentage points) from the previous stage. Click a Pokemon for its full stats."),
+    N_("Largest changes in usage share between stages: a quick read on what worked and what didn't."),
     # tooltips injected by JS
-    "High-rated replays where this Pokemon was used.",
-    "Replays show base form only and may not reflect this specific form.",
+    N_("High-rated replays where this Pokemon was used."),
+    N_("Replays show base form only and may not reflect this specific form."),
+    # usage page: info card, graph, export
+    N_("Rating"), N_("Reverse"), N_("Stats Graph (Beta)"), N_("Copied!"),
+    N_("View all tournaments"), N_("View all replays"), N_("Replay"),
+    N_("Replay Viewer"), N_("Game"),
+    N_("Click on Moves, Items, EV Spreads and Abilities to change the Export!"),
+    N_("Click on Moves, Items, Stat Point Spreads and Abilities to change the Export!"),
+    # replay searcher results and team rankings (replay_search.js)
+    N_("Games"), N_("W"), N_("L"), N_("Player"), N_("Opponent"), N_("Result"),
+    N_("Record"), N_("Win Rate"), N_("Avg Rating"), N_("Max Rating"),
+    N_("Battles"),
+    # tournaments hub: counts and labels beside a number
+    N_("teams"), N_("tournament"), N_("tournaments"), N_("online tournaments"),
+    N_("last {n} days"), N_("more"), N_("pts"), N_("WR"), N_("Show {n} more"),
+    N_("Showing the top {shown} of {total} teams."), N_("Teams with"),
+    N_("Tera"), N_("Nature"), N_("Ability"), N_("Item"), N_("Pokemon"),
+    N_("From"), N_("To"),
+    N_("No stage data is available for this tournament yet."),
+    # teams page: viewer, counts and button states
+    N_("Champion"), N_("Runner Up"), N_("No item"), N_("{name} Teams"),
+    N_("Showing {shown} of {total} teams"), N_("Loading sets..."),
+    N_("Could not load the sets. Try the Pokepaste link instead."),
+    N_("The sets for this team have no EV spreads"), N_("No Matching Teams"),
+    N_("Show Random Team"), N_("Error: Try Again"),
+    # damage calc: panels
+    N_("Speed tie"), N_("Avg"), N_("Average"), N_("None"),
+    N_("Average Opponent"), N_("Custom"), N_("Custom Spread"),
+    N_("No spread data"), N_("Usage-weighted average"),
+    N_("Neutral spread (no usage data)"),
+    N_("Set the opponent's nature, EVs and IVs by hand."),
+    N_("This Pokémon has no spreads on ladder at this rating, so it defaults to 0 EVs and a neutral nature. Pick Custom to set its spread yourself."),
+    N_("Set the opponent's EVs and DVs by hand."),
+    N_("This Pokémon has no spreads on ladder at this rating, so it defaults to full EVs and DVs. Pick Custom to set its spread yourself."),
+    N_("Stats are averaged across all spreads this Pokémon runs on ladder, weighted by usage. Damage is calculated against every individual spread."),
+    N_("Load a Pokémon first"), N_("Load a Pokémon to see moves"),
+    N_("Load an opponent to see moves"), N_("No moves"), N_("Phy"), N_("Spc"),
+    N_("Status"), N_("Crit"),
+    # damage calc: results
+    N_("Select both a Pokémon and an opponent to see results."),
+    N_("Click a move from either side to see the damage breakdown."),
+    N_("{name}'s {move}"), N_("{name} is immune"), N_("Immune"),
+    N_("The damage engine did not load. Reload the page to try again."),
+    N_("No effect"), N_("No data."), N_("Fixed damage"), N_("Power varies"), N_("Full EVs"), N_("No damage range"),
+    N_("No spread distribution available."),
+    N_("{move} is a status move, so there is no damage to calculate."),
+    N_("{move} does not have supported damage data, so there is no damage to calculate."),
+    N_("{move} returns the damage its user has just taken, so it depends on the attack it answers."),
+    N_("{move} brings the target down to its user's HP, so it depends on how much HP both have left."),
+    N_("{move} hits once for each healthy team member, so it depends on the whole team."),
+    N_("{move} depends on how many times its user has used Stockpile."),
+    N_("{move} fails without an item it can use."),
+    N_("{n}% accuracy"),
+    N_("Guaranteed {ko}"), N_("Try the {rating}+ rating."),
+    N_("No usage data for {name} at {rating}+. Showing base stats only."),
+    N_("Loading usage data…"),
+    N_("No damage calc data found for that format and rating."),
+    N_("Spread ×0.75"), N_("Spread ×0.5"), N_("Opp"), N_("opp"), N_("blocked"), N_("custom"), N_("Protected"),
+    N_("Uses Def as Atk"), N_("Uses target's Atk"), N_("Targets Def"),
+    N_("Sun"), N_("Rain"), N_("Burned"),
+    N_("effective"), N_("guaranteed"), N_("avg {n} chance"), N_("Cannot 3HKO"),
+    N_("OHKO range"), N_("2HKO range"), N_("3HKO range"), N_("Survives"),
+    N_("Sets where at least one damage roll can knock out in a single hit."),
+    N_("Sets that require two hits to knock out."),
+    N_("Sets that require three hits to knock out."),
+    N_("Sets that survive three or more hits."), N_("Weighted overall:"),
+    N_("across all usage sets"), N_("weighted across usage sets"),
+    N_("KO chance averaged across all opponent spreads, weighted by how often each spread is used on ladder."),
+    N_("Damage range and KO chance calculated against every spread your opponent runs, weighted by popularity."),
+    N_("Copy"), N_("Copied"),
 ]
 
 
@@ -710,6 +806,12 @@ def fuzzy_match(target, options):
     return normalized_options[matches[0]] if matches else None
 
 
+def format_move_info(move_key, format_code):
+    """A move's data as the format's generation has it. None if unknown."""
+    source = championsMoveDetails if is_champions_format(format_code) else moveDetails
+    return battle_rules.move(move_key, source.get(move_key), format_code)
+
+
 def build_calc_move_payload(move_key, move_info, usage_pct=None):
     """Normalize move data for the client-side damage calc."""
     raw_bp = move_info.get("basePower", 0)
@@ -911,7 +1013,6 @@ def parse_showdown_paste(text, format_code=""):
     with a warning -- the calc has nothing to load them into.
     """
     champions = is_champions_format(format_code)
-    move_source = (championsMoveDetails if champions else moveDetails) or moveDetails or {}
     ability_source = (championsAbilityDetails if champions else abilityDetails) or {}
 
     sets = []
@@ -945,7 +1046,7 @@ def parse_showdown_paste(text, format_code=""):
                 if not move_raw or len(moves) >= PASTE_MAX_MOVES:
                     continue
                 move_key = _paste_key(move_raw)
-                move_info = move_source.get(move_key)
+                move_info = format_move_info(move_key, format_code)
                 if move_info:
                     moves.append(build_calc_move_payload(move_key, move_info))
                 else:
@@ -1035,6 +1136,7 @@ def load_all_data():
     championsMoveDetails = load_data_file(build_data_path("champions_moves.json")) or moveDetails
     championsAbilityDetails = load_data_file(build_data_path("champions_abilities.json")) or abilityDetails
     pokedexEntries = load_data_file(build_data_path("pokedex.json")) or {}
+    battle_rules.load(DATA_DIRECTORY)
 
 
 def get_formats_for_month(month):
@@ -1093,7 +1195,7 @@ os.makedirs(CHAMPIONS_CACHE_DIR, exist_ok=True)
 # ones are already sitting on the branch.
 CHAMPIONS_CACHE_TTL = 30 * 60
 CHAMPIONS_SEASON = "Current"
-CHAMPIONS_ATTRIBUTION = "Battle data captured in-game by MunchStats"
+CHAMPIONS_ATTRIBUTION = N_("Battle data captured in-game by MunchStats")
 CHAMPIONS_ATTRIBUTION_URL = ""
 
 # App format code -> API battle-data folder name
@@ -1460,6 +1562,9 @@ def format_champions_updated(iso_ts):
         return ""
     try:
         dt = datetime.fromisoformat(str(iso_ts).replace("Z", "+00:00"))
+        lang = str(get_locale() or "en")
+        if lang != "en":
+            return f"{format_date(dt, 'long', locale=lang)}, {dt:%H:%M} UTC"
         return dt.strftime("%B %d, %Y at %H:%M UTC")
     except (ValueError, TypeError):
         return str(iso_ts)
@@ -1685,30 +1790,92 @@ def compile_champions_page_data(format_code, pokemon_name=""):
 
 
 def calculate_stat_value(base, iv, ev, level, nature_multiplier):
-    """Calculate a stat value given parameters."""
+    """Calculate a stat value given parameters.
+
+    The games round down twice: once after the level, once after the nature.
+    """
     return math.floor(
-        ((2 * base + iv + math.floor(ev / 4)) * level / 100 + 5)
-        * nature_multiplier
+        ((2 * base + iv + ev // 4) * level // 100 + 5) * nature_multiplier
     )
 
 
 def calculate_hp_value(base, iv, ev, level):
     """Calculate HP value."""
-    return (
-        math.floor((2 * base + iv + math.floor(ev / 4)) * level / 100)
-        + level
-        + 10
-    )
+    if base == 1:
+        return 1  # Shedinja, whatever its level and EVs
+    return (2 * base + iv + ev // 4) * level // 100 + level + 10
 
 
-def calculate_champions_stat_value(base, stat_points, alignment):
-    """Calculate a stat value for Champions format."""
-    return math.floor((base + stat_points + 20) * alignment)
+def _champions_points_as_evs(stat_points):
+    """Stat points as the games' formula counts them: 1 for the first point
+    (4 EVs) and 2 for each one after it (8 EVs)."""
+    return max(2 * stat_points - 1, 0)
 
 
-def calculate_champions_hp_value(base, stat_points):
-    """Calculate HP value for Champions format."""
-    return base + stat_points + 75
+def calculate_champions_stat_value(base, stat_points, alignment, level=50):
+    """Calculate a stat value for Champions format.
+
+    At level 50, where almost every Champions format is played, this is
+    (base + points + 20) x alignment.
+    """
+    inner = (2 * base + 31 + _champions_points_as_evs(stat_points)) * level // 100
+    return math.floor((inner + 5) * alignment)
+
+
+def calculate_champions_hp_value(base, stat_points, level=50):
+    """Calculate HP value for Champions format: base + points + 75 at level 50."""
+    if base == 1:
+        return 1
+    inner = (2 * base + 31 + _champions_points_as_evs(stat_points)) * level // 100
+    return inner + level + 10
+
+
+# The stat each nature raises and the one it lowers; any other is neutral.
+NATURE_EFFECTS = {
+    "Lonely": ("atk", "def"), "Brave": ("atk", "spe"),
+    "Adamant": ("atk", "spa"), "Naughty": ("atk", "spd"),
+    "Bold": ("def", "atk"), "Relaxed": ("def", "spe"),
+    "Impish": ("def", "spa"), "Lax": ("def", "spd"),
+    "Modest": ("spa", "atk"), "Mild": ("spa", "def"),
+    "Quiet": ("spa", "spe"), "Rash": ("spa", "spd"),
+    "Calm": ("spd", "atk"), "Gentle": ("spd", "def"),
+    "Sassy": ("spd", "spe"), "Careful": ("spd", "spa"),
+    "Timid": ("spe", "atk"), "Hasty": ("spe", "def"),
+    "Jolly": ("spe", "spa"), "Naive": ("spe", "spd"),
+}
+
+
+def calculate_spread_stats(base_list, nature, evs, format_code):
+    """A spread's final stats in a format, and the IVs they assume.
+
+    Smogon's spreads carry no IVs. Perfect ones are assumed, except that a
+    nature that lowers Speed with no Speed EVs means a Trick Room set.
+    """
+    level = battle_rules.level(format_code)
+    raised, lowered = NATURE_EFFECTS.get(nature, ("", ""))
+    champions = is_champions_format(format_code)
+    best_iv = 31
+    if battle_rules.generation(format_code) <= 2:
+        # DVs go up to 15, each worth 2 IVs, and SpA and SpD share their EVs.
+        best_iv = 30
+        evs = [*evs[:4], evs[3], *evs[5:]]
+    ivs = {stat: best_iv for stat in STAT_KEYS}
+    if not champions and lowered == "spe" and evs[5] == 0:
+        ivs["spe"] = 0
+    stats = {}
+    for stat, base, ev in zip(STAT_KEYS, base_list, evs):
+        multiplier = 1.1 if stat == raised else 0.9 if stat == lowered else 1.0
+        if champions:
+            stats[stat] = (
+                calculate_champions_hp_value(base, ev, level) if stat == "hp"
+                else calculate_champions_stat_value(base, ev, multiplier, level)
+            )
+        else:
+            stats[stat] = (
+                calculate_hp_value(base, ivs[stat], ev, level) if stat == "hp"
+                else calculate_stat_value(base, ivs[stat], ev, level, multiplier)
+            )
+    return stats, ivs
 
 
 def compile_top_data(pokemon_data, pokemon_name, category, format_code="", base_stats=[]):
@@ -1721,10 +1888,13 @@ def compile_top_data(pokemon_data, pokemon_name, category, format_code="", base_
         matched_name = fuzzy_match(pokemon_name, pokedexEntries.keys())
         if not matched_name:
             return []
+        entry = pokedexEntries[matched_name]
+        if format_code:
+            entry = battle_rules.species(matched_name, entry, format_code)
         if category == "Stats":
-            stats = pokedexEntries[matched_name]["baseStats"]
+            stats = entry["baseStats"]
             return [stats[k] for k in ["hp", "atk", "def", "spa", "spd", "spe"]]
-        return pokedexEntries[matched_name]["types"]
+        return entry["types"]
 
     # Branch for 'Natures'
     if category == "Natures":
@@ -1774,88 +1944,18 @@ def compile_top_data(pokemon_data, pokemon_name, category, format_code="", base_
 
     # Branch for 'Graph'
     if category == "Graph":
-        graph_stats = {stat: {} for stat in ["hp", "atk", "def", "spa", "spd", "spe"]}
+        graph_stats = {stat: {} for stat in STAT_KEYS}
         spreads = pokemon_data.get("Spreads", {})
-        champions = is_champions_format(format_code)
-        fmt_lower = format_code.lower()
-        level = 50 if ("vgc" in fmt_lower or "bss" in fmt_lower or "champions" in fmt_lower) else 100
         total_weight = max(
             sum(pokemon_data.get("Abilities", {"Unknown": 1}).values()),
             1,
         )
-        stat_modifiers = {
-            "atk": (
-                ["Naughty", "Adamant", "Lonely", "Brave"],
-                ["Bold", "Timid", "Modest", "Calm"],
-            ),
-            "def": (
-                ["Bold", "Relaxed", "Impish", "Lax"],
-                ["Lonely", "Hasty", "Mild", "Gentle"],
-            ),
-            "spa": (
-                ["Modest", "Mild", "Quiet", "Rash"],
-                ["Adamant", "Impish", "Jolly", "Careful"],
-            ),
-            "spd": (
-                ["Calm", "Gentle", "Sassy", "Careful"],
-                ["Naughty", "Lax", "Naive", "Rash"],
-            ),
-            "spe": (
-                ["Timid", "Hasty", "Jolly", "Naive"],
-                ["Brave", "Relaxed", "Quiet", "Sassy"],
-            ),
-        }
         for spread, weight in spreads.items():
-            parts = spread.split(":")
-            nature = parts[0]
-            evs = list(map(int, parts[1].split("/")))
-            multipliers = {}
-            for stat, (boost_list, nerf_list) in stat_modifiers.items():
-                if nature in boost_list:
-                    multipliers[stat] = 1.1
-                elif nature in nerf_list:
-                    multipliers[stat] = 0.9
-                else:
-                    multipliers[stat] = 1
-            if champions:
-                hp_val = calculate_champions_hp_value(base_stats[0], evs[0])
-                atk_val = calculate_champions_stat_value(
-                    base_stats[1], evs[1], multipliers["atk"]
-                )
-                def_val = calculate_champions_stat_value(
-                    base_stats[2], evs[2], multipliers["def"]
-                )
-                spa_val = calculate_champions_stat_value(
-                    base_stats[3], evs[3], multipliers["spa"]
-                )
-                spd_val = calculate_champions_stat_value(
-                    base_stats[4], evs[4], multipliers["spd"]
-                )
-                spe_val = calculate_champions_stat_value(
-                    base_stats[5], evs[5], multipliers["spe"]
-                )
-            else:
-                hp_val = calculate_hp_value(base_stats[0], 31, evs[0], level)
-                atk_val = calculate_stat_value(
-                    base_stats[1], 31, evs[1], level, multipliers["atk"]
-                )
-                def_val = calculate_stat_value(
-                    base_stats[2], 31, evs[2], level, multipliers["def"]
-                )
-                spa_val = calculate_stat_value(
-                    base_stats[3], 31, evs[3], level, multipliers["spa"]
-                )
-                spd_val = calculate_stat_value(
-                    base_stats[4], 31, evs[4], level, multipliers["spd"]
-                )
-                speed_iv = 0 if (multipliers["spe"] == 0.9 and evs[5] == 0) else 31
-                spe_val = calculate_stat_value(
-                    base_stats[5], speed_iv, evs[5], level, multipliers["spe"]
-                )
-            for stat, value in zip(
-                ["hp", "atk", "def", "spa", "spd", "spe"],
-                [hp_val, atk_val, def_val, spa_val, spd_val, spe_val],
-            ):
+            nature, ev_text = spread.split(":")[:2]
+            stats, _ = calculate_spread_stats(
+                base_stats, nature, list(map(int, ev_text.split("/"))), format_code
+            )
+            for stat, value in stats.items():
                 graph_stats[stat][value] = graph_stats[stat].get(value, 0) + weight
         sorted_graph = []
         for stat in ["hp", "atk", "def", "spa", "spd", "spe"]:
@@ -1879,22 +1979,18 @@ def compile_top_data(pokemon_data, pokemon_name, category, format_code="", base_
             sum(pokemon_data.get("Abilities", {"Unknown": 1}).values()),
             1,
         )
-        moves_source = championsMoveDetails if is_champions_format(format_code) else moveDetails
         sorted_moves = sorted(moves.keys(), key=lambda m: moves[m], reverse=True)[:10]
         result = []
         for move in sorted_moves:
-            move_info = moves_source.get(
-                move,
-                {
-                    "name": "Nothing",
-                    "type": "",
-                    "category": "",
-                    "basePower": "N/A",
-                    "accuracy": "N/A",
-                    "priority": 0,
-                    "desc": "No info.",
-                },
-            )
+            move_info = format_move_info(move, format_code) or {
+                "name": "Nothing",
+                "type": "",
+                "category": "",
+                "basePower": "N/A",
+                "accuracy": "N/A",
+                "priority": 0,
+                "desc": "No info.",
+            }
             usage_percent = "{:.3f}".format(round(moves[move] / total_weight * 100, 3))
             move_text = (
                 f"{move_info.get('type', '')} ({move_info.get('category', '')})\n"
@@ -2314,8 +2410,8 @@ def compile_page_data(format_code, rating_threshold="", pokemon_name="", month=N
             return "down"
         return "same"
 
-    base_stats = compile_top_data(poke_data, default_pokemon, "Stats")
-    pokemon_types = compile_top_data(poke_data, default_pokemon, "Types")
+    base_stats = compile_top_data(poke_data, default_pokemon, "Stats", chosen_format)
+    pokemon_types = compile_top_data(poke_data, default_pokemon, "Types", chosen_format)
     moves_list = compile_top_data(
         poke_data, default_pokemon, "Moves", chosen_format
     )
@@ -2366,6 +2462,7 @@ def compile_page_data(format_code, rating_threshold="", pokemon_name="", month=N
         "graph_data": graph_data,
         "is_champions": is_champions_format(chosen_format),
         "is_champions_game": False,
+        "battle_rules": battle_rules.summary(chosen_format),
         "month_formats": month_formats,
         "trend_months": trend_months,
         "trend_usage": trend_usage,
@@ -2586,16 +2683,18 @@ def _ratings_with_data(format_code, pokemon_name, month):
     return found
 
 
-def _filter_forme_order(forme_order_raw, base_entry, pokemon_index_lower, champions=False):
+def _filter_forme_order(forme_order_raw, base_entry, pokemon_index_lower, format_code):
     """Keep forms that have usage data OR differ mechanically from the base form.
     Exclude Illegal-tier forms (unreleased) unless in Champions format."""
+    champions = is_champions_format(format_code)
+    old_generation = battle_rules.generation(format_code) < battle_rules.CURRENT_GENERATION
     result = []
     for position, f in enumerate(forme_order_raw):
         if f.lower() in pokemon_index_lower:
             result.append(f)
             continue
         dex_key = f.lower().replace(" ", "").replace("-", "")
-        entry = pokedexEntries.get(dex_key, {})
+        entry = battle_rules.species(dex_key, pokedexEntries.get(dex_key, {}), format_code)
         if not entry:
             continue
         # The base form always stays. It is what the distinctness test below
@@ -2605,7 +2704,12 @@ def _filter_forme_order(forme_order_raw, base_entry, pokemon_index_lower, champi
         if position == 0 and not entry.get("baseSpecies"):
             result.append(f)
             continue
-        if not champions and entry.get("tier") == "Illegal":
+        # Tiers describe the current generation. Before it, ask whether the form
+        # existed yet: no Alolan Raichu in Gen 3, but every Mega in Gen 6.
+        if old_generation:
+            if not battle_rules.exists(entry, format_code):
+                continue
+        elif not champions and entry.get("tier") == "Illegal":
             continue
         # "Future" marks a forme Showdown knows about but no game has released
         # yet (Lucario-Mega-Z). Once it ships it picks up usage data and comes
@@ -2652,36 +2756,21 @@ def _battle_only_origins(dex_entry):
     return [origin] if isinstance(origin, str) else list(origin)
 
 
-def _neutral_spread(base_list, level, champions):
+def _neutral_spread(base_list, format_code):
     """A 0-EV, neutral-nature spread, shaped like the ones built from usage data.
 
     Something has to stand in when a Pokémon has no spreads at this rating: a
     defender with all-zero stats takes absurd damage, which reads as a calc bug.
+    Gens 1 and 2 have no limit on EVs, so there the neutral set has them all.
     """
-    evs = [0] * 6
-    if champions:
-        stats = {
-            "hp": calculate_champions_hp_value(base_list[0], 0),
-            "atk": calculate_champions_stat_value(base_list[1], 0, 1.0),
-            "def": calculate_champions_stat_value(base_list[2], 0, 1.0),
-            "spa": calculate_champions_stat_value(base_list[3], 0, 1.0),
-            "spd": calculate_champions_stat_value(base_list[4], 0, 1.0),
-            "spe": calculate_champions_stat_value(base_list[5], 0, 1.0),
-        }
-    else:
-        stats = {
-            "hp": calculate_hp_value(base_list[0], 31, 0, level),
-            "atk": calculate_stat_value(base_list[1], 31, 0, level, 1.0),
-            "def": calculate_stat_value(base_list[2], 31, 0, level, 1.0),
-            "spa": calculate_stat_value(base_list[3], 31, 0, level, 1.0),
-            "spd": calculate_stat_value(base_list[4], 31, 0, level, 1.0),
-            "spe": calculate_stat_value(base_list[5], 31, 0, level, 1.0),
-        }
+    ev = 252 if battle_rules.generation(format_code) <= 2 else 0
+    evs = [ev] * 6
+    stats, ivs = calculate_spread_stats(base_list, "Hardy", evs, format_code)
     return {
-        "spread": "Hardy:0/0/0/0/0/0",
+        "spread": "Hardy:" + "/".join(map(str, evs)),
         "nature": "Hardy",
         "evs": dict(zip(STAT_KEYS, evs)),
-        "ivs": {stat: 31 for stat in STAT_KEYS},
+        "ivs": ivs,
         "weight": 1.0,
         "stats": stats,
     }
@@ -2693,34 +2782,37 @@ def _pokedex_only_calc_data(format_code, rating, month, dex_entry, pokemon_index
     Base stats and typing come from the pokedex; the spread is a neutral
     placeholder so the defender has real HP and defenses instead of zeros.
     """
+    dex_key = re.sub(r"[^a-z0-9]+", "", dex_entry.get("name", "").lower())
+    dex_entry = battle_rules.species(dex_key, dex_entry, format_code)
+    generation = battle_rules.generation(format_code)
     display_name = dex_entry.get("name", "")
     base_stats_dict = dex_entry.get("baseStats", {})
     pokemon_types = dex_entry.get("types", ["Normal"])
     pokemon_weightkg = dex_entry.get("weightkg", 0)
-    dex_abilities = dex_entry.get("abilities", {})
+    # Abilities arrived in Gen 3.
+    dex_abilities = dex_entry.get("abilities", {}) if generation >= 3 else {}
     all_abilities = [{"name": v, "usage": 0} for v in dex_abilities.values() if v]
     champions = is_champions_format(format_code)
-    fmt_lower = format_code.lower()
-    level = 50 if any(k in fmt_lower for k in ("vgc", "bss", "champions", "doubl")) else 100
-    calc_generation = 0 if champions else (extract_generation_from_format(format_code) or 9)
     # Build formeOrder from base species, filtered to mechanically distinct forms
     base_species = dex_entry.get("baseSpecies", "")
     base_dex_key = base_species.lower().replace(" ", "").replace("-", "") if base_species else None
     base_dex = pokedexEntries.get(base_dex_key, {}) if base_dex_key else {}
-    forme_base_entry = base_dex or dex_entry
+    forme_base_entry = (
+        battle_rules.species(base_dex_key, base_dex, format_code) if base_dex else dex_entry
+    )
     forme_order_raw = base_dex.get("formeOrder", []) or dex_entry.get("formeOrder", [])
     pokemon_index_lower = _species_pool(format_code, rating, month, pokemon_index)
-    forme_order = _filter_forme_order(forme_order_raw, forme_base_entry, pokemon_index_lower, champions)
+    forme_order = _filter_forme_order(forme_order_raw, forme_base_entry, pokemon_index_lower, format_code)
     lower_tiers = [
         t for t in _ratings_with_data(format_code, display_name, month)
         if str(t) != str(rating)
     ]
     base_list = [base_stats_dict.get(k, 0) for k in STAT_KEYS]
-    neutral = _neutral_spread(base_list, level, champions)
+    neutral = _neutral_spread(base_list, format_code)
     return {
         "name": display_name,
         "calcSpecies": display_name,
-        "calcGeneration": calc_generation,
+        "calcGeneration": 0 if champions else generation,
         "types": pokemon_types,
         "weightkg": pokemon_weightkg,
         "baseStats": base_stats_dict,
@@ -2731,7 +2823,7 @@ def _pokedex_only_calc_data(format_code, rating, month, dex_entry, pokemon_index
             "baseStats": base_stats_dict,
             "abilities": {"0": all_abilities[0]["name"] if all_abilities else ""},
         },
-        "level": level,
+        "level": battle_rules.level(format_code),
         "isChampions": champions,
         "averageStats": neutral["stats"],
         # No preset to offer, but the damage maths still needs a spread to run
@@ -2815,23 +2907,16 @@ def compile_calc_data(format_code, rating, pokemon_name, month=None):
     # dex entry, so stats, typing and the displayed name come from the forme.
     display_name = battle_only_forme or matched_pokemon
     matched_dex = fuzzy_match(display_name, pokedexEntries.keys())
-    dex_entry = pokedexEntries.get(matched_dex, {}) if matched_dex else {}
+    dex_entry = battle_rules.species(
+        matched_dex, pokedexEntries.get(matched_dex, {}), format_code
+    )
+    generation = battle_rules.generation(format_code)
     base_stats_dict = dex_entry.get("baseStats", {})
     pokemon_types = dex_entry.get("types", ["Normal"])
     pokemon_weightkg = dex_entry.get("weightkg", 0)
     base_list = [base_stats_dict.get(k, 0) for k in ["hp", "atk", "def", "spa", "spd", "spe"]]
 
     champions = is_champions_format(format_code)
-    fmt_lower = format_code.lower()
-    level = 50 if any(k in fmt_lower for k in ("vgc", "bss", "champions", "doubl")) else 100
-
-    stat_mod_lists = {
-        "atk": (["Naughty", "Adamant", "Lonely", "Brave"], ["Bold", "Timid", "Modest", "Calm"]),
-        "def": (["Bold", "Relaxed", "Impish", "Lax"], ["Lonely", "Hasty", "Mild", "Gentle"]),
-        "spa": (["Modest", "Mild", "Quiet", "Rash"], ["Adamant", "Impish", "Jolly", "Careful"]),
-        "spd": (["Calm", "Gentle", "Sassy", "Careful"], ["Naughty", "Lax", "Naive", "Rash"]),
-        "spe": (["Timid", "Hasty", "Jolly", "Naive"], ["Brave", "Relaxed", "Quiet", "Sassy"]),
-    }
 
     spreads_raw = poke_data.get("Spreads", {})
     total_raw = sum(spreads_raw.values()) or 1
@@ -2849,35 +2934,11 @@ def compile_calc_data(format_code, rating, pokemon_name, month=None):
                 continue
         except (ValueError, IndexError):
             continue
-        multipliers = {}
-        for stat, (boosts, nerfs) in stat_mod_lists.items():
-            multipliers[stat] = 1.1 if nature in boosts else (0.9 if nature in nerfs else 1.0)
-        ev_table = dict(zip(STAT_KEYS, evs[:6]))
-        iv_table = {stat: 31 for stat in STAT_KEYS}
-        if champions:
-            stats = {
-                "hp": calculate_champions_hp_value(base_list[0], evs[0]),
-                "atk": calculate_champions_stat_value(base_list[1], evs[1], multipliers["atk"]),
-                "def": calculate_champions_stat_value(base_list[2], evs[2], multipliers["def"]),
-                "spa": calculate_champions_stat_value(base_list[3], evs[3], multipliers["spa"]),
-                "spd": calculate_champions_stat_value(base_list[4], evs[4], multipliers["spd"]),
-                "spe": calculate_champions_stat_value(base_list[5], evs[5], multipliers["spe"]),
-            }
-        else:
-            speed_iv = 0 if (multipliers["spe"] == 0.9 and evs[5] == 0) else 31
-            iv_table["spe"] = speed_iv
-            stats = {
-                "hp": calculate_hp_value(base_list[0], 31, evs[0], level),
-                "atk": calculate_stat_value(base_list[1], 31, evs[1], level, multipliers["atk"]),
-                "def": calculate_stat_value(base_list[2], 31, evs[2], level, multipliers["def"]),
-                "spa": calculate_stat_value(base_list[3], 31, evs[3], level, multipliers["spa"]),
-                "spd": calculate_stat_value(base_list[4], 31, evs[4], level, multipliers["spd"]),
-                "spe": calculate_stat_value(base_list[5], speed_iv, evs[5], level, multipliers["spe"]),
-            }
+        stats, iv_table = calculate_spread_stats(base_list, nature, evs, format_code)
         all_computed.append({
             "spread": spread_key,
             "nature": nature,
-            "evs": ev_table,
+            "evs": dict(zip(STAT_KEYS, evs[:6])),
             "ivs": iv_table,
             "weight": weight / total_raw,
             "stats": stats,
@@ -2914,14 +2975,13 @@ def compile_calc_data(format_code, rating, pokemon_name, month=None):
     atk_groups = sorted([{"atk": k, "weight": round(v, 5)} for k, v in atk_counter.items()], key=lambda x: -x["weight"])
     spa_groups = sorted([{"spa": k, "weight": round(v, 5)} for k, v in spa_counter.items()], key=lambda x: -x["weight"])
 
-    moves_source = championsMoveDetails if champions else moveDetails
     moves_raw = poke_data.get("Moves", {})
     moves_total = max(sum(poke_data.get("Abilities", {"x": 1}).values()), 1)
     top_moves = []
     for move_key in sorted(moves_raw.keys(), key=lambda m: moves_raw[m], reverse=True)[:6]:
         if move_key in ("nothing", ""):
             continue
-        move_info = moves_source.get(move_key, {})
+        move_info = format_move_info(move_key, format_code) or {}
         top_moves.append(build_calc_move_payload(
             move_key,
             move_info,
@@ -2929,7 +2989,8 @@ def compile_calc_data(format_code, rating, pokemon_name, month=None):
         ))
 
     abilities_source = championsAbilityDetails if champions else abilityDetails
-    abilities_raw = poke_data.get("Abilities", {})
+    # Gens 1 and 2 have no abilities; their stats say "No Ability" throughout.
+    abilities_raw = poke_data.get("Abilities", {}) if generation >= 3 else {}
     abilities_total = sum(abilities_raw.values()) if abilities_raw else 1
     all_abilities = []
     if abilities_raw:
@@ -2970,10 +3031,11 @@ def compile_calc_data(format_code, rating, pokemon_name, month=None):
         )
         if base_key:
             forme_order_raw = pokedexEntries[base_key].get("formeOrder", [])
-            forme_base_entry = pokedexEntries[base_key]
+            forme_base_entry = battle_rules.species(
+                base_key, pokedexEntries[base_key], format_code
+            )
     pokemon_index_lower = _species_pool(format_code, rating, month, pokemon_index)
-    forme_order = _filter_forme_order(forme_order_raw, forme_base_entry, pokemon_index_lower, champions)
-    calc_generation = 0 if champions else (extract_generation_from_format(format_code) or 9)
+    forme_order = _filter_forme_order(forme_order_raw, forme_base_entry, pokemon_index_lower, format_code)
     species_overrides = {
         "name": display_name,
         "types": pokemon_types,
@@ -2987,12 +3049,12 @@ def compile_calc_data(format_code, rating, pokemon_name, month=None):
     return {
         "name": display_name,
         "calcSpecies": display_name,
-        "calcGeneration": calc_generation,
+        "calcGeneration": 0 if champions else generation,
         "types": pokemon_types,
         "weightkg": pokemon_weightkg,
         "baseStats": base_stats_dict,
         "speciesOverrides": species_overrides,
-        "level": level,
+        "level": battle_rules.level(format_code),
         "isChampions": champions,
         "averageStats": avg_stats,
         "spreads": computed_spreads,
@@ -3020,14 +3082,20 @@ def api_moves_search():
     if not q or len(q) < 2:
         return jsonify([])
     source = championsMoveDetails if is_champions_format(fmt) else moveDetails
-    if not source:
-        source = moveDetails or {}
+    old_generation = battle_rules.generation(fmt) < battle_rules.CURRENT_GENERATION
     results = []
     for move_key, move_info in source.items():
         name = move_info.get("name", move_key.title())
         nl = name.lower()
         if not (nl.startswith(q) or q in nl):
             continue
+        # Max Moves and generic Z-Moves take their power from another move.
+        if move_info.get("isMax") or (move_info.get("isZ") and move_info.get("basePower", 0) <= 1):
+            continue
+        if old_generation:
+            move_info = battle_rules.move(move_key, move_info, fmt)
+            if not battle_rules.exists(move_info, fmt):
+                continue
         results.append(build_calc_move_payload(move_key, move_info))
     starts   = sorted([r for r in results if r["name"].lower().startswith(q)], key=lambda r: r["name"])
     contains = sorted([r for r in results if not r["name"].lower().startswith(q)], key=lambda r: r["name"])
@@ -3580,6 +3648,64 @@ def get_bot_players():
     return _bot_players["ids"]
 
 
+# Ladder entries a replay's team list names differently, besides the Megas and
+# Primals get_base_pokemon_name() handles: team preview does not say which
+# Urshifu it is.
+_LADDER_TO_TEAM_NAME = {
+    "Urshifu-Rapid-Strike": "Urshifu",
+    "Meowstic-M-Mega": "Meowstic",
+}
+
+
+def has_ladder_usage(format_code):
+    """Whether the newest month has ladder stats for this format, which a new
+    format has not until its first month is out."""
+    return os.path.isdir(os.path.join(DATA_DIRECTORY, get_latest_month(), format_code))
+
+
+def get_team_list_usage(format_code):
+    """{species id: percent of ladder teams with it} in the newest month, all
+    ratings, under the names replay team lists use; {} if the format has no
+    ladder stats that month.
+
+    The ladder counts a Pokemon that Mega Evolves apart from one that does not
+    (Charizard-Mega-Y 13%, Charizard 0.2%), but a team list says Charizard for
+    both, so a Mega's usage is added to the Pokemon it evolves from."""
+    # Without this a format missing from the month is looked for on Smogon.
+    if not has_ladder_usage(format_code):
+        return {}
+    usage = {}
+    for name, entry in fetch_index_data(format_code, "0").get("pokemon", {}).items():
+        shown_as = _LADDER_TO_TEAM_NAME.get(name) or get_base_pokemon_name(name)
+        for key in {showdown_user_id(name), showdown_user_id(shown_as)}:
+            usage[key] = usage.get(key, 0) + entry["usage"] * 100
+    return usage
+
+
+def _team_list_usage_of(name, usage):
+    """One team member's share of `usage` (get_team_list_usage). The ladder
+    files a cosmetic forme under its species (Keldeo-Resolute as Keldeo), so
+    one it does not list takes the species' share if it is the same but for
+    looks; a real forme it does not list (Raichu-Alola) was not used."""
+    key = showdown_user_id(name)
+    if key not in usage:
+        entry = pokedexEntries.get(key) or {}
+        base_key = showdown_user_id(entry.get("baseSpecies"))
+        base = pokedexEntries.get(base_key) or {}
+        if base and all(entry.get(k) == base.get(k) for k in ("types", "baseStats")):
+            key = base_key
+    return usage.get(key, 0)
+
+
+def usage_scores(teams, usage):
+    """Each team's Usage Score: its members' ladder usage percentages added
+    up, so a team of common Pokemon scores high. None for each when there is
+    no usage to go by."""
+    if not usage:
+        return [None for _ in teams]
+    return [round(sum(_team_list_usage_of(p, usage) for p in team), 2) for team in teams]
+
+
 def _replay_db_file(fmt):
     """The format's search database (replay_db.py), or None when none is
     published or this Python cannot read one; callers then read the JSON."""
@@ -3623,7 +3749,6 @@ def _replay_records(stack, meta, poke_search, filters, bot_ids):
                 winner=bool(filters.get("winner")),
                 players=players,
                 max_rating=filters.get("rating", 0),
-                max_usage=filters.get("usage_score", 0),
                 skip_users=bot_ids,
             ))
         except replay_db.Unusable as e:
@@ -3659,6 +3784,9 @@ def find_replays(poke_search, meta, replay_total=100, filters=None):
     # Resolved once per search, not per replay: the list is fetched like any
     # other replay data file.
     bot_ids = get_bot_players() if filters.get("filter_bots", True) else frozenset()
+    # Scored here, not read from the replay: the scraper has no ladder stats,
+    # so the usage_score it writes is always 0.
+    ladder_usage = get_team_list_usage(meta)
 
     search_replays = []
     with ExitStack() as stack:
@@ -3719,9 +3847,9 @@ def find_replays(poke_search, meta, replay_total=100, filters=None):
             if filters.get("rating", 0) > 0 and replay.get("rating", 0) > filters["rating"]:
                 continue
 
-            # Apply usage score filter
-            if filters.get("usage_score", 0) > 0 and min(
-                replay.get("usage_score", [600, 600])
+            # Apply usage score filter: either team at or under the number
+            if ladder_usage and filters.get("usage_score", 0) > 0 and min(
+                usage_scores(replay["teams"], ladder_usage)
             ) > filters["usage_score"]:
                 continue
 
@@ -3757,7 +3885,7 @@ def find_replays(poke_search, meta, replay_total=100, filters=None):
                 sprite_index_team,
                 replay["score"],
                 replay["uploadtime"],
-                replay["usage_score"],
+                usage_scores(replay["teams"], ladder_usage),
                 replay["bo3_matches"],
                 replay["format"],
                 teamused_brought,
@@ -3901,6 +4029,9 @@ def tools_solver_page(format_code=""):
         solver_format=chosen,
         solver_format_name=formatDisplayNames.get(chosen, chosen),
         solver_format_ratings=format_ratings,
+        solver_format_rules={
+            fmt[0]: battle_rules.summary(fmt[0]) for fmt in solver_formats
+        },
         solver_rating=ratings[0],
         solver_month=month,
         vgcpastes_attribution=vgcpastes.ATTRIBUTION_TEXT,
@@ -4247,6 +4378,7 @@ def replays_page(format_code=None):
         "replays.html",
         replay_formats=REPLAY_FORMATS,
         selected_replay_format=chosen_format,
+        usage_formats={f for f in REPLAY_FORMATS if has_ladder_usage(f)},
         format_display_names=formatDisplayNames,
         selected_format=[DEFAULT_META, formatDisplayNames.get(DEFAULT_META, DEFAULT_META)],
         selected_rating="0",
@@ -4780,13 +4912,16 @@ def api_spread_context(format_code, rating_threshold="", pokemon_name=""):
         if key in data
     }
     payload["sprite"] = list(_vgcpastes_sprite(data["name"]))
+    payload["battle_rules"] = battle_rules.summary(format_code)
     # Champions builds spend 66 stat points (max 32 each, any increment) on a
     # different stat formula; everything else spends EVs the cartridge way.
-    payload["evRules"] = (
-        {"perStat": 32, "total": 66, "step": 1, "label": "SP", "hasIvs": False}
-        if champions
-        else {"perStat": 252, "total": 508, "step": 4, "label": "EV", "hasIvs": True}
-    )
+    # Gens 1 and 2 have no limit on the total, so every stat can be full.
+    if champions:
+        ev_rules = {"perStat": 32, "total": 66, "step": 1, "label": "SP", "hasIvs": False}
+    else:
+        total = 6 * 252 if battle_rules.generation(format_code) <= 2 else 508
+        ev_rules = {"perStat": 252, "total": total, "step": 4, "label": "EV", "hasIvs": True}
+    payload["evRules"] = ev_rules
     payload["usageSpreads"] = [
         {"nature": s["nature"], "evs": s["evs"], "ivs": s["ivs"], "weight": s["weight"]}
         for s in data.get("allSpreads", [])[:400]
@@ -4831,8 +4966,9 @@ def replay_search():
 
     if filter_rating_enabled and filter_rating.isnumeric():
         filters["rating"] = int(filter_rating)
-    if filter_usage_score_enabled and filter_usage_score.isnumeric():
-        filters["usage_score"] = int(filter_usage_score)
+    # Decimals too: that is how the scores are shown.
+    if filter_usage_score_enabled and re.fullmatch(r"\d+(\.\d+)?", filter_usage_score.strip()):
+        filters["usage_score"] = float(filter_usage_score)
 
     poke_search = []
     for poke in pokemon_search.split(","):
@@ -6090,7 +6226,7 @@ def _og_card_facts(format_code, rating_threshold, pokemon_name, month):
         "usage_percent": round(pokemon_index[matched].get("usage", 0) * 100, 2),
         "rank": sorted_pokemon.index(matched) + 1,
         "total": len(sorted_pokemon),
-        "types": compile_top_data(poke_data, matched, "Types"),
+        "types": compile_top_data(poke_data, matched, "Types", format_code),
         "moves": moves,
         "item": (items[0][0], items[0][1]) if items and items[0][0] != "Nothing" else None,
         "ability": (abilities[0][0], abilities[0][1]) if abilities else None,
@@ -6640,8 +6776,12 @@ CONTACT_CATEGORIES = ["bug", "app", "feature", "improvement", "translation", "ot
 CONTACT_MAX_MESSAGE_LEN = 5000
 CONTACT_MIN_MESSAGE_LEN = 10
 
-# Per-IP submission timestamps, size-bounded (single worker, no Redis).
+# Submission times per IP address, oldest last submission first. Size-bounded
+# (single worker, no Redis), and an address is forgotten an hour after its last
+# submission. The privacy page states both limits: keep it in step.
 _contact_rate = OrderedDict()
+_contact_rate_lock = threading.Lock()
+_contact_rate_timer = None
 _CONTACT_RATE_MAX_IPS = 1000
 _CONTACT_RATE_LIMIT = 3        # submissions...
 _CONTACT_RATE_WINDOW = 3600    # ...per hour per IP
@@ -6675,18 +6815,45 @@ def _contact_client_ip():
     return request.remote_addr or "unknown"
 
 
+def _contact_rate_expire_in(seconds):
+    """Start the one timer that forgets addresses. Call with the lock held."""
+    global _contact_rate_timer
+    _contact_rate_timer = threading.Timer(seconds, _contact_rate_expire)
+    _contact_rate_timer.daemon = True
+    _contact_rate_timer.start()
+
+
+def _contact_rate_expire():
+    """Forget every address whose hour is up, and come back when the next one
+    is due. This runs on a timer because nothing else would remove the last
+    few addresses until someone wrote again or the server restarted."""
+    global _contact_rate_timer
+    with _contact_rate_lock:
+        _contact_rate_timer = None
+        now = time.time()
+        while _contact_rate:
+            last_submission = next(iter(_contact_rate.values()))[-1]
+            if now - last_submission < _CONTACT_RATE_WINDOW:
+                _contact_rate_expire_in(last_submission + _CONTACT_RATE_WINDOW - now)
+                break
+            _contact_rate.popitem(last=False)
+
+
 def _contact_rate_limited(ip):
-    now = time.time()
-    times = [t for t in _contact_rate.get(ip, []) if now - t < _CONTACT_RATE_WINDOW]
-    if len(times) >= _CONTACT_RATE_LIMIT:
+    with _contact_rate_lock:
+        now = time.time()
+        times = [t for t in _contact_rate.get(ip, []) if now - t < _CONTACT_RATE_WINDOW]
+        if len(times) >= _CONTACT_RATE_LIMIT:
+            _contact_rate[ip] = times
+            return True
+        times.append(now)
         _contact_rate[ip] = times
-        return True
-    times.append(now)
-    _contact_rate[ip] = times
-    _contact_rate.move_to_end(ip)
-    while len(_contact_rate) > _CONTACT_RATE_MAX_IPS:
-        _contact_rate.popitem(last=False)
-    return False
+        _contact_rate.move_to_end(ip)
+        while len(_contact_rate) > _CONTACT_RATE_MAX_IPS:
+            _contact_rate.popitem(last=False)
+        if _contact_rate_timer is None:
+            _contact_rate_expire_in(_CONTACT_RATE_WINDOW)
+        return False
 
 
 def _verify_turnstile(token, ip):

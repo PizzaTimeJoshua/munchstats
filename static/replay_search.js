@@ -1,5 +1,15 @@
+var t = window.msT || function (s) { return s; };
+
 $(document).ready(function() {
-    defaultReplays();
+    // The replays on screen, so the usage score toggle can redraw them.
+    var shownReplays = [];
+
+    // The default list is the first format's; /replays/<format>/ needs its own.
+    if ($('#formatSelect').prop('selectedIndex') === 0) {
+        defaultReplays();
+    } else {
+        loadReplays();
+    }
 
     // View tab switching
     $('.view-tab').on('click', function() {
@@ -17,9 +27,23 @@ $(document).ready(function() {
         $('#ratingValue').toggle(this.checked);
     });
 
+    // What the next search can do, so it goes by the format picked, not by the
+    // replays on screen.
+    function updateUsageScoreOptions() {
+        var on = $('#usageScoreToggle').is(':checked');
+        var hasUsage = $('#formatSelect option:selected').is('[data-has-usage]');
+        $('#usageScoreExplained').toggle(on);
+        $('#usageScoreMissing').toggle(on && !hasUsage);
+        $('#usageScoreValue').toggle(on && hasUsage);
+    }
+
+    $('#formatSelect').on('change', updateUsageScoreOptions);
+
     $('#usageScoreToggle').on('change', function() {
-        $('#usageScoreValue').toggle(this.checked);
-        $('#usageScoreExplained').toggle(this.checked);
+        updateUsageScoreOptions();
+        if (shownReplays.length > 0) {
+            updateReplays(shownReplays);
+        }
     });
 
     // Reload replays when the "Load" button is clicked
@@ -44,7 +68,7 @@ $(document).ready(function() {
         var bo3 = JSON.parse(decodeURIComponent($(this).data('bo3')));
         var title = decodeURIComponent($(this).data('bo3-title'));
         var gameIndex = $(this).data('game-index');
-        openReplayModal(replayId, title + ' - Game ' + (gameIndex + 1), bo3, gameIndex);
+        openReplayModal(replayId, title, bo3, gameIndex);
     });
 
     function getFormatDisplayName() {
@@ -70,6 +94,7 @@ $(document).ready(function() {
     }
 
     function loadReplays() {
+        shownReplays = [];
         $('#replays-list').empty();
         $('#replay-header').removeClass('visible');
         $('#loadingText').toggle(true);
@@ -116,6 +141,7 @@ $(document).ready(function() {
     }
 
     function updateReplays(replays, format) {
+        shownReplays = replays;
         $('#replays-list').empty();
         $('#loadingText').toggle(false);
 
@@ -131,14 +157,15 @@ $(document).ready(function() {
         var gamesCol = $('#header-games-col');
         if (hasBo3) {
             header.addClass('has-games');
-            gamesCol.text('Games').show();
+            gamesCol.text(t('Games')).show();
         } else {
             header.removeClass('has-games');
             gamesCol.text('').hide();
         }
         header.addClass('visible');
 
-        var showUsageScore = $('#usageScoreToggle').is(':checked');
+        // A format with no ladder stats yet has null for every score.
+        var showUsageScore = $('#usageScoreToggle').is(':checked') && replays[0][7][0] !== null;
 
         replays.forEach(function(replay) {
             var bo3 = replay[9].includes("Bo3");
@@ -175,20 +202,20 @@ $(document).ready(function() {
             // Col 2: Player 1
             var p1Win = winnerIdx === 1;
             li_item += '<div class="grid-item player-cell">';
-            li_item += '<div class="player-name">' + replay[3][0] + (p1Win ? '<span class="winner-badge">W</span>' : '') + '</div>';
+            li_item += '<div class="player-name">' + replay[3][0] + (p1Win ? '<span class="winner-badge">' + t('W') + '</span>' : '') + '</div>';
             li_item += '<div class="sprite-container">' + p1Sprites + '</div>';
             if (showUsageScore) {
-                li_item += '<div class="usage-score">Usage: ' + parseFloat(replay[7][0]).toFixed(2) + '</div>';
+                li_item += '<div class="usage-score">' + t('Usage') + ': ' + parseFloat(replay[7][0]).toFixed(2) + '</div>';
             }
             li_item += '</div>';
 
             // Col 3: Player 2
             var p2Win = winnerIdx === 2;
             li_item += '<div class="grid-item player-cell">';
-            li_item += '<div class="player-name">' + replay[3][1] + (p2Win ? '<span class="winner-badge">W</span>' : '') + '</div>';
+            li_item += '<div class="player-name">' + replay[3][1] + (p2Win ? '<span class="winner-badge">' + t('W') + '</span>' : '') + '</div>';
             li_item += '<div class="sprite-container">' + p2Sprites + '</div>';
             if (showUsageScore) {
-                li_item += '<div class="usage-score">Usage: ' + parseFloat(replay[7][1]).toFixed(2) + '</div>';
+                li_item += '<div class="usage-score">' + t('Usage') + ': ' + parseFloat(replay[7][1]).toFixed(2) + '</div>';
             }
             li_item += '</div>';
 
@@ -208,9 +235,9 @@ $(document).ready(function() {
                     var bo3TitleAttr = encodeURIComponent(bo3Title);
                     for (var gi = 0; gi < 3; gi++) {
                         if (replay[8][gi] != "") {
-                            li_item += '<button class="game-btn bo3-game-btn" data-replay-id="' + replay[8][gi] + '" data-bo3="' + bo3Attr + '" data-bo3-title="' + bo3TitleAttr + '" data-game-index="' + gi + '">Game ' + (gi + 1) + '</button>';
+                            li_item += '<button class="game-btn bo3-game-btn" data-replay-id="' + replay[8][gi] + '" data-bo3="' + bo3Attr + '" data-bo3-title="' + bo3TitleAttr + '" data-game-index="' + gi + '">' + t('Game') + ' ' + (gi + 1) + '</button>';
                         } else {
-                            li_item += '<button class="game-btn disabled"><s>Game ' + (gi + 1) + '</s></button>';
+                            li_item += '<button class="game-btn disabled"><s>' + t('Game') + ' ' + (gi + 1) + '</s></button>';
                         }
                     }
                     li_item += '</div>';
@@ -294,11 +321,13 @@ $(document).ready(function() {
 
             var gridCols = hasBo3 ? '1fr 1fr 80px 80px 80px' : '1fr 1fr 80px 80px';
             var replaysHtml = '<div class="team-rank-replay-header" style="grid-template-columns:' + gridCols + '">' +
-                '<div>Player</div><div>Opponent</div><div>Rating</div><div>Result</div>' + (hasBo3 ? '<div>Games</div>' : '') + '</div>';
+                [t('Player'), t('Opponent'), t('Rating'), t('Result')].concat(hasBo3 ? [t('Games')] : []).map(function(name) {
+                    return '<div>' + name + '</div>';
+                }).join('') + '</div>';
 
             team.replays.forEach(function(r) {
                 var resultClass = r.won ? 'replay-won' : 'replay-lost';
-                var resultText = r.won ? 'W' : 'L';
+                var resultText = r.won ? t('W') : t('L');
                 var bo3Count = r.bo3_matches ? r.bo3_matches.filter(function(m) { return m !== ''; }).length : 0;
                 var isBo3 = bo3Count > 1;
                 var gamesHtml = '';
@@ -330,11 +359,11 @@ $(document).ready(function() {
                     '<div class="team-rank-number">#' + rank + '</div>' +
                     '<div class="team-rank-sprites">' + spritesHtml + '</div>' +
                     '<div class="team-rank-stats">' +
-                        '<div class="team-rank-stat"><span class="team-rank-stat-label">Record</span><span class="team-rank-stat-value">' + team.wins + '-' + team.losses + '</span></div>' +
-                        '<div class="team-rank-stat"><span class="team-rank-stat-label">Win Rate</span><span class="team-rank-stat-value">' + team.win_rate + '%</span></div>' +
-                        '<div class="team-rank-stat"><span class="team-rank-stat-label">Avg Rating</span><span class="team-rank-stat-value">' + team.avg_rating + '</span></div>' +
-                        '<div class="team-rank-stat"><span class="team-rank-stat-label">Max Rating</span><span class="team-rank-stat-value">' + team.max_rating + '</span></div>' +
-                        '<div class="team-rank-stat"><span class="team-rank-stat-label">Battles</span><span class="team-rank-stat-value">' + team.total_battles + '</span></div>' +
+                        '<div class="team-rank-stat"><span class="team-rank-stat-label">' + t('Record') + '</span><span class="team-rank-stat-value">' + team.wins + '-' + team.losses + '</span></div>' +
+                        '<div class="team-rank-stat"><span class="team-rank-stat-label">' + t('Win Rate') + '</span><span class="team-rank-stat-value">' + team.win_rate + '%</span></div>' +
+                        '<div class="team-rank-stat"><span class="team-rank-stat-label">' + t('Avg Rating') + '</span><span class="team-rank-stat-value">' + team.avg_rating + '</span></div>' +
+                        '<div class="team-rank-stat"><span class="team-rank-stat-label">' + t('Max Rating') + '</span><span class="team-rank-stat-value">' + team.max_rating + '</span></div>' +
+                        '<div class="team-rank-stat"><span class="team-rank-stat-label">' + t('Battles') + '</span><span class="team-rank-stat-value">' + team.total_battles + '</span></div>' +
                     '</div>' +
                     '<div class="team-rank-expand">&#9660;</div>' +
                 '</div>' +
@@ -369,7 +398,7 @@ function openReplayModal(replayId, title, bo3Matches, gameIndex) {
     var extLink = document.getElementById('replayExternalLink');
     var gamesEl = document.getElementById('replayModalGames');
 
-    titleEl.textContent = title || 'Replay Viewer';
+    titleEl.textContent = title || t('Replay Viewer');
     extLink.href = 'https://replay.pokemonshowdown.com/' + replayId;
     iframe.src = '/replays/watch/' + replayId;
     modal.classList.add('active');
@@ -378,14 +407,19 @@ function openReplayModal(replayId, title, bo3Matches, gameIndex) {
     if (bo3Matches && bo3Matches.length > 0) {
         currentBo3Data = {
             matches: bo3Matches,
-            title: title ? title.replace(/ - Game \d$/, '') : 'Replay',
+            title: title || t('Replay'),
             activeGame: gameIndex || 0
         };
+        titleEl.textContent = bo3GameTitle();
         renderBo3GameButtons();
     } else {
         currentBo3Data = null;
         gamesEl.innerHTML = '';
     }
+}
+
+function bo3GameTitle() {
+    return currentBo3Data.title + ' - ' + t('Game') + ' ' + (currentBo3Data.activeGame + 1);
 }
 
 function renderBo3GameButtons() {
@@ -400,7 +434,7 @@ function renderBo3GameButtons() {
         var cls = 'replay-modal-game-btn';
         if (isActive) cls += ' active';
         if (isDisabled) cls += ' disabled';
-        html += '<button class="' + cls + '" data-game-index="' + i + '">Game ' + (i + 1) + '</button>';
+        html += '<button class="' + cls + '" data-game-index="' + i + '">' + t('Game') + ' ' + (i + 1) + '</button>';
     }
     gamesEl.innerHTML = html;
 
@@ -423,7 +457,7 @@ function switchBo3Game(gameIndex) {
     var titleEl = document.getElementById('replayModalTitle');
     var extLink = document.getElementById('replayExternalLink');
 
-    titleEl.textContent = currentBo3Data.title + ' - Game ' + (gameIndex + 1);
+    titleEl.textContent = bo3GameTitle();
     extLink.href = 'https://replay.pokemonshowdown.com/' + matchId;
 
     iframe.contentWindow.postMessage({ type: 'loadReplay', replayId: matchId }, '*');

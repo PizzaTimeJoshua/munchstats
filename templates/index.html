@@ -1061,6 +1061,8 @@
         color: var(--text-strong);
         font-weight: bold;
       }
+      /* Controls the format's generation does not have (showGenerationControls). */
+      #calc-panel [hidden] { display: none !important; }
       .calc-field-radio:hover span,
       .calc-field-toggle:hover span {
         border-color: var(--border-focus-2);
@@ -1828,7 +1830,7 @@
           <ul id="pokemon-list">
             {% for pokemon in pokemon_names %}
             <li>
-              <button type="button" onclick="selectPokemon('{{ pokemon[0] }}')" class="pokemon-button" style="padding: 2px 8px;">
+              <button type="button" onclick='selectPokemon({{ pokemon[0]|tojson }})' class="pokemon-button" style="padding: 2px 8px;">
                 <div class="image-pokemon" style="background-position: {{ pokemon[2][1] * -40 }}px {{ pokemon[2][0] * -30 }}px;">
                   <span class="left-text" style="padding-left: 48px;">{{ pokemon[0] }}</span>
                 </div>
@@ -1920,7 +1922,7 @@
               <div class="calc-control-row">
                 <label>Pokémon</label>
                 <div class="calc-autocomplete-wrap">
-                  <input type="text" id="calc-attacker-input" placeholder="Type a name…" autocomplete="off">
+                  <input type="text" id="calc-attacker-input" placeholder="{{ _('Type a name…') }}" autocomplete="off">
                   <div class="calc-ac-dropdown" id="calc-attacker-dropdown"></div>
                 </div>
               </div>
@@ -1941,7 +1943,7 @@
                 <select id="calc-attacker-type1" onchange="onAttackerTypeChange()"><option value="">-</option></select>
                 <select id="calc-attacker-type2" onchange="onAttackerTypeChange()"><option value="None">{{ _('None') }}</option></select>
               </div>
-              <div class="calc-tera-row">
+              <div class="calc-tera-row" data-from-gen="9">
                 <label>{{ _('Tera') }}</label>
                 <select id="calc-attacker-tera" onchange="onAttackerTeraChange()"><option value="None">{{ _('None') }}</option></select>
                 <button type="button" class="tera-toggle-btn" id="calc-attacker-tera-btn" onclick="onTeraToggle(true)" aria-pressed="false">{{ _('Tera') }}</button>
@@ -1950,12 +1952,12 @@
               <div class="calc-control-row">
                 <label>{{ _('Spread') }}</label>
                 <div class="calc-preset-wrap" id="calc-attacker-preset-wrap">
-                  <div class="calc-preset-selected" id="calc-attacker-preset-display" tabindex="0">Load a Pokémon first</div>
+                  <div class="calc-preset-selected" id="calc-attacker-preset-display" tabindex="0">{{ _('Load a Pokémon first') }}</div>
                   <div class="calc-ac-dropdown calc-preset-dropdown" id="calc-attacker-preset-dropdown"></div>
                 </div>
               </div>
 
-              <div class="calc-control-row">
+              <div class="calc-control-row" data-from-gen="3">
                 <label for="calc-atk-nature">{{ _('Nature') }}</label>
                 <select id="calc-atk-nature" onchange="onAttackerStatChange()"></select>
               </div>
@@ -1963,7 +1965,7 @@
               <table class="calc-ev-table">
                 <thead>
                   <tr class="calc-ev-header">
-                    <th></th><th>Base</th><th class="calc-atk-iv-col">IV</th><th><span id="calc-ev-col-label">EV</span></th><th>Mod</th><th>Final</th>
+                    <th></th><th>{{ _('Base') }}</th><th class="calc-atk-iv-col calc-iv-label">IV</th><th><span id="calc-ev-col-label">EV</span></th><th>{{ _('Mod') }}</th><th>{{ _('Final') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1976,7 +1978,7 @@
                 </tbody>
                 <tfoot>
                   <tr class="calc-ev-row calc-ev-total-row">
-                    <td>Total</td><td></td><td class="calc-atk-iv-col"></td><td><span id="calc-atk-ev-total">0</span><span id="calc-atk-ev-max" style="color:var(--text-disabled);font-size:10px"> / 510</span></td><td></td><td></td>
+                    <td>{{ _('Total') }}</td><td></td><td class="calc-atk-iv-col"></td><td><span id="calc-atk-ev-total">0</span><span id="calc-atk-ev-max" style="color:var(--text-disabled);font-size:10px"> / 510</span></td><td></td><td></td>
                   </tr>
                 </tfoot>
               </table>
@@ -1984,7 +1986,7 @@
               <div id="calc-speed-comp" class="calc-speed-comp"></div>
 
               <div class="calc-control-stack">
-                <div class="calc-control-row">
+                <div class="calc-control-row" data-from-gen="3">
                   <label>{{ _('Ability') }}</label>
                   <div class="calc-ability-cell">
                     <div class="calc-autocomplete-wrap">
@@ -1996,10 +1998,10 @@
                     </label>
                   </div>
                 </div>
-                <div class="calc-control-row">
+                <div class="calc-control-row" data-from-gen="2">
                   <label>{{ _('Item') }}</label>
                   <div class="calc-autocomplete-wrap">
-                    <input type="text" id="calc-attacker-item" placeholder="None" autocomplete="off">
+                    <input type="text" id="calc-attacker-item" placeholder="{{ _('None') }}" autocomplete="off">
                     <div class="calc-ac-dropdown" id="calc-attacker-item-dropdown"></div>
                   </div>
                 </div>
@@ -2017,15 +2019,15 @@
                 </div>
               </div>
 
-              <div class="calc-moves-label">Moves <span style="color:var(--text-ghost)">(click to analyze)</span></div>
+              <div class="calc-moves-label">{{ _('Moves') }} <span style="color:var(--text-ghost)">{{ _('(click to analyze)') }}</span></div>
               <div class="calc-move-list" id="calc-atk-movelist">
-                <div style="color:var(--text-ghost-2);font-size:11px">Load a Pokémon to see moves</div>
+                <div style="color:var(--text-ghost-2);font-size:11px">{{ _('Load a Pokémon to see moves') }}</div>
               </div>
 
               <div class="calc-custom-move-form">
-                <div class="cm-label">Search any move</div>
+                <div class="cm-label">{{ _('Search any move') }}</div>
                 <div class="calc-autocomplete-wrap">
-                  <input type="text" id="calc-atk-move-search" placeholder="e.g. Close Combat…" autocomplete="off"
+                  <input type="text" id="calc-atk-move-search" placeholder="{{ _('e.g. {example}…').replace('{example}', 'Close Combat') }}" autocomplete="off"
                     oninput="searchMoves(this.value, true)">
                   <div class="calc-ac-dropdown" id="calc-atk-move-dropdown"></div>
                 </div>
@@ -2035,7 +2037,7 @@
             <div class="calc-field-panel">
               <h4>{{ _('Field') }}</h4>
 
-              <div class="calc-field-section">
+              <div class="calc-field-section" data-from-gen="3">
                 <div class="calc-field-label">{{ _('Format') }}</div>
                 <div class="calc-field-buttons">
                   <label class="calc-field-radio">
@@ -2049,29 +2051,30 @@
                 </div>
               </div>
 
-              <div class="calc-field-section">
+              <div class="calc-field-section" data-from-gen="6">
                 <div class="calc-field-label">{{ _('Terrain') }}</div>
                 <div class="calc-field-buttons">
                   <label class="calc-field-radio"><input type="radio" name="calc-field-terrain-mode" value="None" checked onchange="onFieldChange()"><span>{{ _('None') }}</span></label>
                   <label class="calc-field-radio"><input type="radio" name="calc-field-terrain-mode" value="Electric" onchange="onFieldChange()"><span>Electric</span></label>
                   <label class="calc-field-radio"><input type="radio" name="calc-field-terrain-mode" value="Grassy" onchange="onFieldChange()"><span>Grassy</span></label>
                   <label class="calc-field-radio"><input type="radio" name="calc-field-terrain-mode" value="Misty" onchange="onFieldChange()"><span>Misty</span></label>
-                  <label class="calc-field-radio"><input type="radio" name="calc-field-terrain-mode" value="Psychic" onchange="onFieldChange()"><span>Psychic</span></label>
+                  <label class="calc-field-radio" data-from-gen="7"><input type="radio" name="calc-field-terrain-mode" value="Psychic" onchange="onFieldChange()"><span>Psychic</span></label>
                 </div>
               </div>
 
-              <div class="calc-field-section">
+              <div class="calc-field-section" data-from-gen="2">
                 <div class="calc-field-label">{{ _('Weather') }}</div>
                 <div class="calc-field-buttons">
                   <label class="calc-field-radio"><input type="radio" name="calc-field-weather-mode" value="None" checked onchange="onFieldChange()"><span>{{ _('None') }}</span></label>
                   <label class="calc-field-radio"><input type="radio" name="calc-field-weather-mode" value="Sun" onchange="onFieldChange()"><span>{{ _('Sun') }}</span></label>
                   <label class="calc-field-radio"><input type="radio" name="calc-field-weather-mode" value="Rain" onchange="onFieldChange()"><span>{{ _('Rain') }}</span></label>
                   <label class="calc-field-radio"><input type="radio" name="calc-field-weather-mode" value="Sand" onchange="onFieldChange()"><span>{{ _('Sand') }}</span></label>
-                  <label class="calc-field-radio"><input type="radio" name="calc-field-weather-mode" value="Snow" onchange="onFieldChange()"><span>{{ _('Snow') }}</span></label>
+                  <label class="calc-field-radio" data-from-gen="3" data-to-gen="8"><input type="radio" name="calc-field-weather-mode" value="Hail" onchange="onFieldChange()"><span>{{ _('Hail') }}</span></label>
+                  <label class="calc-field-radio" data-from-gen="9"><input type="radio" name="calc-field-weather-mode" value="Snow" onchange="onFieldChange()"><span>{{ _('Snow') }}</span></label>
                 </div>
               </div>
 
-              <div class="calc-field-section">
+              <div class="calc-field-section" data-from-gen="4">
                 <div class="calc-field-label">{{ _('Global') }}</div>
                 <div class="calc-field-buttons">
                   <label class="calc-field-toggle"><input type="checkbox" id="calc-field-gravity" onchange="onFieldChange()"><span>Gravity</span></label>
@@ -2092,29 +2095,29 @@
                     <label class="calc-field-toggle"><input type="checkbox" id="calc-opp-lightscreen" onchange="onFieldChange()"><span>Light Screen</span></label>
                   </div>
                 </div>
-                <div class="calc-field-sides calc-field-more-sides" id="calc-sides-more" style="display:none">
+                <div class="calc-field-sides calc-field-more-sides" id="calc-sides-more" style="display:none" data-from-gen="2">
                   <div class="calc-field-side">
-                    <label class="calc-field-toggle"><input type="checkbox" id="calc-your-helpinghand" onchange="onFieldChange()"><span>Helping Hand</span></label>
-                    <label class="calc-field-toggle"><input type="checkbox" id="calc-your-tailwind" onchange="onFieldChange()"><span>Tailwind</span></label>
-                    <label class="calc-field-toggle"><input type="checkbox" id="calc-your-auroraveil" onchange="onFieldChange()"><span>Aurora Veil</span></label>
-                    <label class="calc-field-toggle"><input type="checkbox" id="calc-your-friendguard" onchange="onFieldChange()"><span>Friend Guard</span></label>
+                    <label class="calc-field-toggle" data-from-gen="3"><input type="checkbox" id="calc-your-helpinghand" onchange="onFieldChange()"><span>Helping Hand</span></label>
+                    <label class="calc-field-toggle" data-from-gen="4"><input type="checkbox" id="calc-your-tailwind" onchange="onFieldChange()"><span>Tailwind</span></label>
+                    <label class="calc-field-toggle" data-from-gen="7"><input type="checkbox" id="calc-your-auroraveil" onchange="onFieldChange()"><span>Aurora Veil</span></label>
+                    <label class="calc-field-toggle" data-from-gen="5"><input type="checkbox" id="calc-your-friendguard" onchange="onFieldChange()"><span>Friend Guard</span></label>
                     <label class="calc-field-toggle"><input type="checkbox" id="calc-your-protect" onchange="onFieldChange()"><span>Protect</span></label>
-                    <label class="calc-field-toggle"><input type="checkbox" id="calc-your-battery" onchange="onFieldChange()"><span>Battery</span></label>
-                    <label class="calc-field-toggle"><input type="checkbox" id="calc-your-powerspot" onchange="onFieldChange()"><span>Power Spot</span></label>
-                    <label class="calc-field-toggle"><input type="checkbox" id="calc-your-steelyspirit" onchange="onFieldChange()"><span>Steely Spirit</span></label>
+                    <label class="calc-field-toggle" data-from-gen="7"><input type="checkbox" id="calc-your-battery" onchange="onFieldChange()"><span>Battery</span></label>
+                    <label class="calc-field-toggle" data-from-gen="8"><input type="checkbox" id="calc-your-powerspot" onchange="onFieldChange()"><span>Power Spot</span></label>
+                    <label class="calc-field-toggle" data-from-gen="8"><input type="checkbox" id="calc-your-steelyspirit" onchange="onFieldChange()"><span>Steely Spirit</span></label>
                   </div>
                   <div class="calc-field-side">
-                    <label class="calc-field-toggle"><input type="checkbox" id="calc-opp-helpinghand" onchange="onFieldChange()"><span>Helping Hand</span></label>
-                    <label class="calc-field-toggle"><input type="checkbox" id="calc-opp-tailwind" onchange="onFieldChange()"><span>Tailwind</span></label>
-                    <label class="calc-field-toggle"><input type="checkbox" id="calc-opp-auroraveil" onchange="onFieldChange()"><span>Aurora Veil</span></label>
-                    <label class="calc-field-toggle"><input type="checkbox" id="calc-opp-friendguard" onchange="onFieldChange()"><span>Friend Guard</span></label>
+                    <label class="calc-field-toggle" data-from-gen="3"><input type="checkbox" id="calc-opp-helpinghand" onchange="onFieldChange()"><span>Helping Hand</span></label>
+                    <label class="calc-field-toggle" data-from-gen="4"><input type="checkbox" id="calc-opp-tailwind" onchange="onFieldChange()"><span>Tailwind</span></label>
+                    <label class="calc-field-toggle" data-from-gen="7"><input type="checkbox" id="calc-opp-auroraveil" onchange="onFieldChange()"><span>Aurora Veil</span></label>
+                    <label class="calc-field-toggle" data-from-gen="5"><input type="checkbox" id="calc-opp-friendguard" onchange="onFieldChange()"><span>Friend Guard</span></label>
                     <label class="calc-field-toggle"><input type="checkbox" id="calc-opp-protect" onchange="onFieldChange()"><span>Protect</span></label>
-                    <label class="calc-field-toggle"><input type="checkbox" id="calc-opp-battery" onchange="onFieldChange()"><span>Battery</span></label>
-                    <label class="calc-field-toggle"><input type="checkbox" id="calc-opp-powerspot" onchange="onFieldChange()"><span>Power Spot</span></label>
-                    <label class="calc-field-toggle"><input type="checkbox" id="calc-opp-steelyspirit" onchange="onFieldChange()"><span>Steely Spirit</span></label>
+                    <label class="calc-field-toggle" data-from-gen="7"><input type="checkbox" id="calc-opp-battery" onchange="onFieldChange()"><span>Battery</span></label>
+                    <label class="calc-field-toggle" data-from-gen="8"><input type="checkbox" id="calc-opp-powerspot" onchange="onFieldChange()"><span>Power Spot</span></label>
+                    <label class="calc-field-toggle" data-from-gen="8"><input type="checkbox" id="calc-opp-steelyspirit" onchange="onFieldChange()"><span>Steely Spirit</span></label>
                   </div>
                 </div>
-                <button type="button" class="calc-field-expand-btn" id="calc-sides-more-btn" onclick="toggleFieldMore('calc-sides-more', this)">More ▾</button>
+                <button type="button" class="calc-field-expand-btn" id="calc-sides-more-btn" data-from-gen="2" onclick="toggleFieldMore('calc-sides-more', this)">{{ _('More') }} ▾</button>
               </div>
             </div>
 
@@ -2127,7 +2130,7 @@
               <div class="calc-control-row">
                 <label>Pokémon</label>
                 <div class="calc-autocomplete-wrap">
-                  <input type="text" id="calc-defender-input" placeholder="Type a name…" autocomplete="off">
+                  <input type="text" id="calc-defender-input" placeholder="{{ _('Type a name…') }}" autocomplete="off">
                   <div class="calc-ac-dropdown" id="calc-defender-dropdown"></div>
                 </div>
               </div>
@@ -2148,7 +2151,7 @@
                 <select id="calc-defender-type1" onchange="onDefenderTypeChange()"><option value="">-</option></select>
                 <select id="calc-defender-type2" onchange="onDefenderTypeChange()"><option value="None">{{ _('None') }}</option></select>
               </div>
-              <div class="calc-tera-row">
+              <div class="calc-tera-row" data-from-gen="9">
                 <label>{{ _('Tera') }}</label>
                 <select id="calc-defender-tera" onchange="onDefenderTeraChange()"><option value="None">{{ _('None') }}</option></select>
                 <button type="button" class="tera-toggle-btn" id="calc-defender-tera-btn" onclick="onTeraToggle(false)" aria-pressed="false">{{ _('Tera') }}</button>
@@ -2157,22 +2160,22 @@
               <div class="calc-control-row">
                 <label>{{ _('Spread') }}</label>
                 <div class="calc-preset-wrap" id="calc-defender-preset-wrap">
-                  <div class="calc-preset-selected" id="calc-defender-preset-display" tabindex="0">Load a Pokémon first</div>
+                  <div class="calc-preset-selected" id="calc-defender-preset-display" tabindex="0">{{ _('Load a Pokémon first') }}</div>
                   <div class="calc-ac-dropdown calc-preset-dropdown" id="calc-defender-preset-dropdown"></div>
                 </div>
               </div>
 
-              <div class="calc-control-row">
+              <div class="calc-control-row" data-from-gen="3">
                 <label>{{ _('Nature') }}</label>
                 <select id="calc-defender-nature" disabled onchange="onDefenderStatChange()">
-                  <option>Average</option>
+                  <option>{{ _('Average') }}</option>
                 </select>
               </div>
 
               <table class="calc-ev-table">
                 <thead>
                   <tr class="calc-ev-header">
-                    <th></th><th>Base</th><th class="calc-def-iv-col">IV</th><th><span id="calc-def-ev-col-label">Avg</span></th><th>Mod</th><th>Final</th>
+                    <th></th><th>{{ _('Base') }}</th><th class="calc-def-iv-col calc-iv-label">IV</th><th><span id="calc-def-ev-col-label">{{ _('Avg') }}</span></th><th>{{ _('Mod') }}</th><th>{{ _('Final') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2185,7 +2188,7 @@
                 </tbody>
                 <tfoot id="calc-def-ev-total-row" style="display:none">
                   <tr class="calc-ev-row calc-ev-total-row">
-                    <td>Total</td><td></td><td class="calc-def-iv-col"></td><td><span id="calc-def-ev-total">0</span><span id="calc-def-ev-max" style="color:var(--text-disabled);font-size:10px"> / 510</span></td><td></td><td></td>
+                    <td>{{ _('Total') }}</td><td></td><td class="calc-def-iv-col"></td><td><span id="calc-def-ev-total">0</span><span id="calc-def-ev-max" style="color:var(--text-disabled);font-size:10px"> / 510</span></td><td></td><td></td>
                   </tr>
                 </tfoot>
               </table>
@@ -2193,7 +2196,7 @@
               <div id="calc-speed-comp-opp" class="calc-speed-comp"></div>
 
               <div class="calc-control-stack">
-                <div class="calc-control-row">
+                <div class="calc-control-row" data-from-gen="3">
                   <label>{{ _('Ability') }}</label>
                   <div class="calc-ability-cell">
                     <div class="calc-autocomplete-wrap">
@@ -2205,10 +2208,10 @@
                     </label>
                   </div>
                 </div>
-                <div class="calc-control-row">
+                <div class="calc-control-row" data-from-gen="2">
                   <label>{{ _('Item') }}</label>
                   <div class="calc-autocomplete-wrap">
-                    <input type="text" id="calc-defender-item" placeholder="None" autocomplete="off">
+                    <input type="text" id="calc-defender-item" placeholder="{{ _('None') }}" autocomplete="off">
                     <div class="calc-ac-dropdown" id="calc-defender-item-dropdown"></div>
                   </div>
                 </div>
@@ -2226,15 +2229,15 @@
                 </div>
               </div>
 
-              <div class="calc-moves-label">{{ _("Opponent's Moves") }} <span style="color:var(--text-ghost)">(click to analyze)</span></div>
+              <div class="calc-moves-label">{{ _("Opponent's Moves") }} <span style="color:var(--text-ghost)">{{ _('(click to analyze)') }}</span></div>
               <div class="calc-move-list" id="calc-def-movelist">
-                <div style="color:var(--text-ghost-2);font-size:11px">Load an opponent to see moves</div>
+                <div style="color:var(--text-ghost-2);font-size:11px">{{ _('Load an opponent to see moves') }}</div>
               </div>
 
               <div class="calc-custom-move-form">
-                <div class="cm-label">Search any move</div>
+                <div class="cm-label">{{ _('Search any move') }}</div>
                 <div class="calc-autocomplete-wrap">
-                  <input type="text" id="calc-def-move-search" placeholder="e.g. Flamethrower…" autocomplete="off"
+                  <input type="text" id="calc-def-move-search" placeholder="{{ _('e.g. {example}…').replace('{example}', 'Flamethrower') }}" autocomplete="off"
                     oninput="searchMoves(this.value, false)">
                   <div class="calc-ac-dropdown" id="calc-def-move-dropdown"></div>
                 </div>
@@ -2339,7 +2342,7 @@
             <ul>
               {% for team in teammates_list %}
               <li>
-                <button type="button" onclick="selectPokemon('{{ team[0] }}')" class="pokemon-button" style="padding: 2px 8px;">
+                <button type="button" onclick='selectPokemon({{ team[0]|tojson }})' class="pokemon-button" style="padding: 2px 8px;">
                   <div class="image-pokemon" style="background-position: {{ team[2][1] * -40 }}px {{ team[2][0] * -30 }}px;">
                     <span class="left-text" style="padding-left: 48px;">{{ team[0] }}</span>
                   </div>
@@ -2528,7 +2531,7 @@
         {% endif %}
         {% if has_tournament_data %}
         <div id="tournament-teams-section">
-          <h2>{{ _('Top Teams') }} <span class="fa has-tooltip" style="font-size: 14px; vertical-align: text-top; cursor: pointer;" data-tooltip="Teams from recent VGC events (majors and Limitless online tournaments) that used this Pokemon, ranked by record and event size.">&#xf059;</span></h2>
+          <h2>{{ _('Top Teams') }} <span class="fa has-tooltip" style="font-size: 14px; vertical-align: text-top; cursor: pointer;" data-tooltip="{{ _('Teams from recent VGC events (majors and Limitless online tournaments) that used this Pokemon, ranked by record and event size.') }}">&#xf059;</span></h2>
           <div class="Data" style="height: auto; max-height: 210px;">
             <div class="section-loading" id="tournament-teams-loading">{{ _('Loading tournament data...') }}</div>
           </div>
@@ -2536,7 +2539,7 @@
         {% endif %}
         {% if has_replay_data %}
         <div id="recent-replays-section">
-          <h2>{{ _('Recent Replays') }} <span class="fa has-tooltip" style="font-size: 14px; vertical-align: text-top; cursor: pointer;" data-tooltip="High-rated replays where this Pokemon was used.">&#xf059;</span></h2>
+          <h2>{{ _('Recent Replays') }} <span class="fa has-tooltip" style="font-size: 14px; vertical-align: text-top; cursor: pointer;" data-tooltip="{{ _('High-rated replays where this Pokemon was used.') }}">&#xf059;</span></h2>
           <div class="Data" style="height: auto; max-height: 210px;">
             <div class="section-loading" id="recent-replays-loading">{{ _('Loading replays...') }}</div>
           </div>
@@ -2556,7 +2559,7 @@
             <ul>
               {% for counter in counters_list %}
               <li>
-                <button type="button" onclick="selectPokemon('{{ counter[0] }}')" class="pokemon-button" style="padding: 2px 8px;">
+                <button type="button" onclick='selectPokemon({{ counter[0]|tojson }})' class="pokemon-button" style="padding: 2px 8px;">
                   <div class="image-pokemon" style="background-position: {{ counter[2][1] * -40 }}px {{ counter[2][0] * -30 }}px;">
                     <span class="left-text" style="padding-left: 48px;">{{ counter[0] }}</span>
                   </div>
@@ -2595,29 +2598,26 @@
     <footer style="text-align: center; padding: 6px 20px 20px; color: var(--text-disabled); font-size: 12px;">
       <p><a href="/about" style="color: var(--accent); text-decoration: none;">{{ _('About') }}</a> &middot; <a href="{{ url_for('contact_page') }}" style="color: var(--accent); text-decoration: none;">{{ _('Contact') }}</a></p>
       <p id="champions-updated" style="display: {% if is_champions_game | default(false) %}block{% else %}none{% endif %}; color: var(--text-dim);">{{ _('Game data last scraped:') }} <span id="champions-updated-value">{{ champions_updated | default('') }}</span></p>
-      <p id="champions-attribution" style="display: {% if is_champions_game | default(false) %}block{% else %}none{% endif %};">{{ champions_attribution | default('Battle data captured in-game by MunchStats') }}{% if champions_attribution_url %} · <a href="{{ champions_attribution_url }}" target="_blank" rel="noopener" style="color: var(--accent); text-decoration: none;">{{ champions_attribution_url | replace('https://', '') | replace('http://', '') | trim('/') }}</a>{% endif %}</p>
+      <p id="champions-attribution" style="display: {% if is_champions_game | default(false) %}block{% else %}none{% endif %};">{{ _(champions_attribution | default('Battle data captured in-game by MunchStats')) }}{% if champions_attribution_url %} · <a href="{{ champions_attribution_url }}" target="_blank" rel="noopener" style="color: var(--accent); text-decoration: none;">{{ champions_attribution_url | replace('https://', '') | replace('http://', '') | trim('/') }}</a>{% endif %}</p>
       <p>{{ _('Pokémon and All Respective Names are Trademark & © of Nintendo 1996-2026') }}</p>
     </footer>
     <div class="tooltip" id="tooltip"></div>
     <script>
-      function decodeHtmlEntities(encodedString) {
-        const tempElement = document.createElement("textarea");
-
-        tempElement.innerHTML = encodedString;
-        return tempElement.value;
-      }
+      {# Names go through tojson: a plain "{{ x }}" in a script turns King's
+         Shield into King&#39;s Shield, which the browser never decodes. #}
       window.graphData = {{ graph_data | tojson }};
-      window.currentPokemonName = "{{ current_pokemon[0] }}";
-      window.currentItem = {% if items_list|length > 0 %}"{{ items_list[0][0] }}"{% else %}""{% endif %};
-      window.currentAbility = {% if abilities_list|length > 0 %}decodeHtmlEntities("{{ abilities_list[0][0] }}"){% else %}""{% endif %};
-      window.initialSpread = {% if spreads_list|length > 0 %}"{{ spreads_list[0][0] }}"{% else %}""{% endif %};
-      window.initialNature = {% if natures_list|length > 0 %}"{{ natures_list[0][0] }}"{% else %}""{% endif %};
+      window.currentPokemonName = {{ current_pokemon[0] | tojson }};
+      window.currentItem = {% if items_list|length > 0 %}{{ items_list[0][0] | tojson }}{% else %}""{% endif %};
+      window.currentAbility = {% if abilities_list|length > 0 %}{{ abilities_list[0][0] | tojson }}{% else %}""{% endif %};
+      window.initialSpread = {% if spreads_list|length > 0 %}{{ spreads_list[0][0] | tojson }}{% else %}""{% endif %};
+      window.initialNature = {% if natures_list|length > 0 %}{{ natures_list[0][0] | tojson }}{% else %}""{% endif %};
       window.selectedFormat = "{{ selected_format[0] }}";
       window.selectedRating = "{{ selected_rating }}";
       window.selectedMonth = "{{ selected_month }}";
       window.availableMonths = {{ available_months | tojson }};
       window.isChampions = {{ is_champions | tojson }};
       window.isChampionsGame = {{ is_champions_game | default(false) | tojson }};
+      window.calcRules = {{ battle_rules | default({}) | tojson }};
       window.isCalcPage = {{ calc_only | default(false) | tojson }};
       window.hasTournamentData = {{ has_tournament_data | default(false) | tojson }};
       window.hasReplayData = {{ has_replay_data | default(false) | tojson }};
@@ -2626,7 +2626,7 @@
       window.trendMonths = {{ trend_months | tojson }};
       window.trendUsage = {{ trend_usage | tojson }};
       window.trendKind = {{ trend_kind | default("usage") | tojson }};
-      window.teraType = {% if tera_types_list|length > 0 %}"{{ tera_types_list[0][0] }}"{% else %}""{% endif %};
+      window.teraType = {% if tera_types_list|length > 0 %}{{ tera_types_list[0][0] | tojson }}{% else %}""{% endif %};
       window.calcPokemonOptions = [
         {% for p in pokemon_names %}
         { name: {{ p[0] | tojson }}, usage: {{ p[1] | tojson }} }{% if not loop.last %},{% endif %}
@@ -2635,12 +2635,13 @@
       window.calcPokemonNames = window.calcPokemonOptions.map(p => p.name);
       window.initialMoves = [
         {% for move in moves_list[:4] if move[0] != "Nothing" %}
-          "{{ move[0] }}"{% if not loop.last %},{% endif %}
+          {{ move[0] | tojson }}{% if not loop.last %},{% endif %}
         {% endfor %}
       ];
     </script>
 
     <!-- External JavaScript files -->
+    <script src="{{ asset_url('load_error.js') }}"></script>
     {% if not calc_only %}
     <script src="{{ asset_url('tools_2.3.js') }}"></script>
     {% endif %}
@@ -2800,7 +2801,7 @@
           <span class="replay-modal-title" id="replayModalTitle">{{ _('Replay Viewer') }}</span>
           <div class="replay-modal-games" id="replayModalGames"></div>
           <a class="replay-modal-external" href="#" id="replayExternalLink" target="_blank">{{ _('Open in New Tab') }}</a>
-          <button class="replay-modal-close" id="replayModalClose" title="Close">&times;</button>
+          <button class="replay-modal-close" id="replayModalClose" title="{{ _('Close') }}">&times;</button>
         </div>
         <iframe class="replay-modal-iframe" id="replayIframe" src="about:blank"></iframe>
       </div>
@@ -2811,7 +2812,7 @@
         <div class="team-modal-header">
           <span class="team-modal-title" id="teamModalTitle">{{ _('Team Details') }}</span>
           <button class="team-modal-copy" id="teamModalCopy" type="button">{{ _('Copy Team') }}</button>
-          <button class="team-modal-close" id="teamModalClose" title="Close">&times;</button>
+          <button class="team-modal-close" id="teamModalClose" title="{{ _('Close') }}">&times;</button>
         </div>
         <div class="team-modal-body" id="teamModalBody"></div>
       </div>

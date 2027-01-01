@@ -40,6 +40,18 @@ const TYPES = [
   "Flying", "Psychic", "Bug", "Rock", "Ghost", "Dragon", "Dark", "Steel", "Fairy", "Stellar",
 ];
 const STATUSES = ["", "Burned", "Poisoned", "Badly Poisoned", "Paralyzed", "Asleep", "Frozen"];
+// The generation each of these arrived in. Before it, the page leaves the control
+// out and the engine is not told about it.
+const INTRODUCED = {
+  weather: 2, item: 2,
+  ability: 3, nature: 3, helpingHand: 3, spread: 3, singles: 3,
+  gravity: 4, tailwind: 4, trickRoom: 4, friendGuard: 5,
+  terrain: 6, fairyAura: 6, darkAura: 6, auraBreak: 6,
+  auroraVeil: 7, battery: 7, powerSpot: 8, steelySpirit: 8,
+  tera: 9, atkTera: 9, defTera: 9,
+  swordOfRuin: 9, beadsOfRuin: 9, tabletsOfRuin: 9, vesselOfRuin: 9,
+};
+const CURRENT_GENERATION = 9;
 // Speed multipliers a player can usually identify from the battle itself.
 const SPEED_MODS = [
   ["", "None", 1],
@@ -141,14 +153,14 @@ function natureMult(nature, stat) {
   return 1;
 }
 
-/* Stat value from base/EV/IV. Champions spends stat points on its own formula
- * (base + points + 20, HP base + points + 75); everything else is the cartridge
- * formula @smogon/calc uses, reproduced here so a candidate stat can be priced
- * without building a Pokemon for it. */
+/* Stat value from base/EV/IV: the cartridge formula @smogon/calc uses,
+ * reproduced here so a candidate stat can be priced without building a Pokemon
+ * for it. Champions spends stat points, where the first is worth 4 EVs and each
+ * one after it 8: base + points + 20 at level 50, and base + points + 75 for HP. */
 function statValue(stat, base, ev, iv, level, nature, champions) {
   if (champions) {
-    if (stat === "hp") return base + ev + 75;
-    return Math.floor((base + ev + 20) * natureMult(nature, stat));
+    iv = 31;
+    ev = ev > 0 ? 8 * ev - 4 : 0;
   }
   if (stat === "hp") {
     if (base === 1) return 1;
@@ -262,6 +274,30 @@ function slotOf(ref) {
   return { teamId: ref.teamId, monId: ref.monId, team: S.teams[ti], mon, index: ti };
 }
 
+/* ─── what the format is played with ─────────────────────────────────── */
+
+// Generation, level and game type of the chosen format (munchstats/battle_rules.py).
+function formatRules() {
+  return (boot.formatRules && boot.formatRules[S.format])
+    || { generation: CURRENT_GENERATION, level: 50, doubles: true };
+}
+
+const generation = () => formatRules().generation;
+const exists = (what) => generation() >= (INTRODUCED[what] || 1);
+const since = (what, html) => (exists(what) ? html : "");
+// A box ticked before the format changed counts for nothing if it is gone now.
+const isOn = (obs, field) => !!obs[field] && exists(field);
+
+function weathers() {
+  if (!exists("weather")) return [""];
+  if (generation() >= CURRENT_GENERATION) return WEATHERS;
+  const basic = ["", "Sun", "Rain", "Sand"];
+  if (generation() >= 3) basic.push("Hail");
+  return generation() >= 6 ? basic.concat(["Harsh Sunshine", "Heavy Rain", "Strong Winds"]) : basic;
+}
+
+const terrains = () => TERRAINS.filter((name) => name !== "Psychic" || generation() >= 7);
+
 /* ─── species data ───────────────────────────────────────────────────── */
 
 const speciesKey = (species) => `${S.format}|${S.rating}|${species}`;
@@ -291,12 +327,17 @@ const speciesData = (species) => speciesCache.get(speciesKey(species)) || null;
 
 /* ─── stat maths against a roster slot ───────────────────────────────── */
 
-function monLevel(mon, sp) { return mon.level || (sp && sp.level) || 50; }
+// Champions sets every Pokémon to the format's level, whatever a paste says.
+function monLevel(mon, sp) {
+  return (!(sp && sp.isChampions) && mon.level) || (sp && sp.level) || 50;
+}
 
 function monStat(mon, sp, stat, ev, iv) {
   const base = (sp.baseStats && sp.baseStats[stat]) || 1;
   const useIv = iv == null ? (mon.ivs[stat] == null ? 31 : mon.ivs[stat]) : iv;
-  return statValue(stat, base, ev, useIv, monLevel(mon, sp), mon.nature || "Serious", !!sp.isChampions);
+  // Gens 1 and 2 have DVs up to 15, each worth 2 IVs.
+  const bestIv = generation() <= 2 ? 30 : 31;
+  return statValue(stat, base, ev, Math.min(useIv, bestIv), monLevel(mon, sp), mon.nature || "Serious", !!sp.isChampions);
 }
 
 /* Best current guess at a whole stat line — pinned EVs where the user gave
@@ -341,14 +382,14 @@ function applyExactStats(mon, stats, curHP) {
 function buildPokemon(mon, sp, stats, opts) {
   const calc = getCalc();
   const ability = opts.ability || mon.ability || sp.topAbility || undefined;
-  const p = new calc.Pokemon(9, sp.calcSpecies || sp.name, {
+  const p = new calc.Pokemon(generation(), sp.calcSpecies || sp.name, {
     name: sp.name,
     level: monLevel(mon, sp),
     ability: ability,
     item: opts.item || mon.item || undefined,
     nature: mon.nature || "Serious",
     status: CALC_STATUS[opts.status] || "",
-    teraType: opts.tera && mon.tera ? mon.tera : undefined,
+    teraType: opts.tera && mon.tera && exists("tera") ? mon.tera : undefined,
     boosts: opts.boosts || {},
     overrides: {
       name: sp.calcSpecies || sp.name,
@@ -366,13 +407,17 @@ function buildPokemon(mon, sp, stats, opts) {
 
 function buildMove(move, attackerAbility, attackerItem, obs) {
   const calc = getCalc();
-  const overrides = Object.assign({}, move.calcOverrides || {});
-  if (!overrides.name) overrides.name = move.calcName || move.name;
+  const name = move.calcName || move.name;
+  // The engine knows each earlier generation's moves by itself.
+  const known = generation() < CURRENT_GENERATION
+    && calc.Generations.get(generation()).moves.get(name.toLowerCase().replace(/[^a-z0-9]/g, ""));
+  const overrides = known ? {} : Object.assign({}, move.calcOverrides || {});
+  if (!known && !overrides.name) overrides.name = name;
   if (move.variableBp) delete overrides.basePower;
   if (obs.bp) overrides.basePower = Number(obs.bp);
   // A spread move that only had one legal target keeps its full power.
   if (move.isSpread && obs.spread === "no") overrides.target = "normal";
-  return new calc.Move(9, move.calcName || move.name, {
+  return new calc.Move(generation(), name, {
     ability: attackerAbility || undefined,
     item: attackerItem || undefined,
     isCrit: !!obs.crit,
@@ -389,28 +434,28 @@ function buildField(obs, atkAbility, defAbility) {
   // Auto-detection stays as a convenience — the boost applies once either way.
   const aura = (name) => atkAbility === name || defAbility === name;
   return new calc.Field({
-    gameType: obs.singles ? "Singles" : "Doubles",
-    weather: obs.weather || undefined,
-    terrain: obs.terrain || undefined,
-    isGravity: !!obs.gravity,
-    isFairyAura: !!obs.fairyAura || aura("Fairy Aura"),
-    isDarkAura: !!obs.darkAura || aura("Dark Aura"),
-    isAuraBreak: !!obs.auraBreak || aura("Aura Break"),
-    isBeadsOfRuin: !!obs.beadsOfRuin,
-    isSwordOfRuin: !!obs.swordOfRuin,
-    isTabletsOfRuin: !!obs.tabletsOfRuin,
-    isVesselOfRuin: !!obs.vesselOfRuin,
+    gameType: obs.singles || !formatRules().doubles ? "Singles" : "Doubles",
+    weather: (weathers().includes(obs.weather) && obs.weather) || undefined,
+    terrain: (exists("terrain") && terrains().includes(obs.terrain) && obs.terrain) || undefined,
+    isGravity: isOn(obs, "gravity"),
+    isFairyAura: isOn(obs, "fairyAura") || aura("Fairy Aura"),
+    isDarkAura: isOn(obs, "darkAura") || aura("Dark Aura"),
+    isAuraBreak: isOn(obs, "auraBreak") || aura("Aura Break"),
+    isBeadsOfRuin: isOn(obs, "beadsOfRuin"),
+    isSwordOfRuin: isOn(obs, "swordOfRuin"),
+    isTabletsOfRuin: isOn(obs, "tabletsOfRuin"),
+    isVesselOfRuin: isOn(obs, "vesselOfRuin"),
     attackerSide: {
-      isHelpingHand: !!obs.helpingHand,
-      isBattery: !!obs.battery,
-      isPowerSpot: !!obs.powerSpot,
-      isSteelySpirit: !!obs.steelySpirit,
+      isHelpingHand: isOn(obs, "helpingHand"),
+      isBattery: isOn(obs, "battery"),
+      isPowerSpot: isOn(obs, "powerSpot"),
+      isSteelySpirit: isOn(obs, "steelySpirit"),
     },
     defenderSide: {
       isReflect: !!obs.reflect,
       isLightScreen: !!obs.lightScreen,
-      isAuroraVeil: !!obs.auroraVeil,
-      isFriendGuard: !!obs.friendGuard,
+      isAuroraVeil: isOn(obs, "auroraVeil"),
+      isFriendGuard: isOn(obs, "friendGuard"),
     },
   });
 }
@@ -464,7 +509,7 @@ function rollsFor(plan, offValue, defValue) {
 
   let rolls = [];
   try {
-    rolls = rollsFromDamage(getCalc().calculate(9, attacker, defender, move, field).damage);
+    rolls = rollsFromDamage(getCalc().calculate(generation(), attacker, defender, move, field).damage);
   } catch (e) {
     rolls = [];
   }
@@ -544,15 +589,15 @@ function effectiveSpeed(base, mods) {
   let s = Math.floor(base * boostMult(mods.boost));
   const entry = SPEED_MODS.find((m) => m[0] === mods.mod);
   if (entry && entry[2] !== 1) s = Math.floor(s * entry[2]);
-  if (mods.tailwind) s = Math.floor(s * 2);
-  if (mods.para) s = Math.floor(s * 0.5);
+  if (isOn(mods, "tailwind")) s = Math.floor(s * 2);
+  if (mods.para) s = Math.floor(s * (generation() >= 7 ? 0.5 : 0.25));
   return Math.max(0, s);
 }
 
 /* 1 when the order is possible, 0.5 on an exact tie (a coin flip decided it),
  * 0 when the order is impossible. */
 function speedProb(fastSpe, slowSpe, obs) {
-  const faster = obs.trickRoom ? fastSpe < slowSpe : fastSpe > slowSpe;
+  const faster = isOn(obs, "trickRoom") ? fastSpe < slowSpe : fastSpe > slowSpe;
   if (faster) return 1;
   if (fastSpe === slowSpe) return obs.tie === false ? 0 : 0.5;
   return 0;
@@ -1453,7 +1498,7 @@ function checkConsistency(assignment, damagePlans, speedPlans) {
       plan, kind: "speed",
       label: `${monLabel(plan.fast.mon)} ${t("moved before")} ${monLabel(plan.slow.mon)}`,
       lo: fast, hi: slow,
-      observed: plan.obs.trickRoom ? t("Trick Room") : t("normal order"),
+      observed: isOn(plan.obs, "trickRoom") ? t("Trick Room") : t("normal order"),
       matches: null, total: null, fit,
       units: [plan.fastUnit, plan.slowUnit],
     });
@@ -2236,23 +2281,23 @@ function renderMon(team, mon) {
       <button type="button" class="sv-btn is-small is-danger" data-remove-mon="${mon.id}" title="${t("Remove")}">&times;</button>
     </div>
     <div class="sv-mon-fields">
-      <label>${t("Item")}<input type="text" data-mon-field="item" list="sv-items-${mon.id}"
+      ${since("item", `<label>${t("Item")}<input type="text" data-mon-field="item" list="sv-items-${mon.id}"
         value="${esc(mon.item)}" placeholder="${t("none")}">
         <datalist id="sv-items-${mon.id}">${
           (sp ? sp.allItems || [] : []).slice(0, 40).map((it) => `<option value="${esc(it.name)}"></option>`).join("")
-        }</datalist></label>
-      <label>${t("Ability")}<select data-mon-field="ability">
+        }</datalist></label>`)}
+      ${since("ability", `<label>${t("Ability")}<select data-mon-field="ability">
         <option value="">${t("(unknown)")}</option>
         ${abilities.map((a) => `<option value="${esc(a)}"${a === mon.ability ? " selected" : ""}>${esc(a)}</option>`).join("")}
-      </select></label>
-      <label>${t("Nature")}<select data-mon-field="nature">
+      </select></label>`)}
+      ${since("nature", `<label>${t("Nature")}<select data-mon-field="nature">
         <option value="">${t("(unknown)")}</option>
         ${NATURE_NAMES.map((n) => `<option value="${n}"${n === mon.nature ? " selected" : ""}>${n}</option>`).join("")}
-      </select></label>
-      <label>${t("Tera")}<select data-mon-field="tera">
+      </select></label>`)}
+      ${since("tera", `<label>${t("Tera")}<select data-mon-field="tera">
         <option value="">${t("(none)")}</option>
         ${TYPES.map((ty) => `<option value="${ty}"${ty === mon.tera ? " selected" : ""}>${ty}</option>`).join("")}
-      </select></label>
+      </select></label>`)}
     </div>
     <div class="sv-evs">
       ${STATS.map((s) => `<label><span>${STAT_LABEL[s]}</span>
@@ -2386,19 +2431,19 @@ function obsSummary(obs) {
     const slow = slotOf(obs.slow);
     if (!fast || !slow) return t("incomplete");
     return `${monLabel(fast.mon)} ${t("moved before")} ${monLabel(slow.mon)}`
-      + (obs.trickRoom ? ` · ${t("Trick Room")}` : "");
+      + (isOn(obs, "trickRoom") ? ` · ${t("Trick Room")}` : "");
   }
   const atk = slotOf(obs.atk);
   const def = slotOf(obs.def);
   if (!atk || !def || !obs.move) return t("incomplete");
   const tags = [];
   if (obs.crit) tags.push(t("crit"));
-  if (obs.helpingHand) tags.push("Helping Hand");
+  if (isOn(obs, "helpingHand")) tags.push("Helping Hand");
   if (obs.reflect) tags.push("Reflect");
   if (obs.lightScreen) tags.push("Light Screen");
-  if (obs.auroraVeil) tags.push("Aurora Veil");
-  if (obs.friendGuard) tags.push("Friend Guard");
-  if (obs.atkTera || obs.defTera) tags.push("Tera");
+  if (isOn(obs, "auroraVeil")) tags.push("Aurora Veil");
+  if (isOn(obs, "friendGuard")) tags.push("Friend Guard");
+  if (isOn(obs, "atkTera") || isOn(obs, "defTera")) tags.push("Tera");
   return `${monLabel(atk.mon)}: ${obs.move.name} → ${monLabel(def.mon)} · ${observedLabel(obs)}`
     + (tags.length ? ` · ${tags.join(", ")}` : "");
 }
@@ -2447,6 +2492,7 @@ function renderObs() {
 }
 
 function checkbox(obs, field, label, title) {
+  if (!exists(field)) return "";
   return `<label class="sv-check"${title ? ` title="${esc(title)}"` : ""}>
     <input type="checkbox" data-obs="${obs.id}" data-field="${field}"${obs[field] ? " checked" : ""}> ${esc(label)}</label>`;
 }
@@ -2459,6 +2505,7 @@ function numField(obs, field, label, min, max, step, width) {
 }
 
 function selectField(obs, field, label, options, width) {
+  if (!exists(field)) return "";
   return `<label class="sv-field"><span>${esc(label)}</span>
     <select data-obs="${obs.id}" data-field="${field}" style="width:${width || 110}px">${options}</select></label>`;
 }
@@ -2524,9 +2571,9 @@ function renderDamageObs(obs, i) {
       </div>
       <div class="sv-row">
         <span class="sv-row-label">${t("Field")}</span>
-        ${selectField(obs, "weather", t("Weather"), WEATHERS.map((w) =>
+        ${selectField(obs, "weather", t("Weather"), weathers().map((w) =>
           `<option value="${w}"${obs.weather === w ? " selected" : ""}>${w || t("none")}</option>`).join(""), 130)}
-        ${selectField(obs, "terrain", t("Terrain"), TERRAINS.map((w) =>
+        ${selectField(obs, "terrain", t("Terrain"), terrains().map((w) =>
           `<option value="${w}"${obs.terrain === w ? " selected" : ""}>${w || t("none")}</option>`).join(""), 110)}
         ${selectField(obs, "spread", t("Spread hit"), [
           ["auto", t("As on sheet")], ["no", t("Only one target")],
@@ -2541,16 +2588,16 @@ function renderDamageObs(obs, i) {
         <div class="sv-adv">
           <div class="sv-row">
             <span class="sv-row-label">${t("Attacker")}</span>
-            ${textField(obs, "atkItem", t("Item override"), 130)}
-            ${textField(obs, "atkAbility", t("Ability override"), 140)}
+            ${since("item", textField(obs, "atkItem", t("Item override"), 130))}
+            ${since("ability", textField(obs, "atkAbility", t("Ability override"), 140))}
             ${selectField(obs, "atkStatus", t("Status"), STATUSES.map((s) =>
               `<option value="${s}"${obs.atkStatus === s ? " selected" : ""}>${s || t("none")}</option>`).join(""), 120)}
             ${numField(obs, "atkHpPct", t("HP %"), 1, 100, 1)}
           </div>
           <div class="sv-row">
             <span class="sv-row-label">${t("Defender")}</span>
-            ${textField(obs, "defItem", t("Item override"), 130)}
-            ${textField(obs, "defAbility", t("Ability override"), 140)}
+            ${since("item", textField(obs, "defItem", t("Item override"), 130))}
+            ${since("ability", textField(obs, "defAbility", t("Ability override"), 140))}
             ${selectField(obs, "defStatus", t("Status"), STATUSES.map((s) =>
               `<option value="${s}"${obs.defStatus === s ? " selected" : ""}>${s || t("none")}</option>`).join(""), 120)}
           </div>
@@ -2559,7 +2606,7 @@ function renderDamageObs(obs, i) {
             ${numField(obs, "hits", t("Multi-hit hits"), 1, 10, 1, 84)}
             ${numField(obs, "bp", t("BP override"), 0, 300, 1, 84)}
             <div class="sv-checkbank">
-              ${checkbox(obs, "singles", t("Singles"), t("Turns off the doubles spread reduction."))}
+              ${formatRules().doubles ? checkbox(obs, "singles", t("Singles"), t("Turns off the doubles spread reduction.")) : ""}
               ${checkbox(obs, "battery", "Battery")}
               ${checkbox(obs, "powerSpot", "Power Spot")}
               ${checkbox(obs, "steelySpirit", "Steely Spirit")}
@@ -2593,7 +2640,7 @@ function speedModRow(obs, side, label) {
   const mods = obs[side];
   return `<div class="sv-row">
     <span class="sv-row-label">${esc(label)}</span>
-    <label class="sv-check"><input type="checkbox" data-obs="${obs.id}" data-mods="${side}" data-key="tailwind"${mods.tailwind ? " checked" : ""}> ${t("Tailwind")}</label>
+    ${since("tailwind", `<label class="sv-check"><input type="checkbox" data-obs="${obs.id}" data-mods="${side}" data-key="tailwind"${mods.tailwind ? " checked" : ""}> ${t("Tailwind")}</label>`)}
     <label class="sv-check"><input type="checkbox" data-obs="${obs.id}" data-mods="${side}" data-key="para"${mods.para ? " checked" : ""}> ${t("Paralysed")}</label>
     <label class="sv-field"><span>${t("Stage")}</span>
       <input type="number" min="-6" max="6" step="1" data-obs="${obs.id}" data-mods="${side}" data-key="boost" value="${mods.boost || 0}" style="width:56px"></label>
@@ -2648,6 +2695,27 @@ async function resolveMove(name) {
   return hit;
 }
 
+/* A pasted team keeps the move data of the format it was pasted under. After a
+ * switch, look its moves up again: Charm was Normal before Gen 6. */
+async function refreshMoves() {
+  const current = async (move, sp) => {
+    if (!move) return move;
+    const known = ((sp && sp.topMoves) || []).find((m) => m.name === move.name);
+    if (known) return known;
+    const found = await resolveMove(move.name).catch(() => null);
+    return found && found.name === move.name ? found : move;
+  };
+  const all = (moves, sp) => Promise.all((moves || []).map((m) => current(m, sp)));
+  for (const team of S.teams) {
+    for (const mon of team.mons) mon.moves = await all(mon.moves, speciesData(mon.species));
+  }
+  for (const obs of S.obs) {
+    const slot = obs.kind === "damage" ? slotOf(obs.atk) : null;
+    if (obs.move) obs.move = await current(obs.move, slot && speciesData(slot.mon.species));
+  }
+  save();
+}
+
 function monMove(ref, name) {
   const slot = slotOf(ref);
   if (!slot) return null;
@@ -2672,9 +2740,12 @@ function wire() {
     speciesCache.clear();
     communityLoaded.clear();
     rollCache.clear();
+    moveCache.clear();
     save();
     setStatus(t("Format changed. Reloading Pokémon data…"));
     await hydrateAll();
+    await refreshMoves();
+    renderObs();
     setStatus("");
   });
 
@@ -2733,7 +2804,10 @@ function wire() {
       setRatingOptions();
       renderTeams();
       renderObs();
+      moveCache.clear();
       await hydrateAll();
+      await refreshMoves();
+      renderObs();
       setStatus(t("Case loaded."));
     } catch (err) {
       setStatus(err.message || String(err), true);
@@ -3024,6 +3098,11 @@ async function init() {
   renderTeams();
   renderObs();
   await hydrateAll();
+  // A case saved before the site knew the earlier generations has Gen 9 moves.
+  if (generation() < CURRENT_GENERATION) {
+    await refreshMoves();
+    renderObs();
+  }
 }
 
 document.addEventListener("DOMContentLoaded", init);
