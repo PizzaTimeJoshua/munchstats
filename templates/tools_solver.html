@@ -34,7 +34,9 @@
     text-transform: uppercase;
     color: var(--text-dim);
   }
+  #sv-format { max-width: calc(100vw - 40px); } /* past formats have long names */
   .sv-controls .sv-spacer { flex: 1 1 auto; }
+  #sv-format-msg:not(:empty) { padding-top: 10px; }
 
   /* ── shared inputs ──────────────────────────────────────────────── */
   .sv-wrap select,
@@ -484,12 +486,22 @@
   .sv-foot-note a { color: var(--accent); text-decoration: none; }
   .sv-foot-note a:hover { text-decoration: underline; }
 
+  /* With a set width, a wide table scrolls in its own box. Without one the page
+     grows to the table, and a phone then shrinks everything. */
+  @media (max-width: 900px) {
+    .sv-wrap { box-sizing: border-box; width: 100%; }
+  }
   @media (max-width: 760px) {
     .sv-wrap { padding: 14px 12px 40px; }
     .sv-roster { grid-template-columns: 1fr; }
     .sv-evs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .sv-row-label { width: 100%; }
     .sv-panel-body { padding: 10px; }
+  }
+  @media (max-width: 560px) {
+    .sv-table { display: block; overflow-x: auto; }
+    .sv-field, .sv-field select { max-width: 100%; }
+    .sv-field input { max-width: calc(100% - 18px); }  /* its padding and border */
   }
   @media (max-width: 700px) {
     .top-bar { padding: 2px 0; }
@@ -525,6 +537,7 @@
       <button type="button" class="sv-btn is-danger" id="sv-reset">{{ _('Clear all') }}</button>
       <input type="file" id="sv-file" accept="application/json,.json" hidden>
     </div>
+    <div class="sv-msg is-err" id="sv-format-msg"></div>
   </div>
 
   <details class="sv-help" id="sv-help">
@@ -601,12 +614,13 @@
 
   <p class="sv-foot-note">
     {{ _('Damage is calculated locally with @smogon/calc. Ladder spread usage comes from Smogon monthly stats; published EV spreads come from') }}
-    <a href="{{ vgcpastes_attribution_url }}" target="_blank" rel="noopener">{{ vgcpastes_attribution }}</a>.
+    <a href="{{ vgcpastes_attribution_url }}" target="_blank" rel="noopener">{{ _(vgcpastes_attribution) }}</a>.
     {{ _('Estimates are only as good as the interactions you log. Treat a spread with one supporting roll as a guess, not a read.') }}
   </p>
 </div>
 
 <script>
+  Object.assign(window.I18N, {{ tool_i18n | tojson }});
   window.SOLVER_BOOT = {
     format: {{ solver_format | tojson }},
     formatName: {{ solver_format_name | tojson }},

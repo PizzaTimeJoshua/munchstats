@@ -1,31 +1,6 @@
 $(document).ready(function () {
   var t = window.msT || function (s) { return s; };
 
-  // ========== TOOLTIP ==========
-  var tooltip = document.getElementById("tooltip");
-  document.addEventListener("mouseover", function (event) {
-    var button = event.target.closest(".has-tooltip");
-    if (!button) return;
-    var tooltipText = button.getAttribute("data-tooltip");
-    if (tooltipText) {
-      // getAttribute has undone the attribute's own escaping.
-      tooltip.innerHTML = escapeAttr(tooltipText).replace(/(?:\r\n|\r|\n)/g, "<br>");
-      tooltip.style.display = "block";
-    }
-  });
-  document.addEventListener("mousemove", function (event) {
-    if (tooltip.style.display === "block") {
-      tooltip.style.left = event.pageX + 10 + "px";
-      tooltip.style.top = event.pageY + 10 + "px";
-    }
-  });
-  document.addEventListener("mouseout", function (event) {
-    var button = event.target.closest(".has-tooltip");
-    if (!button) return;
-    if (button.contains(event.relatedTarget)) return;
-    tooltip.style.display = "none";
-  });
-
   // ========== STATE ==========
   // One page, three data sources: "official" (RK9 events, day filter),
   // "limitless" (online formats, min-player segments) and
@@ -79,10 +54,16 @@ $(document).ready(function () {
   }
   $("#tournamentSearchInput").on("input", filterSourceList);
 
+  // Lowercase, with one kind of apostrophe: teams have "Sirfetch\u2019d" with a
+  // curly one, and a keyboard types a straight one.
+  function searchText(text) {
+    return text.toLowerCase().replace(/\u2019/g, "'");
+  }
+
   $("#pokemonSearchInput").on("input", function () {
-    var query = $(this).val().toLowerCase();
+    var query = searchText($(this).val());
     $("#pokemon-list li").each(function () {
-      var text = $(this).text().toLowerCase();
+      var text = searchText($(this).text());
       $(this).toggle(text.indexOf(query) !== -1);
     });
   });
@@ -131,17 +112,24 @@ $(document).ready(function () {
   // What is on screen now; applyView keeps it up to date.
   var shownState = viewState();
 
+  // skipPush: this is a Back or Forward. The browser has already moved to that
+  // entry, so it replaces a load in progress instead of being ignored like a
+  // click, or the page would not match the address bar.
+  var latestLoad = 0;
   async function fetchHubData(source, url, skipPush) {
-    if (isLoading) return;
+    if (isLoading && !skipPush) return;
+    var thisLoad = ++latestLoad;
     isLoading = true;
     msClearLoadError();
     document.getElementById("loading-overlay").classList.add("active");
 
     try {
       var data = await msFetchJson(url);
+      if (thisLoad !== latestLoad) return;
       updatePage(data, source);
       if (!skipPush) pushHistory(false);
     } catch (e) {
+      if (thisLoad !== latestLoad) return;
       // The click already set the view, cut and "a Pokemon was picked" for
       // the page that did not come. Back to what is on screen, until a retry.
       var wanted = viewState();
@@ -461,12 +449,13 @@ $(document).ready(function () {
     if (exportItem) {
       showdownSet += " @ " + exportItem;
     }
-    showdownSet += "\nAbility: " + exportAbility;
+    if (exportAbility) showdownSet += "\nAbility: " + exportAbility;
     showdownSet += "\nLevel: 50";
     if (exportTeraType) {
       showdownSet += "\nTera Type: " + exportTeraType;
     }
-    showdownSet += "\n" + exportNature + " Nature";
+    // Most events do not publish natures.
+    if (exportNature) showdownSet += "\n" + exportNature + " Nature";
     exportMoves.forEach(function (move) {
       showdownSet += "\n- " + move;
     });
@@ -674,6 +663,15 @@ $(document).ready(function () {
     });
   };
 
+  // For a list that other clicks load again. Call it when asking: it returns a
+  // function that says whether this is still the last time the list was asked
+  // for. Answers can come back in another order, and the one to an earlier
+  // click must not replace what the last one shows.
+  function latestLoadOf(list) {
+    var turn = list.loadTurn = (list.loadTurn || 0) + 1;
+    return function () { return list.loadTurn === turn; };
+  }
+
   // ========== TEAMS WITH SELECTED POKEMON ==========
   async function loadTeams() {
     var container = document.getElementById("teams-list");
@@ -701,14 +699,14 @@ $(document).ready(function () {
       opts = {};
     }
 
+    var isLatest = latestLoadOf(container);
     try {
       var res = await fetch(url);
-      if (!res.ok) {
-        container.innerHTML = '<p style="color: var(--text-disabled); font-size: 13px;">' + t("No teams found.") + '</p>';
-        return;
-      }
-      renderTeamEntries(await res.json(), container, "teams", opts);
+      var teams = res.ok ? await res.json() : [];
+      if (!isLatest()) return;
+      renderTeamEntries(teams, container, "teams", opts);
     } catch (e) {
+      if (!isLatest()) return;
       container.innerHTML = '<p style="color: var(--text-disabled); font-size: 13px;">' + t("Failed to load teams.") + '</p>';
     }
   }
@@ -719,7 +717,7 @@ $(document).ready(function () {
   // pages: search runs over the full fetched data, the DOM only holds
   // what's shown, and "Show all" remains available.
   var STANDINGS_PAGE = 50;
-  var standingsData = [];
+  var standingsData = null; // null while there are none for this event
   var standingsLimit = STANDINGS_PAGE;
 
   async function loadStandings() {
@@ -736,19 +734,24 @@ $(document).ready(function () {
             "/standings?day=" + encodeURIComponent(currentDayFilter);
     }
 
+    standingsData = null;
+    var isLatest = latestLoadOf(container);
     try {
       var res = await fetch(url);
-      if (!res.ok) {
+      var entries = res.ok ? await res.json() : null;
+      if (!isLatest()) return;
+      if (!entries) {
         container.innerHTML = '<p style="color: var(--text-disabled); font-size: 13px;">' + t("No standings available.") + '</p>';
         return;
       }
-      standingsData = await res.json();
+      standingsData = entries;
       standingsData.forEach(function (entry) {
         entry._search = buildSearchIndex(entry);
       });
       standingsLimit = STANDINGS_PAGE;
       renderStandings();
     } catch (e) {
+      if (!isLatest()) return;
       container.innerHTML = '<p style="color: var(--text-disabled); font-size: 13px;">' + t("Failed to load standings.") + '</p>';
     }
   }
@@ -764,11 +767,11 @@ $(document).ready(function () {
       if (slot.tera_type) parts.push(slot.tera_type);
       if (slot.nature) parts.push(slot.nature);
       if (slot.moves) parts = parts.concat(slot.moves);
-      return parts.join(" ").toLowerCase();
+      return searchText(parts.join(" "));
     });
     return {
       slots: slots,
-      meta: (entry.name || entry.player || "").toLowerCase(),
+      meta: searchText(entry.name || entry.player || ""),
     };
   }
 
@@ -776,7 +779,7 @@ $(document).ready(function () {
   // ["garchomp"]]; empty groups from stray commas are dropped.
   function parseSearchGroups(query) {
     var groups = [];
-    query.toLowerCase().split(",").forEach(function (part) {
+    searchText(query).split(",").forEach(function (part) {
       var terms = part.split(/\s+/).filter(function (t) { return t; });
       if (terms.length) groups.push(terms);
     });
@@ -795,7 +798,7 @@ $(document).ready(function () {
 
   function renderStandings() {
     var container = document.getElementById("standings-list");
-    if (!container) return;
+    if (!container || !standingsData) return; // "Loading" or the error stays
     var groups = parseSearchGroups($("#standingsSearchInput").val() || "");
     var matched = groups.length
       ? standingsData.filter(function (e) { return entryMatchesGroups(e._search, groups); })
@@ -920,16 +923,21 @@ $(document).ready(function () {
     }
     if (resultsLoadedFor === cacheKey) return;
 
+    resultsLoadedFor = null;
+    var isLatest = latestLoadOf(container);
     container.innerHTML = '<p style="color: var(--text-disabled); font-size: 13px;">' + t("Loading teams...") + '</p>';
     try {
       var res = await fetch(url);
-      if (!res.ok) {
+      var archetypes = res.ok ? await res.json() : null;
+      if (!isLatest()) return;
+      if (!archetypes) {
         container.innerHTML = '<p style="color: var(--text-disabled); font-size: 13px;">' + t("No teams found.") + '</p>';
         return;
       }
-      renderArchetypes(await res.json(), container);
+      renderArchetypes(archetypes, container);
       resultsLoadedFor = cacheKey;
     } catch (e) {
+      if (!isLatest()) return;
       container.innerHTML = '<p style="color: var(--text-disabled); font-size: 13px;">' + t("Failed to load teams.") + '</p>';
     }
   }

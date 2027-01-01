@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="{{ current_lang | default('en') }}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -16,7 +16,7 @@
    theme-boot.js sets data-scheme; preset themes just resolve to their
    scheme's tokens here. */
 :root { --bg: #1e1e1e; --text: #e0e0e0; --text-soft: #ccc; --accent: #ffd54f; }
-html[data-scheme="light"] { --bg: #f1f1f4; --text: #26262b; --text-soft: #3f3f45; --accent: #9a6700; }
+html[data-scheme="light"] { --bg: #f1f1f4; --text: #26262b; --text-soft: #3f3f45; --accent: #8a5c00; }
 body {
   background: var(--bg);
   color: var(--text-soft);
@@ -75,8 +75,8 @@ body {
 </div>
 <div class="wrapper replay-wrapper" style="max-width:1180px;margin:0 auto;display:none" id="replayWrapper">
   <input type="hidden" name="replayid" value="{{ replay_id }}" />
-  <div class="battle"></div>
-  <div class="battle-log"></div>
+  <div class="battle" lang="en"></div>
+  <div class="battle-log" lang="en"></div>
   <div class="replay-controls"></div>
   <div class="replay-controls-2"></div>
   <script type="text/plain" class="battle-log-data" id="logData"></script>
@@ -102,9 +102,20 @@ body {
 <script src="{{ asset_url('replay_assets/js/battle.js') }}"></script>
 
 <script>
+// The viewer's own words. What the battle says is Showdown's, in English.
+var TEXT = {{ {
+  'speed': _('Speed:'), 'hyperfast': _('Hyperfast'), 'fast': _('Fast'), 'normal': _('Normal'),
+  'slow': _('Slow'), 'reallyslow': _('Really Slow'),
+  'music': _('Music:'), 'on': _('On'), 'off': _('Off'),
+  'play': _('Play'), 'pause': _('Pause'), 'reset': _('Reset'),
+  'rewind': _('Last turn'), 'ff': _('Next turn'), 'ffto': _('Go to turn...'),
+  'sides': _('Switch sides'), 'turn': _('Turn?'), 'badturn': _('Invalid turn'),
+} | tojson }};
+
 var Replays = {
   battle: null,
   muted: true,
+  speed: '', // the one picked; until then a battle goes at its own
   init: function (logText) {
     this.$el = $('.wrapper');
     var id = $('input[name=replayid]').val() || '';
@@ -130,7 +141,7 @@ var Replays = {
       autoresize: true
     });
 
-    this.$('.replay-controls-2').html('<div class="chooser leftchooser speedchooser"> <em>Speed:</em> <div><button value="hyperfast">Hyperfast</button><button value="fast">Fast</button><button value="normal" class="sel">Normal</button><button value="slow">Slow</button><button value="reallyslow">Really Slow</button></div> </div> <div class="chooser soundchooser" style="display:none"> <em>Music:</em> <div><button value="on">On</button><button class="sel" value="off">Off</button></div> </div>');
+    this.$('.replay-controls-2').html('<div class="chooser leftchooser speedchooser"> <em>' + TEXT.speed + '</em> <div><button value="hyperfast">' + TEXT.hyperfast + '</button><button value="fast">' + TEXT.fast + '</button><button value="normal" class="sel">' + TEXT.normal + '</button><button value="slow">' + TEXT.slow + '</button><button value="reallyslow">' + TEXT.reallyslow + '</button></div> </div> <div class="chooser soundchooser" style="display:none"> <em>' + TEXT.music + '</em> <div><button value="on">' + TEXT.on + '</button><button class="sel" value="off">' + TEXT.off + '</button></div> </div>');
 
     // Mute sound by default
     this.battle.setMute(true);
@@ -142,6 +153,12 @@ var Replays = {
 
     this.update();
     this.battle.subscribe(function (state) { self.update(state); });
+
+    // A battle sets its own pause between messages when the window changes
+    // size. After it has, whichever of the two listeners comes first.
+    window.addEventListener('resize', function () {
+      setTimeout(function () { self.applySpeed(); }, 0);
+    });
   },
   "$": function (sel) {
     return this.$el.find(sel);
@@ -173,22 +190,27 @@ var Replays = {
       this.$('.startsoundchooser').remove();
       break;
     case 'speed':
-      var fadeTable = { hyperfast: 40, fast: 50, normal: 300, slow: 500, reallyslow: 1000 };
-      var delayTable = { hyperfast: 1, fast: 1, normal: 1, slow: 1000, reallyslow: 3000 };
-      this.battle.messageShownTime = delayTable[value];
-      this.battle.messageFadeTime = fadeTable[value];
-      this.battle.scene.updateAcceleration();
+      this.speed = value;
+      this.applySpeed();
       break;
     }
+  },
+  applySpeed: function () {
+    if (!this.speed) return;
+    var fadeTable = { hyperfast: 40, fast: 50, normal: 300, slow: 500, reallyslow: 1000 };
+    var delayTable = { hyperfast: 1, fast: 1, normal: 1, slow: 1000, reallyslow: 3000 };
+    this.battle.messageShownTime = delayTable[this.speed];
+    this.battle.messageFadeTime = fadeTable[this.speed];
+    this.battle.scene.updateAcceleration();
   },
   update: function (state) {
     if (state === 'error') return;
     if (BattleSound.muted && !this.muted) this.changeSetting('sound', 'off');
     if (this.battle.paused) {
       var resetDisabled = !this.battle.started ? ' disabled' : '';
-      this.$('.replay-controls').html('<button data-action="play"><i class="fa fa-play"></i> Play</button><button data-action="reset"' + resetDisabled + '><i class="fa fa-undo"></i> Reset</button> <button data-action="rewind"><i class="fa fa-step-backward"></i> Last turn</button><button data-action="ff"><i class="fa fa-step-forward"></i> Next turn</button> <button data-action="ffto"><i class="fa fa-fast-forward"></i> Go to turn...</button> <button data-action="switchViewpoint"><i class="fa fa-random"></i> Switch sides</button>');
+      this.$('.replay-controls').html('<button data-action="play"><i class="fa fa-play"></i> ' + TEXT.play + '</button><button data-action="reset"' + resetDisabled + '><i class="fa fa-undo"></i> ' + TEXT.reset + '</button> <button data-action="rewind"><i class="fa fa-step-backward"></i> ' + TEXT.rewind + '</button><button data-action="ff"><i class="fa fa-step-forward"></i> ' + TEXT.ff + '</button> <button data-action="ffto"><i class="fa fa-fast-forward"></i> ' + TEXT.ffto + '</button> <button data-action="switchViewpoint"><i class="fa fa-random"></i> ' + TEXT.sides + '</button>');
     } else {
-      this.$('.replay-controls').html('<button data-action="pause"><i class="fa fa-pause"></i> Pause</button><button data-action="reset"><i class="fa fa-undo"></i> Reset</button> <button data-action="rewind"><i class="fa fa-step-backward"></i> Last turn</button><button data-action="ff"><i class="fa fa-step-forward"></i> Next turn</button> <button data-action="ffto"><i class="fa fa-fast-forward"></i> Go to turn...</button> <button data-action="switchViewpoint"><i class="fa fa-random"></i> Switch sides</button>');
+      this.$('.replay-controls').html('<button data-action="pause"><i class="fa fa-pause"></i> ' + TEXT.pause + '</button><button data-action="reset"><i class="fa fa-undo"></i> ' + TEXT.reset + '</button> <button data-action="rewind"><i class="fa fa-step-backward"></i> ' + TEXT.rewind + '</button><button data-action="ff"><i class="fa fa-step-forward"></i> ' + TEXT.ff + '</button> <button data-action="ffto"><i class="fa fa-fast-forward"></i> ' + TEXT.ffto + '</button> <button data-action="switchViewpoint"><i class="fa fa-random"></i> ' + TEXT.sides + '</button>');
     }
   },
   pause: function () { this.battle.pause(); },
@@ -197,11 +219,11 @@ var Replays = {
   ff: function () { this.battle.seekBy(1); },
   rewind: function () { this.battle.seekBy(-1); },
   ffto: function () {
-    var turn = prompt('Turn?');
+    var turn = prompt(TEXT.turn);
     if (!turn || !turn.trim()) return;
     if (turn === 'e' || turn === 'end' || turn === 'f' || turn === 'finish') turn = Infinity;
     turn = Number(turn);
-    if (isNaN(turn) || turn < 0) alert("Invalid turn");
+    if (isNaN(turn) || turn < 0) alert(TEXT.badturn);
     this.battle.seekTurn(turn);
   },
   switchViewpoint: function () { this.battle.switchViewpoint(); },
@@ -222,31 +244,49 @@ var Replays = {
       paused: true,
       autoresize: true
     });
+    this.applySpeed();
     this.battle.subscribe(function (state) { self.update(state); });
     this.update();
   }
 };
 
-// Fetch log and initialize
-var replayId = "{{ replay_id }}";
-var logUrl = "https://replay.pokemonshowdown.com/" + replayId + ".log";
-document.getElementById('fallbackLink').href = "https://replay.pokemonshowdown.com/" + replayId;
+// The latest replay asked for. What comes of an earlier one is dropped: it can
+// come last, and would put the wrong game on screen.
+var latestLoad = 0;
 
-fetch(logUrl)
-  .then(function(r) {
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return r.text();
-  })
-  .then(function(logText) {
-    document.getElementById('loadingState').style.display = 'none';
-    document.getElementById('replayWrapper').style.display = '';
-    Replays.init(logText);
-  })
-  .catch(function(err) {
-    console.error('Failed to load replay log:', err);
-    document.getElementById('loadingState').style.display = 'none';
-    document.getElementById('errorState').style.display = 'flex';
-  });
+function loadReplay(id) {
+  var load = ++latestLoad;
+  var page = "https://replay.pokemonshowdown.com/" + encodeURIComponent(id);
+  document.getElementById('fallbackLink').href = page;
+  fetch(page + ".log")
+    .then(function(r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    })
+    .then(function(logText) {
+      if (load !== latestLoad) return;
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('errorState').style.display = 'none';
+      document.getElementById('replayWrapper').style.display = '';
+      if (Replays.battle) {
+        Replays.loadNewBattle(logText, id);
+      } else {
+        $('input[name=replayid]').val(id);
+        Replays.init(logText);
+      }
+    })
+    .catch(function(err) {
+      console.error('Failed to load replay:', err);
+      if (load !== latestLoad) return;
+      // The old game must not stay up under the new one's title.
+      if (Replays.battle) Replays.pause();
+      document.getElementById('loadingState').style.display = 'none';
+      document.getElementById('replayWrapper').style.display = 'none';
+      document.getElementById('errorState').style.display = 'flex';
+    });
+}
+
+loadReplay({{ replay_id | tojson }});
 
 // Intercept ALL link clicks in the battle log area
 document.addEventListener('click', function(e) {
@@ -270,31 +310,7 @@ document.addEventListener('click', function(e) {
 // Listen for new replay loads via postMessage
 window.addEventListener('message', function(e) {
   if (e.data && e.data.type === 'loadReplay' && e.data.replayId) {
-    var newLogUrl = "https://replay.pokemonshowdown.com/" + e.data.replayId + ".log";
-    document.getElementById('fallbackLink').href = "https://replay.pokemonshowdown.com/" + e.data.replayId;
-    fetch(newLogUrl)
-      .then(function(r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.text();
-      })
-      .then(function(logText) {
-        document.getElementById('loadingState').style.display = 'none';
-        document.getElementById('errorState').style.display = 'none';
-        document.getElementById('replayWrapper').style.display = '';
-        if (Replays.battle) {
-          Replays.loadNewBattle(logText, e.data.replayId);
-        } else {
-          Replays.init(logText);
-        }
-      })
-      .catch(function(err) {
-        // The old game must not stay up under the new one's title.
-        console.error('Failed to load replay:', err);
-        if (Replays.battle) Replays.pause();
-        document.getElementById('loadingState').style.display = 'none';
-        document.getElementById('replayWrapper').style.display = 'none';
-        document.getElementById('errorState').style.display = 'flex';
-      });
+    loadReplay(e.data.replayId);
   }
 });
 </script>

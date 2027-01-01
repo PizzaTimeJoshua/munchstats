@@ -7,13 +7,15 @@
   var retries = [];
 
   // fetch + JSON. What it throws carries a `reason`: "offline" when no whole
-  // answer came back, "missing" for a 404, "server" for any other refusal.
+  // answer came back, "missing" for a 404, "late" for a 503, which is what the
+  // site answers while the stats are still on their way, "server" for any other
+  // refusal.
   window.msFetchJson = async function (url) {
     var res, reason = "offline";
     try {
       res = await fetch(url);
       if (res.ok) return await res.json();
-      reason = res.status === 404 ? "missing" : "server";
+      reason = { 404: "missing", 503: "late" }[res.status] || "server";
     } catch (e) { /* no answer, or it was cut off */ }
     var error = new Error("Could not load " + url + (res ? " (HTTP " + res.status + ")" : ""));
     error.reason = reason;
@@ -29,6 +31,7 @@
     var reason = error && error.reason;
     var text = reason === "offline" ? t("That did not load. Check your connection and try again.")
       : reason === "missing" ? t("No stats could be found for that choice.")
+      : reason === "late" ? t("This is taking longer than usual. Try again in a moment.")
       : t("That did not load because of a problem on the site. Try again in a moment.");
     retries.push(retry);
     if (!notice) {

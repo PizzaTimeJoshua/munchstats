@@ -180,6 +180,8 @@ function evGrid(rules) {
 /* ─── state ──────────────────────────────────────────────────────────── */
 
 const boot = window.SOLVER_BOOT || {};
+// Formats added to the page's list (openFormat), and the month each is read from.
+const addedMonths = {};
 let S = null;
 const speciesCache = new Map();   // "format|rating|species" -> payload
 const communityLoaded = new Set();
@@ -2323,7 +2325,7 @@ async function importPaste() {
   msg.textContent = t("Importing…");
   msg.className = "sv-msg";
   try {
-    const resp = await fetch("/api/calc/import", {
+    const resp = await fetch("/api/calc/import?lang=" + document.documentElement.lang, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, format: S.format }),
@@ -2553,7 +2555,7 @@ function renderDamageObs(obs, i) {
         <span class="sv-row-label">${t("Damage")}</span>
         ${selectField(obs, "mode", t("Read as"), [
           ["pct", t("HP %")], ["hp", t("Exact HP")], ["range", t("% range")],
-        ].map(([v, l]) => `<option value="${v}"${obs.mode === v ? " selected" : ""}>${esc(l)}</option>`).join(""), 100)}
+        ].map(([v, l]) => `<option value="${v}"${obs.mode === v ? " selected" : ""}>${esc(l)}</option>`).join(""), 110)}
         ${observed}
       </div>
       <div class="sv-row">
@@ -2572,7 +2574,7 @@ function renderDamageObs(obs, i) {
       <div class="sv-row">
         <span class="sv-row-label">${t("Field")}</span>
         ${selectField(obs, "weather", t("Weather"), weathers().map((w) =>
-          `<option value="${w}"${obs.weather === w ? " selected" : ""}>${w || t("none")}</option>`).join(""), 130)}
+          `<option value="${w}"${obs.weather === w ? " selected" : ""}>${t(w || "none")}</option>`).join(""), 130)}
         ${selectField(obs, "terrain", t("Terrain"), terrains().map((w) =>
           `<option value="${w}"${obs.terrain === w ? " selected" : ""}>${w || t("none")}</option>`).join(""), 110)}
         ${selectField(obs, "spread", t("Spread hit"), [
@@ -2591,7 +2593,7 @@ function renderDamageObs(obs, i) {
             ${since("item", textField(obs, "atkItem", t("Item override"), 130))}
             ${since("ability", textField(obs, "atkAbility", t("Ability override"), 140))}
             ${selectField(obs, "atkStatus", t("Status"), STATUSES.map((s) =>
-              `<option value="${s}"${obs.atkStatus === s ? " selected" : ""}>${s || t("none")}</option>`).join(""), 120)}
+              `<option value="${s}"${obs.atkStatus === s ? " selected" : ""}>${t(s || "none")}</option>`).join(""), 185)}
             ${numField(obs, "atkHpPct", t("HP %"), 1, 100, 1)}
           </div>
           <div class="sv-row">
@@ -2599,7 +2601,7 @@ function renderDamageObs(obs, i) {
             ${since("item", textField(obs, "defItem", t("Item override"), 130))}
             ${since("ability", textField(obs, "defAbility", t("Ability override"), 140))}
             ${selectField(obs, "defStatus", t("Status"), STATUSES.map((s) =>
-              `<option value="${s}"${obs.defStatus === s ? " selected" : ""}>${s || t("none")}</option>`).join(""), 120)}
+              `<option value="${s}"${obs.defStatus === s ? " selected" : ""}>${t(s || "none")}</option>`).join(""), 185)}
           </div>
           <div class="sv-row">
             <span class="sv-row-label">${t("Move")}</span>
@@ -2646,7 +2648,7 @@ function speedModRow(obs, side, label) {
       <input type="number" min="-6" max="6" step="1" data-obs="${obs.id}" data-mods="${side}" data-key="boost" value="${mods.boost || 0}" style="width:56px"></label>
     <label class="sv-field"><span>${t("Modifier")}</span>
       <select data-obs="${obs.id}" data-mods="${side}" data-key="mod" style="width:250px">
-        ${SPEED_MODS.map(([v, l]) => `<option value="${v}"${mods.mod === v ? " selected" : ""}>${esc(l)}</option>`).join("")}
+        ${SPEED_MODS.map(([v, l]) => `<option value="${v}"${mods.mod === v ? " selected" : ""}>${esc(t(l))}</option>`).join("")}
       </select></label>
   </div>`;
 }
@@ -2726,17 +2728,61 @@ function monMove(ref, name) {
 
 function setRatingOptions() {
   const select = $("sv-rating");
-  const ratings = (boot.formatRatings && boot.formatRatings[S.format]) || ["0"];
+  const listed = boot.formatRatings && boot.formatRatings[S.format];
+  // The formats and ratings to choose from are those of the month the page came
+  // with, so that is the month to read, not the one the case was saved in.
+  if (listed) S.month = addedMonths[S.format] || boot.month;
+  const ratings = listed || [S.rating || "0"];
   select.innerHTML = ratings.map((r) =>
     `<option value="${r}"${String(r) === String(S.rating) ? " selected" : ""}>${r === "0" ? t("All ratings") : r + "+"}</option>`).join("");
   if (!ratings.map(String).includes(String(S.rating))) S.rating = ratings[0];
   select.value = S.rating;
 }
 
+/* Shows the case's format in the list. One that is no longer played has left it
+ * and is added again, with the last month it was busy: in another format the
+ * case's EVs and moves would mean something else. */
+async function openFormat() {
+  const code = S.format;
+  const select = $("sv-format");
+  const message = $("sv-format-msg");
+  message.textContent = "";
+  if (!(boot.formatRatings && boot.formatRatings[code])) {
+    let found = null, missing = !code;
+    try {
+      if (code) {
+        const resp = await fetch(`/api/tools/solver-format/${encodeURIComponent(code)}`
+          + `?month=${encodeURIComponent(S.month || "")}`);
+        missing = resp.status === 404;
+        if (resp.ok) found = await resp.json();
+      }
+    } catch (e) { /* no answer: the case stays as it is */ }
+    if (found) {
+      boot.formatRatings[code] = found.ratings;
+      boot.formatRules[code] = found.rules;
+      addedMonths[code] = found.month;
+    }
+    if (!missing && !Array.from(select.options).some((o) => o.value === code)) {
+      select.prepend(new Option("", code));
+    }
+    const option = Array.from(select.options).find((o) => o.value === code);
+    if (option) option.textContent = found ? found.label : code;
+    if (S.format !== code) return; // another one was chosen meanwhile
+    if (missing) {
+      S.format = boot.format;
+      message.textContent = t("There are no stats for the format of this case, so it opened in the one shown here.");
+    } else if (!found) {
+      message.textContent = t("The stats for the format of this case could not be loaded. Reload the page to try again.");
+    }
+  }
+  select.value = S.format;
+  setRatingOptions();
+}
+
 function wire() {
   $("sv-format").addEventListener("change", async (e) => {
     S.format = e.target.value;
-    setRatingOptions();
+    await openFormat();
     speciesCache.clear();
     communityLoaded.clear();
     rollCache.clear();
@@ -2771,7 +2817,9 @@ function wire() {
 
   $("sv-reset").addEventListener("click", () => {
     if (!confirm(t("Clear every team and interaction on this page?"))) return;
-    S = blankState();
+    // The format and the options above stay the way they are shown.
+    const { format, rating, month, refine, community } = S;
+    S = Object.assign(blankState(), { format, rating, month, refine, community });
     S.teams = [newTeam(""), newTeam("")];
     S.activeTeam = S.teams[0].id;
     save();
@@ -2800,11 +2848,10 @@ function wire() {
       if (!parsed || !Array.isArray(parsed.teams)) throw new Error(t("Not a solver case file."));
       S = Object.assign(blankState(), parsed);
       save();
-      $("sv-format").value = S.format;
-      setRatingOptions();
       renderTeams();
       renderObs();
       moveCache.clear();
+      await openFormat();
       await hydrateAll();
       await refreshMoves();
       renderObs();
@@ -3083,10 +3130,6 @@ function updateEvFoot(card, mon) {
 
 async function init() {
   S = load() || blankState();
-  // A stored case may predate the format list this page was served with.
-  if (!boot.formatRatings || !boot.formatRatings[S.format]) S.format = boot.format;
-  $("sv-format").value = S.format;
-  setRatingOptions();
   $("sv-refine").checked = S.refine !== false;
   $("sv-use-community").checked = S.community !== false;
 
@@ -3097,6 +3140,7 @@ async function init() {
   wire();
   renderTeams();
   renderObs();
+  await openFormat();
   await hydrateAll();
   // A case saved before the site knew the earlier generations has Gen 9 moves.
   if (generation() < CURRENT_GENERATION) {

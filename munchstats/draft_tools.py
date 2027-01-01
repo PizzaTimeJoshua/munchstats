@@ -9,7 +9,9 @@ the player.
 import json
 import os
 import re
-from functools import lru_cache
+from functools import lru_cache, wraps
+
+from munchstats import champions_roster
 
 # stats/ at the repo root, one level up from this package.
 STATS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "stats")
@@ -53,6 +55,22 @@ _LEARNSET_FILE = {
 }
 
 
+def per_roster(work):
+    """Remember work(dex, roster) for each rule set. Only Champions has a roster
+    that can grow while the site runs (champions_roster.py), and then its answer
+    is worked out again."""
+    kept = {}
+
+    @wraps(work)
+    def remembered(dex=DEFAULT_DEX):
+        roster = champions_roster.current() if dex == "champions" else None
+        held = kept.get(dex)
+        if held is None or held[0] is not roster:
+            held = kept[dex] = (roster, work(dex, roster))
+        return held[1]
+    return remembered
+
+
 @lru_cache(maxsize=len(DEXES))
 def _load_learnset_file(dex):
     path = os.path.join(STATS_DIR, _LEARNSET_FILE[dex])
@@ -60,19 +78,10 @@ def _load_learnset_file(dex):
         return json.load(f)
 
 
-@lru_cache(maxsize=1)
-def load_champions_index():
-    """The Champions roster: its own species list, stats and movepools."""
-    path = os.path.join(STATS_DIR, "champions_index_static.json")
-    with open(path, "r", encoding="utf-8") as f:
-        return json.load(f)
-
-
-@lru_cache(maxsize=1)
-def champions_megas():
+def champions_megas(roster):
     """{mega species id: base species id} for Megas playable in Champions.
 
-    champions_index_static.json is built from the Champions mod's learnsets,
+    The roster is built from the Champions mod's learnsets,
     where Mega Evolution is a held stone rather than a separate species, so
     the index lists only base formes. Champions does have Megas, though, and
     without them "Mega Charizard Y" resolved to plain Charizard -- a silently
@@ -82,19 +91,18 @@ def champions_megas():
     catches the Champions-only additions (Mega Raichu, Mega Victreebel) as
     well as the classic ones, because Showdown's pokedex carries them all.
     """
-    roster = load_champions_index()["pokemon"]
     out = {}
     for sid, entry in load_dex().items():
         if not (entry.get("forme") or "").startswith(("Mega", "Primal")):
             continue
         base_id = to_id(entry.get("baseSpecies") or "")
-        if base_id in roster:
+        if base_id in roster.pokemon:
             out[sid] = base_id
     return out
 
 
-@lru_cache(maxsize=len(DEXES))
-def load_learnsets(dex=DEFAULT_DEX):
+@per_roster
+def load_learnsets(dex, roster):
     """Movepools as {species id: frozenset(move id)} for one rule set.
 
     Held for the process lifetime: a few MB resident, which is cheaper than
@@ -103,11 +111,11 @@ def load_learnsets(dex=DEFAULT_DEX):
     if dex == "champions":
         pools = {
             sid: frozenset(to_id(n) for n in entry.get("learnableMoveNames") or [])
-            for sid, entry in load_champions_index()["pokemon"].items()
+            for sid, entry in roster.pokemon.items()
         }
         # A Mega has never had a learnset of its own in any game; its movepool
         # is the base forme's, here as everywhere else.
-        for mega_id, base_id in champions_megas().items():
+        for mega_id, base_id in champions_megas(roster).items():
             pools[mega_id] = pools[base_id]
         return pools
     data = _load_learnset_file(dex)
@@ -118,8 +126,8 @@ def load_learnsets(dex=DEFAULT_DEX):
     }
 
 
-@lru_cache(maxsize=len(DEXES))
-def load_learnset_methods(dex=DEFAULT_DEX):
+@per_roster
+def load_learnset_methods(dex, roster):
     """{species id: {move id: label}} -- how each move is learned, for hover text.
 
     Champions publishes a flat movepool with no method or level attached, so
@@ -128,9 +136,9 @@ def load_learnset_methods(dex=DEFAULT_DEX):
     if dex == "champions":
         methods = {
             sid: {to_id(n): "" for n in entry.get("learnableMoveNames") or []}
-            for sid, entry in load_champions_index()["pokemon"].items()
+            for sid, entry in roster.pokemon.items()
         }
-        for mega_id, base_id in champions_megas().items():
+        for mega_id, base_id in champions_megas(roster).items():
             methods[mega_id] = methods[base_id]
         return methods
     data = _load_learnset_file(dex)
@@ -141,13 +149,13 @@ def load_learnset_methods(dex=DEFAULT_DEX):
     }
 
 
-@lru_cache(maxsize=len(DEXES))
-def load_species(dex=DEFAULT_DEX):
+@per_roster
+def load_species(dex, roster):
     """{species id: {name, types, baseStats, abilities}} for one rule set.
 
     Champions restricts WHICH species exist, but its base stats are the
-    standard dex's. The +75 HP / +20 elsewhere carried in
-    champions_index_static.json are the final stats shown in game, not base
+    standard dex's. The +75 HP / +20 elsewhere carried in the roster
+    (champions_roster.py) are the final stats shown in game, not base
     stats, so they must not be fed to the stat formula -- doing that would
     apply the bonus twice over. They are exposed separately as
     "displayStats" for anything that wants to show the in-game number.
@@ -159,7 +167,7 @@ def load_species(dex=DEFAULT_DEX):
     if dex != "champions":
         return {sid: standard[sid] for sid in load_learnsets(dex) if sid in standard}
     out = {}
-    for sid, entry in load_champions_index()["pokemon"].items():
+    for sid, entry in roster.pokemon.items():
         base = standard.get(sid)
         if not base:
             continue
@@ -190,7 +198,7 @@ def load_species(dex=DEFAULT_DEX):
     # with their own stats, typing and ability. The in-game display number is
     # assumed to follow the same rule as every other Champions species --
     # base +75 HP, +20 elsewhere -- since that rule held for all 238 of them.
-    for mega_id, base_id in champions_megas().items():
+    for mega_id, base_id in champions_megas(roster).items():
         mega = load_dex().get(mega_id)
         if not mega or mega_id in out:
             continue
@@ -521,8 +529,8 @@ _PASTE_FIELD = re.compile(
 _NATURE_LINE = re.compile(r"^[a-z]+\s+nature\s*$", re.I)
 
 
-@lru_cache(maxsize=len(DEXES))
-def _name_lookup(dex=DEFAULT_DEX):
+@per_roster
+def _name_lookup(dex, roster):
     """{normalised name: species id} for everything in this rule set's roster."""
     out = {}
     for sid, entry in load_species(dex).items():
@@ -599,7 +607,21 @@ def _split_name(text):
     return parts
 
 
-def resolve_species(text, dex=DEFAULT_DEX):
+# The most Pokemon one side can hold: results are worked out for this many.
+MAX_ROSTER = 24
+
+# What a pasted text may cost. Matching a misspelled name against the whole dex
+# takes about 1.5 ms, so a page of something else would keep the server busy for
+# half a minute: after this many, names have to be spelled right.
+MAX_GUESSES = 200
+# Longer than a team's "Nickname (Species) (F) @ Item" can be.
+MAX_NAME_LENGTH = 200
+# Every order of the form words is tried. No name has more than two; ten of them
+# would be 3.6 million orders.
+MAX_FORM_WORDS = 3
+
+
+def resolve_species(text, dex=DEFAULT_DEX, guess=True):
     """Best-effort species id for a typed or pasted name.
 
     Draft rosters are copied out of spreadsheets and Discord messages, so the
@@ -610,7 +632,7 @@ def resolve_species(text, dex=DEFAULT_DEX):
       2. form-aware reordering, so a qualifier can sit before or after the
          base name and be spelled either way ("Hisuian Zoroark" /
          "Zoroark-Hisui" / "Zoroark Hisuian")
-      3. fuzzy matching, for ordinary misspellings
+      3. fuzzy matching, for ordinary misspellings (left out without `guess`)
 
     Step 2 runs before fuzzy matching on purpose. Fuzzy matching is happy to
     call "Hisuian Zoroark" a good-enough match for plain Zoroark, and a
@@ -653,13 +675,15 @@ def resolve_species(text, dex=DEFAULT_DEX):
     if not base_id:
         return None
     if not quals:
-        return _fuzzy(lookup, base_id)
+        return _fuzzy(lookup, base_id) if guess else None
 
     # Qualifier order varies as much as spelling ("Tauros Paldean Aqua" vs
     # "Tauros-Aqua-Paldea"), so try the orderings rather than trusting one.
     import itertools
+    orders = (list(itertools.permutations(quals))
+              if len(quals) <= MAX_FORM_WORDS else [])
     seen = set()
-    for order in itertools.permutations(quals, len(quals)):
+    for order in orders:
         candidate = base_id + "".join(order)
         if candidate in seen:
             continue
@@ -672,7 +696,9 @@ def resolve_species(text, dex=DEFAULT_DEX):
     # Calyrex" is Calyrex-Shadow; the "rider" is not part of the id).
     if base_id in lookup:
         return lookup[base_id]
-    for order in itertools.permutations(quals, len(quals)):
+    if not guess:
+        return None
+    for order in orders:
         hit = _fuzzy(lookup, base_id + "".join(order), cutoff=0.86)
         if hit:
             return hit
@@ -693,7 +719,7 @@ def _strip_gender(chunk):
     return chunk[: m.start()].strip(), m.group(1).lower()
 
 
-def _resolve_with_gender(text, gender, dex=DEFAULT_DEX):
+def _resolve_with_gender(text, gender, dex=DEFAULT_DEX, guess=True):
     """Resolve a name, treating a trailing gender mark as a forme if it is one.
 
     For most species "(F)" is cosmetic and belongs nowhere near the id. For
@@ -704,13 +730,14 @@ def _resolve_with_gender(text, gender, dex=DEFAULT_DEX):
     species has no such forme.
     """
     if gender:
-        sid = resolve_species(text + "-" + gender, dex)
-        if sid and sid.endswith(gender) and sid != resolve_species(text, dex):
+        sid = resolve_species(text + "-" + gender, dex, guess)
+        if (sid and sid.endswith(gender)
+                and sid != resolve_species(text, dex, guess)):
             return sid
-    return resolve_species(text, dex)
+    return resolve_species(text, dex, guess)
 
 
-def parse_roster(text, limit=24, dex=DEFAULT_DEX):
+def parse_roster(text, limit=MAX_ROSTER, dex=DEFAULT_DEX):
     """Species ids from a pasted roster, plus anything that did not resolve.
 
     Accepts three things without being told which it is: a Showdown export, a
@@ -718,8 +745,10 @@ def parse_roster(text, limit=24, dex=DEFAULT_DEX):
     making the player reformat before pasting is exactly the friction this
     tool is meant to remove. Spreads are read off a paste when present, so
     your own side can use real numbers instead of assumed benchmarks.
+
+    It stops at `limit` Pokemon; None reads the text to its end.
     """
-    found, unknown, seen = [], [], set()
+    found, unknown, seen, guesses = [], [], set(), 0
     for raw_line in (text or "").splitlines():
         line = raw_line.strip()
         if not line or line.startswith(("-", "#", "//")):
@@ -729,6 +758,9 @@ def parse_roster(text, limit=24, dex=DEFAULT_DEX):
         # A paste line can hold several fields; a plain list can hold commas.
         for chunk in line.split(","):
             chunk = chunk.split("@")[0].strip()
+            if len(chunk) > MAX_NAME_LENGTH:
+                unknown.append(chunk)
+                continue
             # "Nickname (Incineroar)" -> Incineroar.
             paren = re.search(r"\(([^)]{2,})\)", chunk)
             if paren and to_id(paren.group(1)) not in ("m", "f"):
@@ -736,13 +768,16 @@ def parse_roster(text, limit=24, dex=DEFAULT_DEX):
             chunk, gender = _strip_gender(chunk)
             if not chunk:
                 continue
-            sid = _resolve_with_gender(chunk, gender, dex)
+            sid = _resolve_with_gender(chunk, gender, dex, guess=False)
+            if sid is None and guesses < MAX_GUESSES:
+                guesses += 1
+                sid = _resolve_with_gender(chunk, gender, dex)
             if sid is None:
                 unknown.append(chunk)
             elif sid not in seen:
                 seen.add(sid)
                 found.append(sid)
-            if len(found) >= limit:
+            if limit and len(found) >= limit:
                 return found, unknown
     return found, unknown
 

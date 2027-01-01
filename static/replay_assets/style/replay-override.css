@@ -71,6 +71,27 @@ body {
   border-color: #04AA6D !important;
 }
 
+/* Showdown puts both blocks of buttons at a fixed height. Too narrow for one
+   row, they take two or three, so here each block goes under the one before it
+   instead of on top of it. One row still stands where it always did. */
+@media (max-width: 780px) {
+  .replay-wrapper {
+    padding-top: 373px !important;
+  }
+  .replay-controls,
+  .replay-controls-2 {
+    position: static;
+    margin-left: 5px;
+  }
+  .replay-controls-2 {
+    display: flow-root;
+    margin-top: 17px;
+  }
+  .replay-controls-2 .chooser {
+    height: auto;
+  }
+}
+
 /* ================= DARK SKIN (dark mode only) ================= */
 
 html:not([data-scheme="light"]) body {

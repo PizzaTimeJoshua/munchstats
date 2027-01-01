@@ -9,6 +9,7 @@ import re
 import smtplib
 import threading
 import time
+import unicodedata
 import zlib
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
@@ -30,16 +31,19 @@ from flask import (
     url_for,
 )
 from babel.dates import format_date
-from flask_babel import Babel, format_date, get_locale, gettext
+from flask_babel import Babel, format_date, format_decimal, get_locale, gettext
 import pyjson5
 
 from munchstats import (
     battle_rules,
+    champions_roster,
     draft_tools,
     insights,
     limitless_stats,
     mobile_api,
     og_card,
+    old_months,
+    past_formats,
     replay_db,
     upstream,
     vgcpastes,
@@ -115,9 +119,15 @@ JS_UI_STRINGS = [
     N_("No tournament data found"), N_("Could not load tournament data"),
     N_("Loading replays..."), N_("No replays found"),
     N_("Could not load replays"),
+    # usage page: the format lists
+    N_("Current formats"), N_("Past formats"), N_("Loading past formats..."),
+    N_("The past formats could not be loaded."), N_("No formats found."),
+    N_("Other months"), N_("{n} battles"), N_("Last busy month, {n} battles"),
+    N_("Jump to latest"), N_("Go to current formats"),
     # the notice for a click whose data did not load (load_error.js)
     N_("That did not load. Check your connection and try again."),
     N_("No stats could be found for that choice."),
+    N_("This is taking longer than usual. Try again in a moment."),
     N_("That did not load because of a problem on the site. Try again in a moment."),
     N_("Try again"), N_("Close"),
     # damage calc
@@ -157,7 +167,7 @@ JS_UI_STRINGS = [
     # replay searcher results and team rankings (replay_search.js)
     N_("Games"), N_("W"), N_("L"), N_("Player"), N_("Opponent"), N_("Result"),
     N_("Record"), N_("Win Rate"), N_("Avg Rating"), N_("Max Rating"),
-    N_("Battles"),
+    N_("Battles"), N_("Pokemon not recognized: {names}"),
     # tournaments hub: counts and labels beside a number
     N_("teams"), N_("tournament"), N_("tournaments"), N_("online tournaments"),
     N_("last {n} days"), N_("more"), N_("pts"), N_("WR"), N_("Show {n} more"),
@@ -181,6 +191,7 @@ JS_UI_STRINGS = [
     N_("Set the opponent's EVs and DVs by hand."),
     N_("This Pokémon has no spreads on ladder at this rating, so it defaults to full EVs and DVs. Pick Custom to set its spread yourself."),
     N_("Stats are averaged across all spreads this Pokémon runs on ladder, weighted by usage. Damage is calculated against every individual spread."),
+    N_("Stats are averaged across the {nature} spreads this Pokémon runs on ladder, weighted by usage, because the team sheet has no EVs. Damage is calculated against every one of those spreads."),
     N_("Load a Pokémon first"), N_("Load a Pokémon to see moves"),
     N_("Load an opponent to see moves"), N_("No moves"), N_("Phy"), N_("Spc"),
     N_("Status"), N_("Crit"),
@@ -219,13 +230,177 @@ JS_UI_STRINGS = [
 ]
 
 
+def _js_texts(strings):
+    """Translations for the page's scripts, which write the English themselves."""
+    if str(get_locale()) == "en":
+        return {}
+    return {s: gettext(s) for s in strings}
+
+
+# What only one of the two tools shows, sent with the page of that tool.
+DRAFT_UI_STRINGS = [
+    N_("Not in this format's dex, removed:"), N_("{n} Speed"), N_("Usage stats for"),
+    N_("The roster is full"), N_("Left out:"), N_("Remove"), N_("Nothing added yet."),
+    N_("Pokémon"), N_("ability"), N_("moves"), N_("abilities"),
+    N_("Load a saved comparison…"), N_("No saved comparisons yet"),
+    N_("Auto-saving to"), N_("Stop"), N_("Saved in this browser"), N_("Hide advanced"),
+    N_("Show advanced"), N_("Priority"), N_("moves from the presets above"),
+    N_("Pick a preset above, or type a move name."), N_("no usage data"),
+    N_("No matches:"), N_("Nobody has:"), N_("Movepool follows "),
+    N_(". Megas have no learnset of their own."), N_("SP"), N_("EVs"),
+    N_("Speed tie at "),
+    N_("This investment buys no extra Speed benchmark against this roster."),
+    N_("+Speed nature"), N_("−Speed nature"), N_("neutral nature"), N_("stat points"),
+    N_("Speed EVs"), N_("Add some opponents to compare against."),
+    N_("Speed is not the lever here."),
+    N_("Even at maximum investment this outspeeds nothing on their roster. Spend the points elsewhere."),
+    N_("Beats"), N_("benchmarks with no investment at all."), N_("Stop at"),
+    N_("that beats"), N_("benchmarks"),
+    N_("The remaining {n} to {max} buy nothing against this roster."),
+    N_("Max investment is genuinely needed here."), N_("TIE"), N_("base"), N_("max"),
+    N_("Speed"), N_("Newly beats"), N_("Never outspeeds:"), N_("at any investment."),
+    N_("with a −Speed nature you can take up to"),
+    N_("with 0 IVs and a −Speed nature you can take up to"), N_("Trick Room:"),
+    N_("and still move under"), N_("no"), N_("as Mega"), N_("pre-Mega"),
+    N_("Nothing on their roster is outsped under any option shown."), N_("run"),
+    N_("outspeeds their whole roster"), N_("outspeeds"), N_("of"), N_("spreads"),
+    N_("spare"), N_("Outspeeds {names}"), N_("Does not outspeed {names}"),
+    N_("Mega + pre-Mega both costed"), N_("Their Pokémon"), N_("Assumed spread"),
+    N_("Neutral nature"), N_("mine"), N_("theirs"), N_("row hidden"), N_("rows hidden"),
+    N_("hidden here only, still counted in the outspeed maths"), N_("Scarlet/Violet"),
+    N_("National Dex"), N_("Champions"), N_("not in this format's dex; available in"),
+    N_("not recognised"), N_("Mine"), N_("Add some Pokémon to either roster."),
+    N_("Pick a preset (Speed Control, Fake Out, Priority) or type a move."),
+    N_("Add Pokémon to both rosters to see what it takes to outspeed them."),
+    N_("Add Pokémon to both rosters to see Speed breakpoints."),
+    N_("Add Pokémon to either roster."), N_("Add a roster to get started."),
+    N_("Could not load scouting data. Try again."), N_("All ratings"),
+    N_("Could not save. This browser is blocking local storage."), N_("Saved"),
+    N_("That paste is too long to add at once. Split it into smaller parts."),
+    N_("No Pokémon found in that paste."), N_("Could not recognise:"),
+    N_("Those names could not be looked up, so nothing was added. Try again."),
+    # How a Pokémon gets a move.
+    N_("TM"), N_("Lv"), N_("Egg"), N_("Event"), N_("Reminder"),
+    # Labels of munchstats/draft_tools.py.
+    N_("Speed Control"), N_("Speed-Dropping Attacks"), N_("Redirection"), N_("Screens"),
+    N_("Screen / Field Removal"), N_("Protect Family"), N_("Disruption"),
+    N_("Recovery"), N_("Weather"), N_("Terrain"), N_("Pivoting"), N_("Setup"),
+    N_("Ally Support"), N_("Entry Hazards"), N_("Hazard Removal"), N_("Status Moves"),
+    N_("Trapping"), N_("Priority Moves"), N_("Negative Priority"),
+    N_("Intimidate & Attack Drops"), N_("Speed Abilities"),
+    N_("Priority Abilities"), N_("Weather & Terrain Abilities"),
+    N_("Damage Immunities"), N_("Ignores / Negates"),
+    N_("uninvested"), N_("max neutral"), N_("max +nature"), N_("Paralysed"),
+    N_("no modifiers"), N_("in rain"), N_("in sun"), N_("in sand"), N_("in snow"),
+    N_("in Electric Terrain"), N_("once its item is gone"), N_("when statused"),
+    N_("in sun / Booster Energy"), N_("in Electric Terrain / Booster Energy"),
+    N_("for its first five turns"), N_("+1 in Grassy Terrain"),
+]
+
+SOLVER_UI_STRINGS = [
+    N_("Team"), N_("No data for"), N_("moved before"), N_("Trick Room"),
+    N_("normal order"),
+    N_("The damage engine failed to load. Reload the page and try again."),
+    N_("Loading Pokémon data…"), N_("Add at least one team first."),
+    N_("Log at least one complete interaction: an attack with a damage figure, or a speed order."),
+    N_("The damage engine could not calculate any of these attacks. Check the move and Pokémon names."),
+    N_("Every spread is already filled in. Clear an EV box to solve for it."),
+    N_("Pass"), N_("solving"), N_("Solving"),
+    N_("Cross-checking every interaction against the final spreads…"), N_("Solved."),
+    N_("interaction(s) were skipped. Fill in every field."),
+    N_("interaction(s) still do not fit. See the consistency check."),
+    N_("Solve failed:"), N_("no investment"), N_("No interactions"),
+    N_("No spread fits"), N_("Contradicted"), N_("Pinned"), N_("Confident"),
+    N_("Narrowed"),
+    N_("Nothing in the log involves this Pokémon, so its EVs are still whatever usage says they are. Add an interaction it took part in."),
+    N_("No spread can produce every number logged."),
+    N_("Usually one of the interactions is missing context: a screen that was up, a crit, a spread move counted as single-target, the wrong item or ability, or a percentage read a little off. Loosen the tolerance on the tightest reading, or disable interactions one at a time to find the culprit."),
+    N_("No spread for this Pokémon can produce every roll logged."),
+    N_("The best available answer still fails"),
+    N_("interaction(s), listed above. Either some context is missing from one of them (a screen, a crit, an item or ability, a spread move counted as single-target) or the reading is off. If you are confident in all of them, the set may use something the calculator has not been told about."),
+    N_("nature unknown"), N_("spends"), N_("share"),
+    N_("This spread is over the legal limit."),
+    N_("The EVs you pinned by hand already exceed the budget. Clear one of the boxes and solve again."),
+    N_("cannot be placed anywhere."),
+    N_("Even with every unconstrained stat maxed, the solved stats leave more budget than there is room for, so one of the solved stats is too low. Check the interactions feeding this Pokémon."),
+    N_("Every reading here is a percentage. Percentages cannot tell apart max HP values a few points apart, which is what usually leaves a case this wide. If you can get one exact HP number for this Pokémon (from a replay, or the damage figure in your own battle log), switch that interaction to Exact HP and give its max: it pins HP on its own and typically cuts the search by an order of magnitude."),
+    N_("Not constrained by anything logged:"), N_("The solved stats leave"),
+    N_("which can only be in that stat."),
+    N_("to split between them, placed where usage and the nature say they most likely went."),
+    N_("The solved stats already account for the whole budget, so these are empty."),
+    N_("Log a hit that uses them to pin them down."),
+    N_("The search space was too large to enumerate exhaustively, so the least likely values were dropped first. Add more interactions to narrow it properly."),
+    N_("Candidate spreads"),
+    N_("Ranked by fit and prior together, so the row at the top is the spread above. A common spread that fits decently can outrank a novel one that fits a little better. That is the Prior column earning its place."),
+    N_("Spread"), N_("Share"), N_("Fit"), N_("Prior"), N_("Seen in"),
+    N_("more spreads also fit; the share column already accounts for them."),
+    N_("Per-stat confidence"), N_("given"),
+    N_("the only stat left to hold the remaining budget"),
+    N_("leftover budget, placed here as the likeliest home"),
+    N_("unconstrained · nothing left to spend here"), N_("ladder"), N_("paste(s)"),
+    N_("novel"), N_("vs"), N_("Interaction"), N_("Predicted"), N_("Observed"),
+    N_("Rolls"), N_("What each interaction says"), N_("of"),
+    N_("interactions cannot happen with these spreads."),
+    N_("No legal combination reproduces them all, so either a logged interaction is missing context (a screen, a crit, an item or ability, a spread move counted as single-target) or a reading is off. Until that is settled the spreads below are the closest fit, not an answer."),
+    N_("Every interaction fits, but"),
+    N_("of them need a roll at the very edge of the range. One more observation would firm this up."),
+    N_("Every interaction logged is reproducible with the spreads below."),
+    N_("Consistency check"), N_("every interaction re-run against the final spreads"),
+    N_("unexplained"), N_("all explained"), N_("Copy paste"),
+    N_("No Pokémon on this team yet."), N_("Pokémon"), N_("Stats"), N_("Based on"),
+    N_("unknown"), N_("no data loaded for this Pokémon"), N_("interaction(s)"),
+    N_("usage only"), N_("teamsheet only"), N_("Showdown paste"),
+    N_("solved from interactions"), N_("you gave it"),
+    N_("inferred from usage / teamsheet"), N_("Sets rebuilt from the last solve."),
+    N_("Sets built from usage and the teamsheets. Log interactions and solve to pin them down."),
+    N_("No teams yet. Add one and paste a teamsheet. Open Team Sheets from the stream work fine, EVs and all missing."),
+    N_("Team name"), N_("optional"), N_("Delete team"),
+    N_("Paste a Showdown export or a pokepast.es link, then Import."),
+    N_("Import teamsheet"), N_("Clear roster"), N_("or add one Pokémon by name"),
+    N_("Add"), N_("Nothing imported yet."), N_("loading…"), N_("Remove"), N_("none"),
+    N_("(unknown)"), N_("(none)"), N_("blank = solve for it"),
+    N_("fully known, used as a reference"), N_("Paste something first."),
+    N_("Import failed."), N_("No Pokémon found in that paste."), N_("imported."),
+    N_("Looking up…"), N_("added."), N_("No Pokémon found for"), N_("incomplete"),
+    N_("crit"), N_("Expand"), N_("Collapse"), N_("Pick…"), N_("Move…"),
+    N_("No interactions logged. Add the first attack you remember. Even a rough percentage narrows things down."),
+    N_("HP before"), N_("HP after"), N_("Max HP (opt)"), N_("Fainted"), N_("Min %"),
+    N_("Max %"), N_("HP before %"), N_("HP after %"), N_("± tol %"), N_("Damage"),
+    N_("Ignore"),
+    N_("Leave the interaction logged but out of the solve. Useful for finding a contradictory reading."),
+    N_("Attack"), N_("Attacker"), N_("Move"), N_("or type"), N_("any move"),
+    N_("Defender"), N_("Read as"), N_("HP %"), N_("Exact HP"), N_("% range"),
+    N_("Context"), N_("Critical hit"), N_("Helping Hand"), N_("Reflect"),
+    N_("Light Screen"), N_("Aurora Veil"), N_("Friend Guard"), N_("Attacker Tera'd"),
+    N_("Defender Tera'd"), N_("Field"), N_("Weather"), N_("Terrain"), N_("Spread hit"),
+    N_("As on sheet"), N_("Only one target"), N_("Atk stage"), N_("SpA stage"),
+    N_("Def stage"), N_("SpD stage"), N_("More: items, abilities, status, multi-hit"),
+    N_("Item override"), N_("Ability override"), N_("Multi-hit hits"),
+    N_("BP override"), N_("Singles"), N_("Turns off the doubles spread reduction."),
+    N_("An ally or the opposing partner had it. The attacker's or defender's own is picked up automatically."),
+    N_("Flips an active aura from a 1.33x boost to a 0.75x cut."), N_("Note"),
+    N_("Turn / context"), N_("as on sheet"), N_("Tailwind"), N_("Paralysed"),
+    N_("Stage"), N_("Modifier"), N_("Speed"), N_("Order"), N_("Moved first"),
+    N_("Moved second"), N_("Could have been a speed tie"),
+    N_("Allows equal Speed, scored as the coin flip it is."), N_("First"), N_("Second"),
+    N_("All ratings"),
+    N_("There are no stats for the format of this case, so it opened in the one shown here."),
+    N_("The stats for the format of this case could not be loaded. Reload the page to try again."),
+    N_("Format changed. Reloading Pokémon data…"),
+    N_("Clear every team and interaction on this page?"), N_("Not a solver case file."),
+    N_("Case loaded."), N_("Delete this team and every interaction that uses it?"),
+    N_("No move found for"),
+    # Weather and status.
+    N_("Poisoned"), N_("Badly Poisoned"), N_("Paralyzed"), N_("Asleep"), N_("Frozen"),
+    N_("Sand"), N_("Snow"), N_("Hail"), N_("Harsh Sunshine"), N_("Heavy Rain"),
+    N_("Strong Winds"),
+]
+
+
 @app.context_processor
 def _inject_locale():
-    lang = str(get_locale())
-    js_i18n = {}
-    if lang != "en":
-        js_i18n = {s: gettext(s) for s in JS_UI_STRINGS}
-    return {"current_lang": lang, "languages": LANGUAGES, "js_i18n": js_i18n}
+    return {"current_lang": str(get_locale()), "languages": LANGUAGES,
+            "js_i18n": _js_texts(JS_UI_STRINGS)}
 
 
 # ─── Static asset cache busting ──────────────────────────────────────────
@@ -272,6 +447,12 @@ def month_label(month):
         return format_date(datetime.strptime(month, "%Y-%m"), "MMM yyyy")
     except ValueError:
         return month
+
+
+@app.template_filter("count_label")
+def count_label(number):
+    """479956 -> "479,956", or as the visitor's language writes it."""
+    return format_decimal(number)
 
 
 @app.after_request
@@ -504,17 +685,17 @@ def tournament_format_matches(tournament_format, page_format):
     return normalize_format(tournament_format) == normalize_format(page_format)
 
 
+# Megas whose name without the "-Mega" is not the name of what they evolve from.
+_MEGA_BASE_NAMES = {
+    "Floette-Mega": "Floette-Eternal",
+    "Meowstic-M-Mega": "Meowstic",
+    "Tatsugiri-Curly-Mega": "Tatsugiri",
+}
+
+
 def get_base_pokemon_name(name):
     """Strip Mega/Primal suffixes to get the base Pokemon name for tournament/replay lookup."""
-    # Exception: Floette-Mega's base form is Floette-Eternal, not Floette.
-    if name == "Floette-Mega":
-        return "Floette-Eternal"
-    return re.sub(r"-(Mega|Primal)(-[A-Z])?$", "", name)
-
-
-def is_transformed_pokemon(name):
-    """Check if a Pokemon name is a Mega or Primal form."""
-    return bool(re.search(r"-(Mega|Primal)(-[A-Z])?$", name))
+    return _MEGA_BASE_NAMES.get(name) or re.sub(r"-(Mega|Primal)(-[A-Z])?$", "", name)
 
 
 # Built after data load — maps "Charizard-Mega-X" -> "Charizardite X", etc.
@@ -615,7 +796,7 @@ def get_available_months():
     """Return sorted list of all available months (local + Smogon remote)."""
     local = set(get_local_months())
     remote = set(get_smogon_months())
-    return sorted(local | remote)
+    return sorted(local | remote | set(past_formats.months()))
 
 
 def get_latest_month():
@@ -655,11 +836,26 @@ _remote_format_cache_lock = threading.Lock()
 REMOTE_FORMAT_CACHE_MAX = 2
 
 
+class UsageStatsLate(Exception):
+    """The stats asked for did not come from Smogon or GitHub in time, so there
+    may well be some. What was still on its way is kept when it arrives."""
+
+
+def none_unless_late(month):
+    """What a page without usage stats for a month returns: None, as there are
+    none. Raises UsageStatsLate if they may only be late. A month that is here
+    (is_local_month) is never late: what it lacks does not exist."""
+    if upstream.missed() and not is_local_month(month):
+        raise UsageStatsLate
+    return None
+
+
 def fetch_remote_format_data(month, format_code, rating):
     """Fetch a full format JSON from Smogon and return its data dict. Cached.
 
     None when Smogon has no such month, format or rating, which its own lists
-    say without asking for the file, or when it could not be had in time.
+    say without asking for the file, or when it could not be had in time
+    (upstream.missed() tells which). {} when its file cannot be read.
     """
     key = (month, format_code, rating)
 
@@ -693,6 +889,19 @@ def fetch_remote_format_data(month, format_code, rating):
 
 
 def _fetch_remote_format_data(month, format_code, rating):
+    """The file's data dict, {} if there is none to be read, or None if Smogon
+    did not answer properly and may do so later."""
+    failed = False
+
+    def report():
+        # Beside the file, and gzipped in some months. None if there is none.
+        address = url.replace("/chaos/", "/").split(".json")[0] + ".txt"
+        for ending in ("", ".gz"):
+            resp = requests.get(address + ending, timeout=15)
+            if resp.status_code == 200:
+                return resp.content
+        return None
+
     # Try variants: base, DLC1, DLC2, H1, H2
     suffixes = ["", "-DLC1", "-DLC2", "-H1", "-H2"]
     for suffix in suffixes:
@@ -702,9 +911,12 @@ def _fetch_remote_format_data(month, format_code, rating):
             if resp.status_code == 200:
                 raw = gzip.decompress(resp.content)
                 data = json.loads(raw.decode("utf-8"))
-                return data
+                return old_months.modernize(data, month, report)
+            failed = failed or resp.status_code != 404
         except (requests.Timeout, requests.ConnectionError):
             return None  # Smogon is not answering: nine more tries won't help
+        except requests.RequestException:
+            failed = True  # it broke off halfway
         except Exception:
             continue
     # Fallback: try uncompressed
@@ -713,12 +925,15 @@ def _fetch_remote_format_data(month, format_code, rating):
         try:
             resp = requests.get(url, timeout=15)
             if resp.status_code == 200:
-                return json.loads(resp.text)
+                return old_months.modernize(json.loads(resp.text), month, report)
+            failed = failed or resp.status_code != 404
         except (requests.Timeout, requests.ConnectionError):
             return None
+        except requests.RequestException:
+            failed = True
         except Exception:
             continue
-    return None
+    return None if failed else {}
 
 
 # The formats of the last few remote months looked at: {month: {format: [ratings]}}
@@ -730,6 +945,10 @@ REMOTE_MONTHS_MAX = 6
 def get_remote_formats_for_month(month):
     """The formats and ratings Smogon has for a month: {format_code: [ratings]}.
     {} for a month it does not list, without asking it for one."""
+    known = past_formats.formats_in(month)
+    if known is not None:
+        return known
+
     def cached():
         with _remote_formats_lock:
             if month in _remote_formats:
@@ -811,7 +1030,7 @@ def fetch_index_data(format_code, rating, month=None):
         for name, poke in remote_data["data"].items():
             usage = poke.get("usage", 0)
             raw = poke.get("Raw count", 0)
-            # Pre-2015-12 data lacks the "usage" field — compute it
+            # Null where no battle carried any weight, as above
             if not usage and raw and num_battles:
                 usage = raw / (num_battles * 2)
             pokemon_index[name] = {"usage": usage, "raw": raw}
@@ -921,9 +1140,65 @@ def fuzzy_match(target, options):
     return normalized_options[matches[0]] if matches else None
 
 
+# Names Showdown has since changed, as older files have them, and names only
+# other sites use.
+# The closest match is not good enough: "Tauros-Paldea-Water" is nearer to the
+# Blaze Breed's name than to the Aqua Breed's.
+_RENAMED_POKEMON = {
+    "floetteeternalflower": "floetteeternal",
+    "taurospaldea": "taurospaldeacombat",
+    "taurospaldeafire": "taurospaldeablaze",
+    "taurospaldeawater": "taurospaldeaaqua",
+    "paldeantauros": "taurospaldeacombat",  # Limitless, when no breed is given
+    "mausholdthree": "maushold",            # RK9 events; the Family of Three
+    # The VGCPastes sheet's Megas. It does not give Tatsugiri's form.
+    "floetteeternalmega": "floettemega",
+    "meowsticmega": "meowsticmmega",
+    "tatsugirimega": "tatsugiricurlymega",
+}
+
+
+def whole_number(text):
+    """The whole number typed in text, or None if it is not one, or has more
+    digits than any number the site deals in.
+
+    isdigit() and isnumeric() are no check for int(): both let "²" through.
+    And int() takes no number of thousands of digits, SQLite none of 20."""
+    text = text.strip()
+    return int(text) if re.fullmatch(r"\d{1,9}", text) else None
+
+
+def species_key(pokemon_name):
+    """The pokedex's key for a name spelled right, whichever way its special
+    characters are written: "Mr. Mime", "Zygarde-10%", "Farfetch'd" with either
+    apostrophe, "Flabébé" with or without its accents."""
+    name = (pokemon_name or "").lower()
+    if not name.isascii():
+        name = unicodedata.normalize("NFKD", name)
+    key = re.sub(r"[^a-z0-9]+", "", name)
+    return _RENAMED_POKEMON.get(key, key)
+
+
+@lru_cache(maxsize=4096)
+def dex_key(pokemon_name):
+    """The pokedex's key for a Pokémon's name, or for the name closest to it."""
+    key = species_key(pokemon_name)
+    return key if key in pokedexEntries else fuzzy_match(pokemon_name, pokedexEntries.keys())
+
+
+@lru_cache(maxsize=2048)
+def base_species_key(pokemon_name):
+    """What to compare to find a usage page's Pokémon in teams: the key of its
+    name without a Mega or Primal suffix. The names themselves differ: usage
+    stats and the VGCPastes sheet write "Sirfetch'd" with a straight
+    apostrophe, tournament teams and the pokedex with a curly one."""
+    return species_key(get_base_pokemon_name(pokemon_name))
+
+
 def format_move_info(move_key, format_code):
     """A move's data as the format's generation has it. None if unknown."""
     source = championsMoveDetails if is_champions_format(format_code) else moveDetails
+    move_key = _RENAMED_MOVES.get(move_key, move_key)
     return battle_rules.move(move_key, source.get(move_key), format_code)
 
 
@@ -1015,8 +1290,10 @@ _PASTE_ATTR_RE = re.compile(
 )
 _PASTE_NATURE_RE = re.compile(r"^([A-Za-z]+)\s+Nature$", re.I)
 _PASTE_TRAILING_GENDER_RE = re.compile(r"\((m|f)\)\s*$", re.I)
-_PASTE_SPECIES_PAREN_RE = re.compile(r"\(([^)]+)\)\s*$")
-_PASTE_STAT_CHUNK_RE = re.compile(r"(\d+)\s*([A-Za-z]+)")
+# Neither of these may try again from every character of a long run of "(" or
+# of digits: 60,000 of them would keep the site busy for a minute.
+_PASTE_SPECIES_PAREN_RE = re.compile(r"\(([^()]+)\)\s*$")
+_PASTE_STAT_CHUNK_RE = re.compile(r"(?<!\d)(\d+)\s*([A-Za-z]+)")
 
 _PASTE_STAT_ALIASES = {
     "hp": 0,
@@ -1080,8 +1357,9 @@ def _paste_stat_line(value, default):
         if not match:
             continue
         index = _PASTE_STAT_ALIASES.get(_paste_key(match.group(2)))
-        if index is not None:
-            stats[index] = int(match.group(1))
+        number = whole_number(match.group(1))
+        if index is not None and number is not None:
+            stats[index] = number
     return stats
 
 
@@ -1134,7 +1412,8 @@ def parse_showdown_paste(text, format_code=""):
     warnings = []
     blocks = _paste_split_blocks(text)
     if len(blocks) > PASTE_MAX_SETS:
-        warnings.append(f"Only the first {PASTE_MAX_SETS} Pokémon were imported.")
+        warnings.append(gettext("Only the first {n} Pokémon were imported.")
+                        .replace("{n}", str(PASTE_MAX_SETS)))
         blocks = blocks[:PASTE_MAX_SETS]
 
     for block in blocks:
@@ -1143,7 +1422,7 @@ def parse_showdown_paste(text, format_code=""):
             continue
         species, matched = _paste_resolve_species(species_raw)
         if not matched:
-            warnings.append(f"Skipped unknown Pokémon: {species_raw}")
+            warnings.append(gettext("Skipped unknown Pokémon:") + " " + species_raw)
             continue
 
         ability = ""
@@ -1184,8 +1463,8 @@ def parse_showdown_paste(text, format_code=""):
                 ivs = _paste_stat_line(value, 31)
             elif field == "nature":
                 nature = value.capitalize()
-            elif field == "level" and value.isdigit():
-                level = int(value)
+            elif field == "level":
+                level = whole_number(value) or level
             elif field == "item" and not item_raw:
                 item_raw = value
 
@@ -1200,13 +1479,17 @@ def parse_showdown_paste(text, format_code=""):
             "level": level,
             "evs": evs,
             "ivs": ivs,
-            # Open teamsheets (Limitless) carry no spread -- flag it so the calc
-            # keeps its usage-based spread instead of zeroing the panel out.
-            "hasSpread": bool(nature) or any(evs),
             "hasIvs": any(iv != 31 for iv in ivs),
             "moves": moves,
             "unknownMoves": unknown_moves,
         })
+
+    # Open team sheets carry no EVs, and the Champions ones do carry natures.
+    # Flag it so the calc fills in usual EVs instead of 0 in every stat. A set
+    # without an EVs line really has 0 when others in the paste have one.
+    has_evs = any(any(s["evs"]) for s in sets)
+    for s in sets:
+        s["hasSpread"] = has_evs and (bool(s["nature"]) or any(s["evs"]))
 
     return sets, warnings
 
@@ -1214,7 +1497,11 @@ def parse_showdown_paste(text, format_code=""):
 def load_all_data():
     """Load all necessary data files into global variables."""
     global formatDisplayNames, availableFormats, spriteIndex, itemDetails, abilityDetails, moveDetails, championsMoveDetails, championsAbilityDetails, pokedexEntries
-    formatDisplayNames = load_data_file(build_data_path("meta_names.json")) or {}
+    past_formats.load(DATA_DIRECTORY)
+    formatDisplayNames = {
+        **past_formats.names,
+        **(load_data_file(build_data_path("meta_names.json")) or {}),
+    }
     # Build availableFormats from directory structure
     latest_month = get_latest_month()
     month_dir = os.path.join(DATA_DIRECTORY, latest_month)
@@ -1251,6 +1538,7 @@ def load_all_data():
     championsMoveDetails = load_data_file(build_data_path("champions_moves.json")) or moveDetails
     championsAbilityDetails = load_data_file(build_data_path("champions_abilities.json")) or abilityDetails
     pokedexEntries = load_data_file(build_data_path("pokedex.json")) or {}
+    dex_key.cache_clear()
     battle_rules.load(DATA_DIRECTORY)
 
 
@@ -1271,14 +1559,41 @@ def get_formats_for_month(month):
     return champions_game_format_list() + champions + others
 
 
+# What else people call a generation's games and its formats, for the search.
+_GENERATION_GAMES = {
+    1: "red blue yellow rby", 2: "gold silver crystal gsc",
+    3: "ruby sapphire emerald firered leafgreen adv rse frlg",
+    4: "diamond pearl platinum heartgold soulsilver dpp hgss",
+    5: "black white bw b2w2", 6: "xy omega ruby alpha sapphire oras",
+    7: "sun moon ultra sm usum", 8: "sword shield swsh", 9: "scarlet violet sv",
+}
+_SAME_NAMES = (
+    (r"Battle (Stadium|Spot) Singles", "bss"), (r"Battle (Stadium|Spot) Doubles", "bsd"),
+    (r"\bBSS\b", "battle stadium singles"), (r"\bReg\b", "regulation"),
+    (r"National Dex", "natdex"), (r"\bLC\b", "little cup"),
+    (r"\bBDSP\b", "brilliant diamond shining pearl"),
+)
+
+
+def format_search_text(code, name):
+    """What the format search looks in: the full name and its other names."""
+    words = [name]
+    if "Champions" not in name:
+        generation = battle_rules.generation(code)
+        words += [f"gen {generation} gen{generation}", _GENERATION_GAMES[generation]]
+    words += [also for pattern, also in _SAME_NAMES if re.search(pattern, name)]
+    words += [f"vgc{year} vgc20{year}" for year in re.findall(r"VGC 20(\d\d)", name)]
+    return " ".join(words).lower()
+
+
 def group_formats(formats):
     """Split [code, display name] pairs into the headed groups of the sidebar.
 
-    Returns [[heading, [[code, label, full name], ...]], ...]: Champions, the
+    Returns [[heading, [[code, label, search text], ...]], ...]: Champions, the
     newest generation, then the earlier ones. Under the first two headings the
     "[Gen 9]" in front of every name would only repeat the heading, so the label
-    drops it; the search still goes by the full name. The in-game formats are
-    left out, because they have a button of their own.
+    drops it. The in-game formats are left out, because they have a button of
+    their own.
     """
     rows = []
     for code, name in formats:
@@ -1296,13 +1611,72 @@ def group_formats(formats):
     groups = {"Champions": [], f"Gen {newest}": [], gettext("Earlier generations"): []}
     champions, current, earlier = groups.values()
     for code, name, tag, rest, gen in rows:
+        search = format_search_text(code, name)
         if "Champions" in tag:
-            champions.append([code, rest, name])
+            champions.append([code, rest, search])
         elif gen == newest:
-            current.append([code, rest, name])
+            current.append([code, rest, search])
         else:
-            earlier.append([code, f"{tag} {rest}".strip(), name])
+            earlier.append([code, f"{tag} {rest}".strip(), search])
     return [[heading, rows] for heading, rows in groups.items() if rows]
+
+
+def group_past_formats(rows):
+    """The sidebar's list of past formats, from past_formats.listing().
+
+    Returns [[heading, [[code, label, search text, month, month's label], ...]],
+    ...]: Champions, then each generation, the newest first.
+    """
+    groups = {}
+    for code, month, _ in rows:
+        name = formatDisplayNames.get(code, code)
+        tag = re.match(r"\[Gen \d+ ?([^\]]*)\] (.+)", name)
+        game, rest = tag.groups() if tag else ("", name)
+        # The heading says the generation; "BDSP" and the like it does not.
+        if game == "Champions":
+            order, heading, label = 99, "Champions", rest
+        else:
+            order = battle_rules.generation(code)
+            heading, label = f"Gen {order}", f"{game} {rest}".strip()
+        groups.setdefault((order, heading), []).append([
+            code, label.replace("Regulation ", "Reg "),
+            format_search_text(code, name), month, month_label(month),
+        ])
+    return [[heading, groups[order, heading]]
+            for order, heading in sorted(groups, reverse=True)]
+
+
+def add_format_lists(data):
+    """Add what the sidebar needs beyond the page's own data: the month's
+    formats, the months this format was played in with their battles, and the
+    month it opens on if it is a past format."""
+    code, latest = data["selected_format"][0], get_latest_month()
+    data["format_groups"] = group_formats(data["month_formats"])
+    data["latest_month"] = latest
+    data["has_past_formats"] = past_formats.index() is not None
+    data["format_months"], data["past_month"] = [], None
+    if not is_champions_game_format(code):
+        battles = dict(past_formats.battles(code))
+        # A month just added to the site, which the index does not have yet.
+        if battles and latest not in battles and has_ladder_usage(code):
+            info = fetch_index_data(code, "0", latest).get("info") or {}
+            battles[latest] = info.get("number of battles", 0)
+        data["format_months"] = sorted(map(list, battles.items()), reverse=True)
+        data["past_month"] = past_formats.opens_on(code, latest)
+    return data
+
+
+def page_month(format_code):
+    """The month a usage page is asked for, or None for the latest. A format
+    that is not played any more opens on its last busy month."""
+    month = request.args.get("month")
+    if not month and not has_ladder_usage(format_code):
+        # Only the index knows that month, so a format we know waits for it.
+        known = format_code in formatDisplayNames
+        if past_formats.index(needed=known) is None and known and upstream.missed():
+            raise UsageStatsLate
+        month = past_formats.opens_on(format_code, get_latest_month())
+    return month
 
 
 def is_champions_format(format_code):
@@ -1323,10 +1697,9 @@ def is_champions_format(format_code):
 # on anyone else staying online. When the branch is briefly unreachable the
 # app serves its own stale cache rather than falling back elsewhere.
 #
-# The static half of the index -- types, base stats, movepools -- is not
-# fetched either. It is rebuilt from public Showdown data by
-# updateChampionsIndex() and bundled at stats/champions_index_static.json;
-# get_champions_index merges the two.
+# The static half of the index -- types, base stats, movepools -- is
+# champions_roster.py's: a copy bundled by the monthly update, and what has
+# been added since from CHAMPIONS_RULES_URL. get_champions_index merges the two.
 #
 # CHAMPIONS_DATA_URL can point at a local directory server for development.
 CHAMPIONS_DATA_URL = os.environ.get(
@@ -1334,7 +1707,14 @@ CHAMPIONS_DATA_URL = os.environ.get(
     "https://raw.githubusercontent.com/PizzaTimeJoshua/munchstats/"
     "champions-data/champions/",
 )
-CHAMPIONS_STATIC_INDEX = "champions_index_static.json"
+# Showdown's Champions rules, published every day for the app's teambuilder by
+# update-builder-rules.yml. The site only takes the learnsets out of it.
+CHAMPIONS_RULES_URL = os.environ.get(
+    "CHAMPIONS_RULES_URL",
+    "https://raw.githubusercontent.com/PizzaTimeJoshua/munchstats/"
+    "mobile-packs/stats/builder/champions-rules.json",
+)
+CHAMPIONS_RULES_TTL = 6 * 60 * 60
 CHAMPIONS_CACHE_DIR = os.path.join("cache", "champions")
 os.makedirs(CHAMPIONS_CACHE_DIR, exist_ok=True)
 # How long before re-asking the branch. Kept short because the check is
@@ -1416,20 +1796,23 @@ def champions_data_get(path, cache_key, cache_missing=True):
     cached = _champions_cache_read(cache_key)
     if cached is not None:
         return cached
-    _refresh_champions(path, cache_key, cache_missing)
+    _refresh_champions(CHAMPIONS_DATA_URL + path, cache_key, cache_missing)
     return _champions_cache_read(cache_key, allow_stale=True)
 
 
-def _refresh_champions(path, cache_key, cache_missing=True):
+def _refresh_champions(url, cache_key, cache_missing=True):
     upstream.refresh(
         ("champions", cache_key),
-        lambda: _fetch_champions(path, cache_key, cache_missing),
+        lambda: _fetch_champions(url, cache_key, cache_missing),
         have_copy=os.path.exists(_champions_cache_path(cache_key)),
     )
 
 
-def _fetch_champions(path, cache_key, cache_missing):
-    """Bring a cached capture file up to date. True if GitHub answered."""
+def _fetch_champions(url, cache_key, cache_missing, keep=None):
+    """Bring a cached file up to date. True if GitHub answered.
+
+    keep(data) picks what to store of it, and returns None if it is no good.
+    """
     cached = _champions_cache_path(cache_key)
     # Sidecar: its contents are the last ETag, its mtime the last check.
     marker = cached + ".etag"
@@ -1442,7 +1825,7 @@ def _fetch_champions(path, cache_key, cache_missing):
             etag = ""
 
     resp = requests.get(
-        CHAMPIONS_DATA_URL + path,
+        url,
         timeout=(5, 10),
         headers={
             "User-Agent": "MunchStats (+https://munchstats.com)",
@@ -1454,7 +1837,12 @@ def _fetch_champions(path, cache_key, cache_missing):
         os.utime(cached, None)
         return True
     if resp.status_code == 200:
-        _champions_cache_write(cache_key, resp.json())
+        data = resp.json()
+        if keep:
+            data = keep(data)
+            if data is None:
+                return False
+        _champions_cache_write(cache_key, data)
         new_etag = resp.headers.get("ETag", "")
         if new_etag:
             with open(marker, "w", encoding="utf-8") as f:
@@ -1466,24 +1854,33 @@ def _fetch_champions(path, cache_key, cache_missing):
     return False
 
 
-_champions_static_mem = None
+_champions_learnsets_read = None  # mtime of the copy the roster has
 
 
-def load_champions_static():
-    """The bundled static index, as {showdownId: entry}. Empty if absent."""
-    global _champions_static_mem
-    if _champions_static_mem is None:
-        try:
-            with open(build_data_path(CHAMPIONS_STATIC_INDEX), "r",
-                      encoding="utf-8") as f:
-                _champions_static_mem = json.load(f).get("pokemon") or {}
-        except Exception:
-            _champions_static_mem = {}
-    return _champions_static_mem
+def refresh_champions_roster():
+    """Put into champions_roster what Showdown added since the monthly update.
+    There is always the bundled roster to go on with."""
+    global _champions_learnsets_read
+    path = _champions_cache_path("learnsets")
+    mtime = os.path.getmtime(path) if os.path.exists(path) else None
+    if mtime is None or time.time() - mtime > CHAMPIONS_RULES_TTL:
+        upstream.refresh(
+            ("champions", "learnsets"),
+            lambda: _fetch_champions(CHAMPIONS_RULES_URL, "learnsets", False,
+                                     keep=champions_roster.learnsets_in),
+            have_copy=True,
+        )
+        mtime = os.path.getmtime(path) if os.path.exists(path) else None
+    if mtime is not None and mtime != _champions_learnsets_read:
+        learnsets = _champions_cache_read("learnsets", allow_stale=True)
+        if learnsets:
+            champions_roster.add(learnsets, pokedexEntries, moveDetails)
+        _champions_learnsets_read = mtime
 
 
-# The index is ~7MB; memoize the parsed copy in-process, keyed on cache mtime.
-_champions_index_mem = {"mtime": None, "index": None}
+# Memoize the parsed copy in-process, keyed on cache mtime and on the roster
+# merged into it.
+_champions_index_mem = {"mtime": None, "roster": None, "index": None}
 
 
 def get_champions_index():
@@ -1491,16 +1888,19 @@ def get_champions_index():
     path = _champions_cache_path("index")
     mtime = os.path.getmtime(path) if os.path.exists(path) else None
     if mtime is None or time.time() - mtime > CHAMPIONS_CACHE_TTL:
-        _refresh_champions("index.json", "index", cache_missing=False)
+        _refresh_champions(CHAMPIONS_DATA_URL + "index.json", "index", cache_missing=False)
         mtime = os.path.getmtime(path) if os.path.exists(path) else None
-    if _champions_index_mem["index"] is not None and _champions_index_mem["mtime"] == mtime:
-        return _champions_index_mem["index"]
+    refresh_champions_roster()
+    roster = champions_roster.current()
+    held = _champions_index_mem
+    if held["index"] is not None and held["mtime"] == mtime and held["roster"] is roster:
+        return held["index"]
     data = _champions_cache_read("index", allow_stale=True)
     # The published index carries usage only -- ranks per format. Types, base
-    # stats and movepools come from the bundled static file, keyed on
-    # showdownId, so a Pokémon missing from one still renders from the other
-    # rather than disappearing.
-    static = load_champions_static()
+    # stats and movepools come from the roster, keyed on showdownId, so a
+    # Pokémon missing from one still renders from the other rather than
+    # disappearing.
+    static = roster.pokemon
     if data and static:
         for entry in data.get("pokemon") or []:
             s = static.get(entry.get("showdownId") or "")
@@ -1513,7 +1913,7 @@ def get_champions_index():
                     summary.setdefault(field, s[field])
     if not data:
         return None
-    _champions_index_mem.update({"mtime": mtime, "index": data})
+    _champions_index_mem.update({"mtime": mtime, "roster": roster, "index": data})
     return data
 
 
@@ -1677,18 +2077,19 @@ def _champions_legal_abilities(entry):
     return legal
 
 
-_champions_learnable_memo = {}
+_champions_learnable_memo = (None, {})  # the index, and what was read from it
 
 
 def _champions_learnable_moves(pokemon_name):
     """Legal move names for a Showdown-named Pokémon, {normalized: display},
     from the Champions index learnsets (the tournament metas are all
     Champions formats). Returns {} when the index is unavailable."""
+    global _champions_learnable_memo
     idx = get_champions_index()
     if not idx:
         return {}
-    by_id = _champions_learnable_memo.get(id(idx))
-    if by_id is None:
+    made_from, by_id = _champions_learnable_memo
+    if made_from is not idx:
         by_id = {}
         for e in idx.get("pokemon") or []:
             sid = e.get("showdownId") or ""
@@ -1698,8 +2099,7 @@ def _champions_learnable_moves(pokemon_name):
                     re.sub(r"[^a-z0-9]+", "", m.lower()): m for m in moves
                 }
         # The index refreshes every few hours; keep only the current one.
-        _champions_learnable_memo.clear()
-        _champions_learnable_memo[id(idx)] = by_id
+        _champions_learnable_memo = (idx, by_id)
     key = re.sub(r"[^a-z0-9]+", "", pokemon_name.lower())
     learnable = by_id.get(key)
     if learnable is None:
@@ -2031,6 +2431,29 @@ def calculate_spread_stats(base_list, nature, evs, format_code):
     return stats, ivs
 
 
+# What Showdown has since renamed or dropped, as older files have it.
+_RENAMED_MOVES = {"vicegrip": "visegrip"}
+_DROPPED_ITEMS = {"energypowder": {"name": "Energy Powder"}}
+
+
+def find_out_of_place(key):
+    """An item, ability or move that its own list does not have. In a few
+    formats they trade places: Fortemons holds moves as items, Trademarked has
+    moves for abilities, and in Pokemoves a Pokémon is a move. None if it is in
+    no list, as an empty slot is."""
+    for known in (itemDetails, abilityDetails, moveDetails, pokedexEntries, _DROPPED_ITEMS):
+        if key in known:
+            return known[key]
+    return None
+
+
+def total_teams(pokemon_data):
+    """How many teams had a Pokémon, which is what 100% stands for. At a high
+    rating a team counts for less than one, so a rare Pokémon's can add up to
+    less than one as well."""
+    return sum(pokemon_data.get("Abilities", {"Unknown": 1}).values()) or 1
+
+
 def compile_top_data(pokemon_data, pokemon_name, category, format_code="", base_stats=[]):
     """Compile and return the requested category data for a given Pokémon."""
     if not pokemon_data:
@@ -2038,7 +2461,7 @@ def compile_top_data(pokemon_data, pokemon_name, category, format_code="", base_
 
     # Branch for 'Stats' and 'Types'
     if category in ["Stats", "Types"]:
-        matched_name = fuzzy_match(pokemon_name, pokedexEntries.keys())
+        matched_name = dex_key(pokemon_name)
         if not matched_name:
             return []
         entry = pokedexEntries[matched_name]
@@ -2079,10 +2502,7 @@ def compile_top_data(pokemon_data, pokemon_name, category, format_code="", base_
             for spread_key, weight in pokemon_data.get("Spreads", {}).items():
                 nature = spread_key.split(":")[0]
                 nature_weights[nature] = nature_weights.get(nature, 0) + weight
-        total_weight = max(
-            sum(pokemon_data.get("Abilities", {"Unknown": 1}).values()),
-            1,
-        )
+        total_weight = total_teams(pokemon_data)
         sorted_natures = sorted(
             nature_weights.keys(), key=lambda x: nature_weights[x], reverse=True
         )[:10]
@@ -2099,10 +2519,7 @@ def compile_top_data(pokemon_data, pokemon_name, category, format_code="", base_
     if category == "Graph":
         graph_stats = {stat: {} for stat in STAT_KEYS}
         spreads = pokemon_data.get("Spreads", {})
-        total_weight = max(
-            sum(pokemon_data.get("Abilities", {"Unknown": 1}).values()),
-            1,
-        )
+        total_weight = total_teams(pokemon_data)
         for spread, weight in spreads.items():
             nature, ev_text = spread.split(":")[:2]
             stats, _ = calculate_spread_stats(
@@ -2128,14 +2545,18 @@ def compile_top_data(pokemon_data, pokemon_name, category, format_code="", base_
     # Branch for 'Moves'
     if category == "Moves":
         moves = pokemon_data.get("Moves", {})
-        total_weight = max(
-            sum(pokemon_data.get("Abilities", {"Unknown": 1}).values()),
-            1,
-        )
+        total_weight = total_teams(pokemon_data)
         sorted_moves = sorted(moves.keys(), key=lambda m: moves[m], reverse=True)[:10]
         result = []
         for move in sorted_moves:
-            move_info = format_move_info(move, format_code) or {
+            usage_percent = "{:.3f}".format(round(moves[move] / total_weight * 100, 3))
+            move_info = format_move_info(move, format_code)
+            out_of_place = None if move_info else find_out_of_place(move)
+            if out_of_place:
+                result.append([
+                    out_of_place["name"], usage_percent, out_of_place.get("desc", "No info.")])
+                continue
+            move_info = move_info or {
                 "name": "Nothing",
                 "type": "",
                 "category": "",
@@ -2144,7 +2565,6 @@ def compile_top_data(pokemon_data, pokemon_name, category, format_code="", base_
                 "priority": 0,
                 "desc": "No info.",
             }
-            usage_percent = "{:.3f}".format(round(moves[move] / total_weight * 100, 3))
             move_text = (
                 f"{move_info.get('type', '')} ({move_info.get('category', '')})\n"
                 f"Base Power: "
@@ -2159,11 +2579,12 @@ def compile_top_data(pokemon_data, pokemon_name, category, format_code="", base_
 
     # Branch for 'Teammates'
     if category == "Teammates":
-        teammates = pokemon_data.get("Teammates", {})
-        total_weight = max(
-            sum(pokemon_data.get("Abilities", {"Unknown": 1}).values()),
-            1,
-        )
+        # "empty" is a slot without a Pokémon.
+        teammates = {
+            mate: times for mate, times in pokemon_data.get("Teammates", {}).items()
+            if mate != "empty"
+        }
+        total_weight = total_teams(pokemon_data)
         # Hot Fix for Teammmate Usage
         if total_weight < sum(teammates.values()) / 6:
             total_weight = sum(teammates.values()) / 6
@@ -2182,41 +2603,41 @@ def compile_top_data(pokemon_data, pokemon_name, category, format_code="", base_
     # Branch for 'Items'
     if category == "Items":
         items = pokemon_data.get("Items", {})
-        total_weight = max(sum(items.values()), 1)
+        total_weight = sum(items.values()) or 1
         sorted_items = sorted(items.keys(), key=lambda x: items[x], reverse=True)[:10]
-        return [
-            [
-                itemDetails.get(item, {"name": "Nothing"})["name"],
+        result = []
+        for item in sorted_items:
+            info = itemDetails.get(item) or find_out_of_place(item) or {"name": "Nothing"}
+            result.append([
+                info["name"],
                 "{:.3f}".format(round(items[item] / total_weight * 100, 3)),
-                itemDetails.get(item, {"desc": "No info."}).get("desc", "No info."),
-                divmod(itemDetails.get(item, {"spritenum": 0})["spritenum"], 16),
-            ]
-            for item in sorted_items
-        ]
+                info.get("desc", "No info."),
+                divmod(info.get("spritenum", 0), 16),
+            ])
+        return result
 
     # Branch for 'Abilities'
     if category == "Abilities":
         abilities_source = championsAbilityDetails if is_champions_format(format_code) else abilityDetails
         abilities = pokemon_data.get("Abilities", {})
-        total_weight = max(sum(abilities.values()), 1)
+        total_weight = sum(abilities.values()) or 1
         sorted_abilities = sorted(
             abilities.keys(), key=lambda x: abilities[x], reverse=True
         )[:10]
-        return [
-            [
-                abilities_source.get(ability, {"name": "Nothing"})["name"],
+        result = []
+        for ability in sorted_abilities:
+            info = abilities_source.get(ability) or find_out_of_place(ability) or {"name": "Nothing"}
+            result.append([
+                info["name"],
                 "{:.1f}".format(round(abilities[ability] / total_weight * 100, 1)),
-                abilities_source.get(ability, {"desc": "No info."}).get(
-                    "desc", "No info."
-                ),
-            ]
-            for ability in sorted_abilities
-        ]
+                info.get("desc", "No info."),
+            ])
+        return result
 
     # Branch for 'Spreads'
     if category == "Spreads":
         spreads = pokemon_data.get("Spreads", {})
-        total_spread_weight = max(sum(spreads.values()), 1)
+        total_spread_weight = sum(spreads.values()) or 1
         sorted_spreads = sorted(
             spreads.keys(), key=lambda s: spreads[s], reverse=True
         )[:15]
@@ -2230,10 +2651,7 @@ def compile_top_data(pokemon_data, pokemon_name, category, format_code="", base_
         # Initialize dictionary for EVs by category.
         ev_data = {"atk": {}, "spa": {}, "spe": {}, "hp_def": {}, "hp_spd": {}}
         spreads = pokemon_data.get("Spreads", {})
-        total_count = max(
-            sum(pokemon_data.get("Abilities", {"Unknown": 1}).values()),
-            1,
-        )
+        total_count = total_teams(pokemon_data)
         # Define nature lists.
         attack_natures = ["Naughty", "Adamant", "Lonely", "Brave"]
         defense_natures = ["Bold", "Relaxed", "Impish", "Lax"]
@@ -2336,7 +2754,7 @@ def compile_top_data(pokemon_data, pokemon_name, category, format_code="", base_
     # Branch for 'Tera Types'
     if category == "Tera Types":
         tera_types = pokemon_data.get("Tera Types", {})
-        total_tera_types_weight = max(sum(tera_types.values()), 1)
+        total_tera_types_weight = sum(tera_types.values()) or 1
         sorted_tera_types = sorted(
             tera_types.keys(), key=lambda s: tera_types[s], reverse=True
         )[:15]
@@ -2378,10 +2796,7 @@ def compile_top_data(pokemon_data, pokemon_name, category, format_code="", base_
         ]
 
     # Default branch:
-    total_weight = max(
-        sum(pokemon_data.get("Abilities", {"Unknown": 1}).values()),
-        1,
-    )
+    total_weight = total_teams(pokemon_data)
     sorted_keys = sorted(
         pokemon_data.keys(),
         key=lambda key: (
@@ -2402,10 +2817,50 @@ def compile_top_data(pokemon_data, pokemon_name, category, format_code="", base_
     ]
 
 
+def compile_pokemon_details(poke_data, pokemon_name, format_code):
+    """Everything the usage page shows of one Pokémon in a format."""
+    base_stats = compile_top_data(poke_data, pokemon_name, "Stats", format_code)
+    return {
+        "base_stats": base_stats,
+        "pokemon_types": compile_top_data(poke_data, pokemon_name, "Types", format_code),
+        "moves_list": compile_top_data(poke_data, pokemon_name, "Moves", format_code),
+        "teammates_list": compile_top_data(poke_data, pokemon_name, "Teammates"),
+        "items_list": compile_top_data(poke_data, pokemon_name, "Items"),
+        "abilities_list": compile_top_data(
+            poke_data, pokemon_name, "Abilities", format_code
+        ),
+        "spreads_list": compile_top_data(poke_data, pokemon_name, "Spreads"),
+        "natures_list": compile_top_data(poke_data, pokemon_name, "Natures"),
+        "evs_list": compile_top_data(poke_data, pokemon_name, "EVs"),
+        "counters_list": compile_top_data(
+            poke_data, pokemon_name, "Checks and Counters"
+        ),
+        "tera_types_list": compile_top_data(poke_data, pokemon_name, "Tera Types"),
+        "graph_data": compile_top_data(
+            poke_data, pokemon_name, "Graph", format_code, base_stats
+        ),
+    }
+
+
+def prepared_ratings(format_code, month):
+    """The ratings of a past format in its last busy month, which is prepared
+    (past_formats.py), and [] for any other month."""
+    return [] if is_local_month(month) else past_formats.ratings(format_code, month)
+
+
+def prepared_pokemon_details(payload):
+    """The same, from a past format's pack (past_formats.look_up)."""
+    details = {field: payload[field] for field in mobile_api.POKEMON_FIELDS}
+    graph = payload.get(mobile_api.GRAPH_FIELD) or [[] for _ in STAT_KEYS]
+    details["graph_data"] = json.dumps(graph, separators=(",", ":"))
+    return details
+
+
 def get_pokemon_sprite(pokemon_name):
     """Return sprite coordinates as a tuple (row, col) for a given PokAcmon name."""
     word = pokemon_name.lower()
     word = re.sub(r"[^a-z0-9]+", "", word)
+    word = _RENAMED_POKEMON.get(word, word)
     if word in spriteIndex.keys():
         sprite_num = spriteIndex[word]
     elif word in pokedexEntries.keys():
@@ -2426,6 +2881,7 @@ build_mega_item_lookup()
 if os.environ.get("MUNCHSTATS_NO_WARM") != "1":
     limitless_stats.warm_cache_async(pokedexEntries)
     vgcpastes.warm_cache_async()
+    threading.Thread(target=past_formats.index, daemon=True).start()
 
 
 @app.route("/robots.txt")
@@ -2441,12 +2897,13 @@ def about():
 # Bumped by hand whenever the policy text below materially changes -- Play
 # Console and the app both link here, and the date is what tells a reader
 # (and a reviewer) which version they're looking at.
-PRIVACY_LAST_UPDATED = "December 31, 2026"
+PRIVACY_LAST_UPDATED = datetime(2026, 12, 31)
 
 
 @app.route("/privacy/")
 def privacy():
-    return render_template("privacy.html", privacy_updated=PRIVACY_LAST_UPDATED)
+    return render_template("privacy.html",
+                           privacy_updated=format_date(PRIVACY_LAST_UPDATED, "long"))
 
 
 def compile_page_data(format_code, rating_threshold="", pokemon_name="", month=None,
@@ -2466,6 +2923,8 @@ def compile_page_data(format_code, rating_threshold="", pokemon_name="", month=N
     # Get formats available for this month
     month_formats = get_formats_for_month(month)
     month_format_codes = {f[0] for f in month_formats}
+    if format_code not in month_format_codes:
+        none_unless_late(month)  # not before taking another format instead
 
     default_format = DEFAULT_META
     chosen_format = format_code if format_code in month_format_codes else default_format
@@ -2481,49 +2940,54 @@ def compile_page_data(format_code, rating_threshold="", pokemon_name="", month=N
     display_name = formatDisplayNames.get(chosen_format, chosen_format)
     selected_format = [chosen_format, display_name]
 
-    rating_options = get_valid_rating_thresholds(chosen_format, month)
+    prepared = prepared_ratings(chosen_format, month)
+    rating_options = prepared or get_valid_rating_thresholds(chosen_format, month)
     if not rating_options:
-        return None
+        return none_unless_late(month)
 
     chosen_rating = (
         rating_threshold if rating_threshold in rating_options else rating_options[-1]
     )
 
-    # Load index for sidebar pokemon list
-    index_data = fetch_index_data(chosen_format, chosen_rating, month)
-    if not index_data or not index_data.get("pokemon"):
-        return None
+    def choose(names):
+        """The Pokémon asked for, or the most used one."""
+        asked = pokemon_name and pokemon_name != "No Pokemon"
+        return asked and fuzzy_match(pokemon_name, names) or names[0]
 
-    pokemon_index = index_data["pokemon"]
-    sorted_pokemon = sorted(
-        pokemon_index.keys(), key=lambda name: pokemon_index[name]["usage"], reverse=True
-    )
-    default_pokemon = sorted_pokemon[0] if sorted_pokemon else ""
-
-    if pokemon_name and pokemon_name != "No Pokemon":
-        matched_pokemon = fuzzy_match(pokemon_name, pokemon_index.keys())
-        if matched_pokemon:
-            default_pokemon = matched_pokemon
+    # Every Pokémon's usage in percent, the most used first
+    found = prepared and past_formats.look_up(chosen_format, month, chosen_rating, choose)
+    if found:
+        usage, default_pokemon, payload = found
+    else:
+        index_data = fetch_index_data(chosen_format, chosen_rating, month)
+        if not index_data or not index_data.get("pokemon"):
+            return none_unless_late(month)
+        pokemon_index = index_data["pokemon"]
+        usage = {
+            name: round(pokemon_index[name]["usage"] * 100, 2)
+            for name in sorted(
+                pokemon_index, key=lambda name: pokemon_index[name]["usage"], reverse=True
+            )
+        }
+        default_pokemon = choose(list(usage))
+    sorted_pokemon = list(usage)
 
     if default_pokemon == "":
-        return None
+        return none_unless_late(month)
 
     # Load individual pokemon data
-    poke_data = fetch_pokemon_data(chosen_format, chosen_rating, default_pokemon, month)
-    if not poke_data:
-        return None
+    if found:
+        details = prepared_pokemon_details(payload)
+    else:
+        poke_data = fetch_pokemon_data(chosen_format, chosen_rating, default_pokemon, month)
+        if not poke_data:
+            return none_unless_late(month)
+        details = compile_pokemon_details(poke_data, default_pokemon, chosen_format)
 
-    try:
-        rank = sorted_pokemon.index(default_pokemon) + 1
-    except ValueError:
-        rank = "N/A"
-    usage_percent = round(
-        pokemon_index.get(default_pokemon, {}).get("usage", 0) * 100, 2
-    )
     current_pokemon_data = [
         default_pokemon,
-        usage_percent,
-        rank,
+        usage[default_pokemon],
+        sorted_pokemon.index(default_pokemon) + 1,
         get_pokemon_sprite(default_pokemon),
     ]
 
@@ -2563,32 +3027,11 @@ def compile_page_data(format_code, rating_threshold="", pokemon_name="", month=N
             return "down"
         return "same"
 
-    base_stats = compile_top_data(poke_data, default_pokemon, "Stats", chosen_format)
-    pokemon_types = compile_top_data(poke_data, default_pokemon, "Types", chosen_format)
-    moves_list = compile_top_data(
-        poke_data, default_pokemon, "Moves", chosen_format
-    )
-    teammates_list = compile_top_data(poke_data, default_pokemon, "Teammates")
-    items_list = compile_top_data(poke_data, default_pokemon, "Items")
-    abilities_list = compile_top_data(
-        poke_data, default_pokemon, "Abilities", chosen_format
-    )
-    spreads_list = compile_top_data(poke_data, default_pokemon, "Spreads")
-    natures_list = compile_top_data(poke_data, default_pokemon, "Natures")
-    evs_list = compile_top_data(poke_data, default_pokemon, "EVs")
-    counters_list = compile_top_data(
-        poke_data, default_pokemon, "Checks and Counters"
-    )
-    graph_data = compile_top_data(
-        poke_data, default_pokemon, "Graph", chosen_format, base_stats
-    )
-    tera_types_list = compile_top_data(poke_data, default_pokemon, "Tera Types")
-
     return {
         "pokemon_names": [
             [
                 name,
-                "{:.2f}".format(round(pokemon_index[name]["usage"] * 100, 2)),
+                "{:.2f}".format(usage[name]),
                 get_pokemon_sprite(name),
                 get_trend_direction(name) if month == get_latest_month() else "",
             ]
@@ -2599,20 +3042,9 @@ def compile_page_data(format_code, rating_threshold="", pokemon_name="", month=N
         "selected_rating": chosen_rating,
         "selected_month": month,
         "available_months": get_available_months(),
-        "base_stats": base_stats,
-        "pokemon_types": pokemon_types,
-        "moves_list": moves_list,
-        "teammates_list": teammates_list,
-        "items_list": items_list,
-        "abilities_list": abilities_list,
-        "spreads_list": spreads_list,
-        "natures_list": natures_list,
-        "evs_list": evs_list,
-        "counters_list": counters_list,
+        **details,
         "current_pokemon": current_pokemon_data,
         "rating_options": rating_options,
-        "tera_types_list": tera_types_list,
-        "graph_data": graph_data,
         "is_champions": is_champions_format(chosen_format),
         "is_champions_game": False,
         "battle_rules": battle_rules.summary(chosen_format),
@@ -2623,7 +3055,7 @@ def compile_page_data(format_code, rating_threshold="", pokemon_name="", month=N
         "show_trend": sum(1 for v in trend_usage if v is not None and v > 0) >= 2,
         "has_tournament_data": has_top_teams_data(chosen_format),
         "has_replay_data": chosen_format in REPLAY_FORMATS,
-        "is_transformed": is_transformed_pokemon(default_pokemon),
+        "is_transformed": is_form_not_in_replays(default_pokemon),
     }
 
 
@@ -2677,7 +3109,7 @@ def display_pokemon_page(format_code, rating_threshold="", pokemon_name=""):
         # Send legacy /championsdoubles/0/x URLs to the clean /champions/... path.
         slug = CHAMPIONS_GAME_FORMATS[format_code].lower()
         return redirect(url_for("champions_page", fmt=slug, pokemon_name=pokemon_name))
-    month = request.args.get("month", None)
+    month = page_month(format_code)
     data = compile_page_data(format_code, rating_threshold, pokemon_name, month)
     if data is None:
         return redirect(
@@ -2719,9 +3151,7 @@ def display_pokemon_page(format_code, rating_threshold="", pokemon_name=""):
             "og_card": "summary_large_image",
         }
 
-    return render_template(
-        "index.html", **data, format_groups=group_formats(data["month_formats"]), **og
-    )
+    return render_template("index.html", **add_format_lists(data), **og)
 
 
 # Slug (doubles/singles) -> app format code, for the clean /champions/ URLs.
@@ -2762,47 +3192,45 @@ def champions_page(fmt="doubles", pokemon_name=""):
             ),
             "og_card": "summary_large_image",
         }
-    return render_template(
-        "index.html", **data, format_groups=group_formats(data["month_formats"]), **og
-    )
+    return render_template("index.html", **add_format_lists(data), **og)
 
 
 @lru_cache(maxsize=2)
 def _champions_release_pool(month):
-    """Lowercased species seen in any Champions format in a given month.
+    """Species seen in any Champions format in a given month, {key: name}.
 
     The Showdown dex still marks shipped Champions Megas as isNonstandard
     "Future", so play anywhere in the game is the only release signal there is.
     A few hundred names per month, so caching two of them is cheap.
     """
+    names = {}
     if not is_local_month(month):
-        return frozenset()
+        return names
     root = os.path.join(DATA_DIRECTORY, month)
-    names = set()
     for fmt in os.listdir(root):
         if not is_champions_format(fmt) or not os.path.isdir(os.path.join(root, fmt)):
             continue
         index = (fetch_index_data(fmt, "0", month) or {}).get("pokemon") or {}
-        names.update(k.lower() for k in index)
-    return frozenset(names)
+        names.update((species_key(k), k) for k in index)
+    return names
 
 
 def _species_pool(format_code, rating, month, current_names):
-    """Lowercased species that exist in this format, for form filtering.
+    """Species that exist in this format, {key: name as the stats have it}.
 
     Smogon cuts each rating tier independently, so a form can be listed at 1760
     and missing from the unrestricted tier — the pool is the union of the tier
     being viewed and the unrestricted one. Remote months would have to download
     a whole chaos file to add the latter, so they get the viewed tier alone.
     """
-    pool = {name.lower() for name in current_names}
+    pool = {species_key(name): name for name in current_names}
     if not is_local_month(month):
         return pool
     if str(rating) != "0":
         index = (fetch_index_data(format_code, "0", month) or {}).get("pokemon") or {}
-        pool.update(k.lower() for k in index)
+        pool = {**{species_key(k): k for k in index}, **pool}
     if is_champions_format(format_code):
-        pool |= _champions_release_pool(month)
+        pool = {**_champions_release_pool(month), **pool}
     return pool
 
 
@@ -2841,17 +3269,21 @@ def _ratings_with_data(format_code, pokemon_name, month):
     return found
 
 
-def _filter_forme_order(forme_order_raw, base_entry, pokemon_index_lower, format_code):
+def _filter_forme_order(forme_order_raw, base_entry, species_pool, format_code):
     """Keep forms that have usage data OR differ mechanically from the base form.
-    Exclude Illegal-tier forms (unreleased) unless in Champions format."""
+    Exclude Illegal-tier forms (unreleased) unless in Champions format.
+
+    Names are spelled as in the stats where those have them, like the name of
+    the Pokémon itself, so the page finds it in this list."""
     champions = is_champions_format(format_code)
     old_generation = battle_rules.generation(format_code) < battle_rules.CURRENT_GENERATION
     result = []
-    for position, f in enumerate(forme_order_raw):
-        if f.lower() in pokemon_index_lower:
-            result.append(f)
+    # Showdown repeats a form that exists with two abilities (Zygarde-10%).
+    for position, f in enumerate(dict.fromkeys(forme_order_raw)):
+        dex_key = species_key(f)
+        if dex_key in species_pool:
+            result.append(species_pool[dex_key])
             continue
-        dex_key = f.lower().replace(" ", "").replace("-", "")
         entry = battle_rules.species(dex_key, pokedexEntries.get(dex_key, {}), format_code)
         if not entry:
             continue
@@ -2897,9 +3329,9 @@ def _forme_differs(entry, base_entry):
 
 
 def _index_lookup(pokemon_index, name):
-    """The usage-index key matching a species name exactly, ignoring case."""
-    key = name.lower()
-    return next((k for k in pokemon_index if k.lower() == key), None)
+    """The usage-index key that names this species, or None."""
+    key = species_key(name)
+    return next((k for k in pokemon_index if species_key(k) == key), None)
 
 
 def _battle_only_origins(dex_entry):
@@ -2940,10 +3372,11 @@ def _pokedex_only_calc_data(format_code, rating, month, dex_entry, pokemon_index
     Base stats and typing come from the pokedex; the spread is a neutral
     placeholder so the defender has real HP and defenses instead of zeros.
     """
-    dex_key = re.sub(r"[^a-z0-9]+", "", dex_entry.get("name", "").lower())
+    dex_key = species_key(dex_entry.get("name", ""))
     dex_entry = battle_rules.species(dex_key, dex_entry, format_code)
     generation = battle_rules.generation(format_code)
-    display_name = dex_entry.get("name", "")
+    species_pool = _species_pool(format_code, rating, month, pokemon_index)
+    display_name = species_pool.get(dex_key) or dex_entry.get("name", "")
     base_stats_dict = dex_entry.get("baseStats", {})
     pokemon_types = dex_entry.get("types", ["Normal"])
     pokemon_weightkg = dex_entry.get("weightkg", 0)
@@ -2953,14 +3386,13 @@ def _pokedex_only_calc_data(format_code, rating, month, dex_entry, pokemon_index
     champions = is_champions_format(format_code)
     # Build formeOrder from base species, filtered to mechanically distinct forms
     base_species = dex_entry.get("baseSpecies", "")
-    base_dex_key = base_species.lower().replace(" ", "").replace("-", "") if base_species else None
+    base_dex_key = species_key(base_species) if base_species else None
     base_dex = pokedexEntries.get(base_dex_key, {}) if base_dex_key else {}
     forme_base_entry = (
         battle_rules.species(base_dex_key, base_dex, format_code) if base_dex else dex_entry
     )
     forme_order_raw = base_dex.get("formeOrder", []) or dex_entry.get("formeOrder", [])
-    pokemon_index_lower = _species_pool(format_code, rating, month, pokemon_index)
-    forme_order = _filter_forme_order(forme_order_raw, forme_base_entry, pokemon_index_lower, format_code)
+    forme_order = _filter_forme_order(forme_order_raw, forme_base_entry, species_pool, format_code)
     lower_tiers = [
         t for t in _ratings_with_data(format_code, display_name, month)
         if str(t) != str(rating)
@@ -3011,21 +3443,21 @@ def compile_calc_data(format_code, rating, pokemon_name, month=None):
 
     index_data = fetch_index_data(format_code, rating, month)
     if not index_data:
-        return None
+        return none_unless_late(month)
     pokemon_index = index_data.get("pokemon", {})
     if not pokemon_index:
-        return None
+        return none_unless_late(month)
 
     matched_pokemon = fuzzy_match(pokemon_name, pokemon_index.keys())
 
     # Detect if fuzzy_match returned a different form (e.g. "Aegislash" for "Aegislash-Blade").
     # If the requested name has an exact pokedex entry but differs from the usage match,
     # treat it as a battle-only form and use the pokedex fallback.
-    exact_dex_key = pokemon_name.lower().replace(" ", "").replace("-", "")
+    exact_dex_key = species_key(pokemon_name)
     is_different_form = (
         matched_pokemon
         and exact_dex_key in pokedexEntries
-        and matched_pokemon.lower().replace(" ", "").replace("-", "") != exact_dex_key
+        and species_key(matched_pokemon) != exact_dex_key
     )
 
     # Forms without a usage line of their own: borrow the origin species' sets
@@ -3033,13 +3465,12 @@ def compile_calc_data(format_code, rating, pokemon_name, month=None):
     # so the calc still works.
     battle_only_forme = None
     if not matched_pokemon or is_different_form:
-        dex_key = exact_dex_key if exact_dex_key in pokedexEntries else None
-        if not dex_key:
+        dex_entry = pokedexEntries.get(exact_dex_key)
+        if not dex_entry:
             if not matched_pokemon:
-                return None
+                return none_unless_late(month)
             # Fall through to normal path if the name just isn't in the pokedex
         else:
-            dex_entry = pokedexEntries[dex_key]
             display_name = dex_entry.get("name", pokemon_name)
             # A battle-only forme shares its origin's usage line, so run the
             # origin's sets through this forme's own base stats and typing
@@ -3059,12 +3490,12 @@ def compile_calc_data(format_code, rating, pokemon_name, month=None):
 
     poke_data = fetch_pokemon_data(format_code, rating, matched_pokemon, month)
     if not poke_data:
-        return None
+        return none_unless_late(month)
 
     # A battle-only forme borrows matched_pokemon's usage line but keeps its own
     # dex entry, so stats, typing and the displayed name come from the forme.
     display_name = battle_only_forme or matched_pokemon
-    matched_dex = fuzzy_match(display_name, pokedexEntries.keys())
+    matched_dex = dex_key(display_name)
     dex_entry = battle_rules.species(
         matched_dex, pokedexEntries.get(matched_dex, {}), format_code
     )
@@ -3134,7 +3565,7 @@ def compile_calc_data(format_code, rating, pokemon_name, month=None):
     spa_groups = sorted([{"spa": k, "weight": round(v, 5)} for k, v in spa_counter.items()], key=lambda x: -x["weight"])
 
     moves_raw = poke_data.get("Moves", {})
-    moves_total = max(sum(poke_data.get("Abilities", {"x": 1}).values()), 1)
+    moves_total = total_teams(poke_data)
     top_moves = []
     for move_key in sorted(moves_raw.keys(), key=lambda m: moves_raw[m], reverse=True)[:6]:
         if move_key in ("nothing", ""):
@@ -3183,17 +3614,14 @@ def compile_calc_data(format_code, rating, pokemon_name, month=None):
     forme_order_raw = dex_entry.get("formeOrder", [])
     forme_base_entry = dex_entry
     if not forme_order_raw and dex_entry.get("baseSpecies"):
-        base_key = fuzzy_match(
-            dex_entry["baseSpecies"].lower().replace(" ", "").replace("-", ""),
-            pokedexEntries.keys(),
-        )
-        if base_key:
+        base_key = species_key(dex_entry["baseSpecies"])
+        if base_key in pokedexEntries:
             forme_order_raw = pokedexEntries[base_key].get("formeOrder", [])
             forme_base_entry = battle_rules.species(
                 base_key, pokedexEntries[base_key], format_code
             )
-    pokemon_index_lower = _species_pool(format_code, rating, month, pokemon_index)
-    forme_order = _filter_forme_order(forme_order_raw, forme_base_entry, pokemon_index_lower, format_code)
+    species_pool = _species_pool(format_code, rating, month, pokemon_index)
+    forme_order = _filter_forme_order(forme_order_raw, forme_base_entry, species_pool, format_code)
     species_overrides = {
         "name": display_name,
         "types": pokemon_types,
@@ -3267,20 +3695,20 @@ def api_calc_import():
     text = (payload.get("text") or "").strip()
     format_code = payload.get("format") or ""
     if not text:
-        return jsonify({"error": "Paste a team first."}), 400
+        return jsonify({"error": gettext("Paste a team first.")}), 400
     if len(text) > PASTE_MAX_CHARS:
-        return jsonify({"error": "That paste is too long to import."}), 413
+        return jsonify({"error": gettext("That paste is too long to import.")}), 413
 
     link = _POKEPASTE_INPUT_RE.match(text)
     if link:
         fetched = vgcpastes.get_paste_text(f"https://pokepast.es/{link.group(1)}")
         if not fetched:
-            return jsonify({"error": "Couldn't load that pokepast.es link."}), 400
+            return jsonify({"error": gettext("Couldn't load that pokepast.es link.")}), 400
         text = fetched
 
     sets, warnings = parse_showdown_paste(text, format_code)
     if not sets:
-        return jsonify({"error": "No Pokémon found in that paste."}), 400
+        return jsonify({"error": gettext("No Pokémon found in that paste.")}), 400
     return jsonify({"sets": sets, "warnings": warnings})
 
 
@@ -3301,9 +3729,8 @@ def api_pokemon_data(format_code, rating_threshold="", pokemon_name=""):
         data = compile_champions_page_data(format_code, pokemon_name)
         if data is None:
             return jsonify({"error": "No data found"}), 404
-        data["format_groups"] = group_formats(data["month_formats"])
-        return jsonify(data)
-    month = request.args.get("month", None)
+        return jsonify(add_format_lists(data))
+    month = page_month(format_code)
     data = compile_page_data(format_code, rating_threshold, pokemon_name, month)
     if data is None:
         return jsonify({"error": "No data found"}), 404
@@ -3312,8 +3739,26 @@ def api_pokemon_data(format_code, rating_threshold="", pokemon_name=""):
             data["selected_format"][0], data["selected_rating"],
             data["selected_month"], data["pokemon_names"],
         )
-    data["format_groups"] = group_formats(data["month_formats"])
-    return jsonify(data)
+    return jsonify(add_format_lists(data))
+
+
+@app.route("/api/past-formats")
+def api_past_formats():
+    """The sidebar's list of past formats, which the page asks for when it is
+    first needed, and today's formats, which the page of an old month lacks."""
+    latest = get_latest_month()
+    rows = past_formats.listing(latest)
+    if rows is None:
+        return jsonify({"error": "No list of past formats"}), 503
+    resp = jsonify({
+        "latest": latest,
+        "past": group_past_formats(rows),
+        "current": group_formats(availableFormats),
+    })
+    # Unchanged, it costs the browser no second download.
+    resp.headers["Cache-Control"] = "private, no-cache"
+    resp.add_etag()
+    return resp.make_conditional(request)
 
 
 # ─── Mobile API v1 ───────────────────────────────────────────────────────────
@@ -3811,13 +4256,48 @@ def get_bot_players():
     return _bot_players["ids"]
 
 
-# Ladder entries a replay's team list names differently, besides the Megas and
-# Primals get_base_pokemon_name() handles: team preview does not say which
-# Urshifu it is.
-_LADDER_TO_TEAM_NAME = {
-    "Urshifu-Rapid-Strike": "Urshifu",
-    "Meowstic-M-Mega": "Meowstic",
+# Species (by species_key) whose form a replay's team list does not give. Team
+# preview hides it for the first row ("Urshifu-*": onTeamPreview in Showdown's
+# data/rulesets.ts). The rest differ only in looks, and the scraper writes them
+# under one name (forms_no_difference in its replay-downloader-nogui.py).
+_FORM_NOT_IN_TEAM_LISTS = frozenset("""
+    zacian zamazenta greninja gourgeist pumpkaboo xerneas silvally urshifu dudunsparce
+    alcremie basculin deerling flabebe florges gastrodon magearna maushold minior pikachu
+    polteageist poltchageist sawsbuck sinistcha sinistea squawkabilly terapagos vivillon zarude
+""".split())
+
+# Forms two others can change into in battle, and the more common of the two.
+_COMMON_BASE_FORM = {
+    "Necrozma-Ultra": "Necrozma-Dusk-Mane",
+    "Zygarde-Complete": "Zygarde",
 }
+
+
+@lru_cache(maxsize=4096)
+def team_list_name(name):
+    """What a replay's team list calls a Pokemon. The list is made at team
+    preview, so it has a form taken in battle (a Mega, Zacian-Crowned) under
+    the one it changes from, and some forms under their species alone. Spelled
+    as the pokedex does, like the replays: Sirfetch’d with a curly apostrophe,
+    where the usage stats have a straight one."""
+    name = get_base_pokemon_name(name)
+    entry = pokedexEntries.get(species_key(name))
+    if not entry:
+        return name
+    if entry.get("battleOnly"):
+        before = _COMMON_BASE_FORM.get(entry["name"]) or entry["battleOnly"]
+        entry = pokedexEntries[species_key(before)]
+    species = species_key(entry.get("baseSpecies") or entry["name"])
+    # The one Basculin that is a Pokemon of its own.
+    if species in _FORM_NOT_IN_TEAM_LISTS and entry["name"] != "Basculin-White-Striped":
+        entry = pokedexEntries[species]
+    return entry["name"]
+
+
+def is_form_not_in_replays(name):
+    """Whether replays have this Pokemon under another form's name, so they
+    cannot be told from that form's."""
+    return species_key(team_list_name(name)) != species_key(name)
 
 
 def has_ladder_usage(format_code):
@@ -3833,14 +4313,14 @@ def get_team_list_usage(format_code):
 
     The ladder counts a Pokemon that Mega Evolves apart from one that does not
     (Charizard-Mega-Y 13%, Charizard 0.2%), but a team list says Charizard for
-    both, so a Mega's usage is added to the Pokemon it evolves from."""
+    both, so a Mega's usage is added to the Pokemon it evolves from, and that
+    of any form team lists have under another name to that name."""
     # Without this a format missing from the month is looked for on Smogon.
     if not has_ladder_usage(format_code):
         return {}
     usage = {}
     for name, entry in fetch_index_data(format_code, "0").get("pokemon", {}).items():
-        shown_as = _LADDER_TO_TEAM_NAME.get(name) or get_base_pokemon_name(name)
-        for key in {showdown_user_id(name), showdown_user_id(shown_as)}:
+        for key in {showdown_user_id(name), showdown_user_id(team_list_name(name))}:
             usage[key] = usage.get(key, 0) + entry["usage"] * 100
     return usage
 
@@ -4208,6 +4688,7 @@ def tools_solver_page(format_code=""):
     return render_template(
         "tools_solver.html",
         tools_tab="solver",
+        tool_i18n=_js_texts(SOLVER_UI_STRINGS),
         solver_formats=solver_formats,
         solver_format=chosen,
         solver_format_name=formatDisplayNames.get(chosen, chosen),
@@ -4313,6 +4794,8 @@ def tools_draft_page(format_code=""):
     # dex list genuinely different Pokemon, and picking from the wrong one is
     # how Runerigus and Mr. Rime went missing.
     active_dex = draft_tools.dex_for_format(chosen)
+    if active_dex == "champions":
+        refresh_champions_roster()
     species = _draft_species_list(active_dex)
     preset_catalog = draft_tools.preset_catalog("doubles")
     move_names = {
@@ -4322,6 +4805,7 @@ def tools_draft_page(format_code=""):
     return render_template(
         "tools_draft.html",
         tools_tab="draft",
+        tool_i18n=_js_texts(DRAFT_UI_STRINGS),
         draft_formats=formats,
         draft_format=chosen,
         draft_format_name=formatDisplayNames.get(chosen, chosen),
@@ -4330,6 +4814,8 @@ def tools_draft_page(format_code=""):
         draft_month=month,
         active_dex=active_dex,
         draft_species=species,
+        draft_max_roster=draft_tools.MAX_ROSTER,
+        draft_paste_max=PASTE_MAX_CHARS,
         draft_presets=preset_catalog,
         # Where a Pokemon's usage page lives for the format on screen. The
         # client appends the name; built here because only the server knows
@@ -4353,9 +4839,9 @@ def tools_draft_page(format_code=""):
     )
 
 
-@lru_cache(maxsize=len(draft_tools.DEXES))
-def _draft_species_list(dex):
-    """Roster for a rule set, with sprites. Cached: it is rebuilt per dex only."""
+@draft_tools.per_roster
+def _draft_species_list(dex, _roster):
+    """Roster for a rule set, with sprites."""
     return [
         dict(s, sprite=get_pokemon_sprite(s["name"]))
         for s in draft_tools.species_list(dex)
@@ -4373,23 +4859,36 @@ def tools_draft_species():
     dex = request.args.get("dex", draft_tools.DEFAULT_DEX)
     if dex not in draft_tools.DEXES:
         return jsonify({"error": "unknown dex"}), 400
+    if dex == "champions":
+        refresh_champions_roster()
     return jsonify({"dex": dex, "species": _draft_species_list(dex)})
 
 
-@app.route("/tools/api/draft/resolve")
+@app.route("/tools/api/draft/resolve", methods=["GET", "POST"])
 def tools_draft_resolve():
     """Turn pasted text into species ids.
 
     Split out from /scout so pasting a roster does not also load a usage file
     per Pokemon: resolution is the only thing the paste box needs, and the
     scout call that follows will fetch usage once for the merged roster.
+
+    The page sends the text as a form. It used to be part of the address (GET,
+    still answered for pages opened before that), and the server refuses an
+    address of more than 4,094 characters: about 20 sets.
     """
-    dex = request.args.get("dex", draft_tools.DEFAULT_DEX)
+    dex = request.values.get("dex", draft_tools.DEFAULT_DEX)
     if dex not in draft_tools.DEXES:
         dex = draft_tools.DEFAULT_DEX
-    text = request.args.get("text", "")
-    ids, unknown = draft_tools.parse_roster(text.replace(",", "\n"), dex=dex)
-    return jsonify({"species": _draft_species_payload(ids, dex),
+    if dex == "champions":
+        refresh_champions_roster()
+    text = request.values.get("text", "")
+    if len(text) > PASTE_MAX_CHARS:
+        return jsonify({"error": "That paste is too long to import."}), 413
+    ids, unknown = draft_tools.parse_roster(
+        text.replace(",", "\n"), limit=None, dex=dex)
+    room = draft_tools.MAX_ROSTER
+    return jsonify({"species": _draft_species_payload(ids[:room], dex),
+                    "more": ids[room:],  # named on the page as left out
                     "unknown": unknown, "dex": dex})
 
 
@@ -4434,6 +4933,8 @@ def tools_draft_scout():
         return jsonify({"error": "bad format"}), 400
 
     active_dex = draft_tools.dex_for_format(fmt)
+    if active_dex == "champions":
+        refresh_champions_roster()
     # Unresolved names are reported for BOTH sides. Dropping your own side's
     # silently meant a Pokemon you had added just vanished from the page --
     # and it vanishes for a real reason (Runerigus is not in the SV dex), so
@@ -4572,7 +5073,7 @@ def replays_page(format_code=None):
 # ─── VGCPastes Team Search ───────────────────────────────────────────────
 def _vgcpastes_sprite(name):
     """Sprite for a sheet Pokémon name, falling back to the base form for
-    mega forms missing from the sprite index (e.g. Floette-Eternal-Mega)."""
+    Megas missing from the sprite index."""
     sprite = get_pokemon_sprite(name)
     if sprite == (0, 0) and name.lower().endswith("-mega"):
         sprite = get_pokemon_sprite(name[:-5])
@@ -4702,7 +5203,10 @@ def _limitless_slot_match(entry, terms):
     """True when all terms match one slot's search blob (Pokémon + item +
     ability + tera + nature + moves) — same slot scoping as the sheet
     search, just over the richer data open teamsheets carry."""
-    return any(all(term in slot for term in terms) for slot in entry["search_slots"])
+    return any(
+        all(vgcpastes.has_term(slot, term) for term in terms)
+        for slot in entry["search_slots"]
+    )
 
 
 def _limitless_repo_entries(repo_id, query, player_query, match_any):
@@ -4728,7 +5232,9 @@ def _limitless_repo_entries(repo_id, query, player_query, match_any):
     entries = []
     for entry in limitless_stats.get_all_teams(format_id, pokedexEntries):
         _ensure_team_search_index(entry)
-        if player_terms and not all(t in entry["search_meta"] for t in player_terms):
+        if player_terms and not all(
+            vgcpastes.has_term(entry["search_meta"], t) for t in player_terms
+        ):
             continue
         if checks and not combine(
             _limitless_slot_match(entry, g)
@@ -4806,7 +5312,7 @@ def api_vgcpastes_teams(repo_id):
     if repo_id not in vgcpastes.REPOSITORIES:
         return jsonify({"error": "Unknown repository"}), 404
     query = request.args.get("q", "")
-    limit = min(request.args.get("limit", type=int) or 60, 300)
+    limit = min(whole_number(request.args.get("limit", "")) or 60, 300)
     offset = max(request.args.get("offset", type=int) or 0, 0)
     sort = request.args.get("sort", "newest")
     if sort not in ("newest", "oldest", "random"):
@@ -4959,14 +5465,14 @@ def _ev_corpus_cache_write(path, payload):
 
 def _ev_corpus_candidate_teams(repo_id, pokemon_name):
     """VGCPastes teams that published EVs and ran this Pokémon, newest first."""
-    base_name = get_base_pokemon_name(pokemon_name).lower()
+    base_key = base_species_key(pokemon_name)
     required_item = _mega_required_items.get(pokemon_name.lower(), "").lower()
     matches = []
     for team in vgcpastes.get_teams(repo_id):
         if not team.get("has_evs") or not team.get("pokepaste"):
             continue
         for i, name in enumerate(team.get("pokemon", [])):
-            if get_base_pokemon_name(name).lower() != base_name:
+            if base_species_key(name) != base_key:
                 continue
             # A Mega page wants the set that actually holds the stone; the
             # sheet's own slot name already resolves the forme, but the paste
@@ -5008,7 +5514,7 @@ def community_ev_spreads(format_code, pokemon_name):
         return cached.get("spreads", []), cached.get("meta", {})
 
     teams = _ev_corpus_candidate_teams(repo_id, pokemon_name)
-    base_name = get_base_pokemon_name(pokemon_name).lower()
+    base_key = base_species_key(pokemon_name)
     required_item = _mega_required_items.get(pokemon_name.lower(), "").lower()
     deadline = time.time() + EV_CORPUS_DEADLINE
 
@@ -5029,7 +5535,7 @@ def community_ev_spreads(format_code, pokemon_name):
     for team, text in fetched:
         sets, _ = parse_showdown_paste(text, format_code)
         for entry in sets:
-            if get_base_pokemon_name(entry["species"]).lower() != base_name:
+            if base_species_key(entry["species"]) != base_key:
                 continue
             if required_item and (entry.get("item") or "").lower() != required_item:
                 continue
@@ -5071,6 +5577,33 @@ def community_ev_spreads(format_code, pokemon_name):
         "spreads": spreads, "meta": meta, "partial": meta["partial"],
     })
     return spreads, meta
+
+
+@app.route("/api/tools/solver-format/<format_code>")
+def api_solver_format(format_code):
+    """What the Spread Solver needs to open a case whose format has left its
+    list: a name for the list, the month to read, the ratings and the rules.
+
+    The month is the format's last busy one. While the index that knows it
+    can't be had, it is the one the case was saved in (?month=).
+    """
+    past_formats.index(needed=True)
+    battles = past_formats.battles(format_code)
+    month = past_formats.busy_month(battles) if battles else request.args.get("month", "")
+    ratings = []
+    if not is_champions_game_format(format_code):
+        ratings = get_valid_rating_thresholds(format_code, month)
+    if not ratings:
+        if upstream.missed():
+            raise UsageStatsLate
+        return jsonify({"error": "No data found"}), 404
+    name = formatDisplayNames.get(format_code, format_code)
+    return jsonify({
+        "label": f"{name} · {month_label(month)}",
+        "month": month,
+        "ratings": ratings,
+        "rules": battle_rules.summary(format_code),
+    })
 
 
 @app.route("/api/tools/spread-context/<format_code>/<rating_threshold>/<pokemon_name>")
@@ -5123,6 +5656,45 @@ def api_spread_context(format_code, rating_threshold="", pokemon_name=""):
     return jsonify(payload)
 
 
+def _replay_pokemon_filter(text):
+    """The Pokemon typed in the replay searcher, separated by commas, as
+    replay team lists name them; what was typed that is no Pokemon; and whether
+    any of them is a form the lists do not tell apart."""
+    names = []
+    unknown = []
+    form_lost = False
+    for poke in text.split(","):
+        word = poke.strip().lower()
+        if not word:
+            continue
+        matched = fuzzy_match(word, pokedexEntries.keys())
+        if matched:
+            poke_name = pokedexEntries[matched]["name"]
+            names.append(team_list_name(poke_name))
+            form_lost = form_lost or is_form_not_in_replays(poke_name)
+        else:
+            unknown.append(poke.strip())
+    return names, unknown, form_lost
+
+
+def _replay_results(pokemon_search, all_pokemon, search):
+    """The searcher's answer: what search() finds for the Pokemon typed, as a
+    plain list, with headers for the notes above it.
+
+    No team has a Pokemon that does not exist, so a name that is none finds
+    nothing, unless others were typed and any of them will do."""
+    names, unknown, form_lost = _replay_pokemon_filter(pokemon_search)
+    found = search(names) if not unknown or (names and not all_pokemon) else []
+    response = jsonify(found)
+    if form_lost:
+        response.headers["X-Replays-Base-Form"] = "1"
+    if unknown:
+        # As JSON, which is ASCII whatever was typed, and no longer than a
+        # header should be.
+        response.headers["X-Replays-Unknown"] = json.dumps([name[:40] for name in unknown[:6]])
+    return response
+
+
 @app.route("/replays/api/search")
 def replay_search():
     filter_battleused = request.args.get("filter_battleused") == "true"
@@ -5145,30 +5717,21 @@ def replay_search():
         "rating": 0,
         "winner": filter_winner,
         "filter_all_pokemon": filter_all_pokemon,
-        "player_search": filter_players.split(",") if filter_players else [],
+        "player_search": [p for p in filter_players.split(",") if p.strip()],
         "usage_score": 0,
         "filter_bots": filter_bots,
     }
 
-    if filter_rating_enabled and filter_rating.isnumeric():
-        filters["rating"] = int(filter_rating)
+    if filter_rating_enabled:
+        filters["rating"] = whole_number(filter_rating) or 0
     # Decimals too: that is how the scores are shown.
     if filter_usage_score_enabled and re.fullmatch(r"\d+(\.\d+)?", filter_usage_score.strip()):
         filters["usage_score"] = float(filter_usage_score)
 
-    poke_search = []
-    for poke in pokemon_search.split(","):
-        word = poke.strip().lower()
-        if not word:
-            continue
-        matched = fuzzy_match(word, pokedexEntries.keys())
-        if matched:
-            poke_name = pokedexEntries[matched].get("name", "")
-            if poke_name:
-                poke_search.append(poke_name)
-
-    top_replays = find_replays(poke_search, filter_format, filters=filters)
-    return jsonify(top_replays)
+    return _replay_results(
+        pokemon_search, filter_all_pokemon,
+        lambda names: find_replays(names, filter_format, filters=filters),
+    )
 
 
 @app.route("/replays/api/default")
@@ -5179,24 +5742,14 @@ def replay_default():
 @app.route("/replays/api/rankings")
 def replay_rankings():
     format_name = request.args.get("format", REPLAY_FORMATS[0])
-    limit = min(int(request.args.get("limit", 50)), 200)
+    limit = min(whole_number(request.args.get("limit", "")) or 50, 200)
     pokemon_search = request.args.get("pokemon_search", "")
     filter_all_pokemon = request.args.get("filter_all_pokemon", "true") == "true"
 
-    poke_filter = []
-    if pokemon_search.strip():
-        for poke in pokemon_search.split(","):
-            word = poke.strip().lower()
-            if not word:
-                continue
-            matched = fuzzy_match(word, pokedexEntries.keys())
-            if matched:
-                poke_name = pokedexEntries[matched].get("name", "")
-                if poke_name:
-                    poke_filter.append(poke_name)
-
-    results = stream_team_rankings(format_name, poke_filter or None, filter_all_pokemon, limit)
-    return jsonify(results)
+    return _replay_results(
+        pokemon_search, filter_all_pokemon,
+        lambda names: stream_team_rankings(format_name, names or None, filter_all_pokemon, limit),
+    )
 
 
 @app.route("/replays/watch/<replay_id>")
@@ -5499,7 +6052,9 @@ def compile_tournament_page_data(tournament_id="", day_filter="all", pokemon_nam
     if not agg:
         return None
 
-    # Get data for the selected day filter
+    # Get data for the selected day filter; an address can name one that is none
+    if day_filter not in _DAY_FILTER_LABELS:
+        day_filter = "all"
     filter_data = agg.get(day_filter, agg.get("all", {}))
     pokemon_index = filter_data.get("pokemon", {})
     total_teams = filter_data.get("total_teams", 1)
@@ -6212,9 +6767,9 @@ def _limitless_group_matches(entry, terms):
     on the team.
     """
     for slot in entry["search_slots"]:
-        if all(term in slot for term in terms):
+        if all(vgcpastes.has_term(slot, term) for term in terms):
             return True
-    return all(term in entry["search_meta"] for term in terms)
+    return all(vgcpastes.has_term(entry["search_meta"], term) for term in terms)
 
 
 def _ensure_team_search_index(entry):
@@ -6348,7 +6903,7 @@ def _og_sprite_url(name):
 # (~150KB per card PNG, ~10KB per cached sprite).
 # OG_CARD_REV is appended to og:image URLs (?v=): Discord caches embed
 # images per URL, so bump it whenever card rendering changes materially.
-OG_CARD_REV = 2
+OG_CARD_REV = 3
 _og_card_mem = OrderedDict()
 OG_CARD_MEM_MAX = 24
 _og_sprite_png_mem = OrderedDict()
@@ -6391,9 +6946,13 @@ def _fetch_sprite_png(name):
 def _og_card_facts(format_code, rating_threshold, pokemon_name, month):
     """Light-weight stats lookup for an OG card. Strict (no format/rating
     fallbacks): card URLs are built from already-resolved page params."""
+    if rating_threshold in prepared_ratings(format_code, month):
+        page = compile_page_data(format_code, rating_threshold, pokemon_name, month)
+        facts = _ctx_card_facts(page, formatDisplayNames.get(format_code, format_code))
+        return facts and {**facts, "month": month}
     index_data = fetch_index_data(format_code, rating_threshold, month)
     if not index_data or not index_data.get("pokemon"):
-        return None
+        return none_unless_late(month)
     pokemon_index = index_data["pokemon"]
     matched = fuzzy_match(pokemon_name, pokemon_index.keys())
     if not matched:
@@ -6457,13 +7016,14 @@ def _ctx_card_facts(ctx, format_name):
             return (lst[0][0], lst[0][1])
         return None
 
-    rank = mon[2] if len(mon) > 2 and isinstance(mon[2], int) else None
     win_rate = ctx.get("win_rate")
     return {
         "name": name,
         "format_name": format_name,
-        "usage_percent": mon[1] if len(mon) > 1 else None,
-        "rank": rank,
+        # The in-game pages have "" for the usage, which the game does not
+        # show, and their rank as text.
+        "usage_percent": None if mon[1] == "" else mon[1],
+        "rank": whole_number(str(mon[2])),
         "total": len(ctx.get("pokemon_names") or []) or None,
         "win_rate": win_rate if win_rate not in (None, "", "-") else None,
         "types": ctx.get("pokemon_types") or [],
@@ -6849,8 +7409,7 @@ def api_pokemon_tournament_teams(format_code, pokemon_name):
     if not source_format:
         return jsonify([])
 
-    base_name = get_base_pokemon_name(pokemon_name)
-    poke_lower = base_name.lower()
+    base_key = base_species_key(pokemon_name)
     required_item = _mega_required_items.get(pokemon_name.lower(), "").lower()
 
     all_teams = []
@@ -6870,7 +7429,7 @@ def api_pokemon_tournament_teams(format_code, pokemon_name):
             # a Mega page to its own stone.
             matched_slot = None
             for slot in player["team"]:
-                if get_base_pokemon_name(slot["pokemon"]).lower() == poke_lower:
+                if base_species_key(slot["pokemon"]) == base_key:
                     matched_slot = slot
                     break
             if not matched_slot:
@@ -6913,7 +7472,7 @@ def api_pokemon_tournament_teams(format_code, pokemon_name):
             # narrows a Mega page to its own stone.
             matched_slot = None
             for slot in e["team"]:
-                if get_base_pokemon_name(slot["pokemon"]).lower() == poke_lower:
+                if base_species_key(slot["pokemon"]) == base_key:
                     matched_slot = slot
                     break
             if not matched_slot:
@@ -6949,8 +7508,7 @@ def api_pokemon_replays(format_code, pokemon_name):
     """Return recent high-level replays featuring a given Pokemon."""
     if format_code not in REPLAY_FORMATS:
         return jsonify([])
-    search_name = get_base_pokemon_name(pokemon_name)
-    replays = find_replays([search_name], format_code, replay_total=10)
+    replays = find_replays([team_list_name(pokemon_name)], format_code, replay_total=10)
     return jsonify(replays)
 
 
@@ -7242,9 +7800,36 @@ def replay_data_unreachable(e):
     return jsonify({"error": "Replay data can't be reached right now."}), 503
 
 
+@app.errorhandler(UsageStatsLate)
+def usage_stats_late(e):
+    """Stay at the address asked for and say so, instead of showing another
+    format or answering that there are no stats."""
+    format_code = (request.view_args or {}).get("format_code", "")
+    month = request.args.get("month", "")
+    if request.path.startswith("/api/"):
+        body = jsonify({"error": "The stats did not arrive in time."})
+    elif request.path.startswith("/og-card/"):
+        body = "Not ready yet"
+    else:
+        body = render_template(
+            "late.html",
+            late_format=formatDisplayNames.get(format_code),
+            late_month=month if mobile_api.is_month(month) else None,
+            calc_only=request.path.startswith("/calc/"),
+            # Where the tabs lead
+            selected_format=[DEFAULT_META, ""], selected_rating="0", selected_pokemon="",
+        )
+    return body, 503, {"Retry-After": "60", "Cache-Control": "no-store"}
+
+
 @app.errorhandler(500)
 def internal_server_error(e):
-    return render_template("500.html"), 500
+    try:
+        return render_template("500.html"), 500
+    except Exception:
+        # The translations may be what broke. In English it needs none, and
+        # rendered like this it needs nothing else worked out for it either.
+        return app.jinja_env.get_template("500.html").render(_=lambda text: text), 500
 
 
 @app.route("/", methods=["GET"])

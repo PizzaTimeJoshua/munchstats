@@ -195,14 +195,14 @@
     <h4>{{ _('Tournament Size') }}</h4>
     <select id="segmentSelect">
       {% for opt in segment_options %}
-        <option value="{{ opt }}"{% if opt == segment %} selected{% endif %}>{{ opt }}+ players</option>
+        <option value="{{ opt }}"{% if opt == segment %} selected{% endif %}>{{ opt }}+ {{ _('players') }}</option>
       {% endfor %}
     </select>
     {% if rating_options %}
     <h4>{{ _('Ladder Rating Cutoff') }}</h4>
     <select id="ratingSelect">
       {% for opt in rating_options %}
-        <option value="{{ opt }}"{% if opt == rating %} selected{% endif %}>{% if opt == '0' %}All ratings{% else %}{{ opt }}+{% endif %}</option>
+        <option value="{{ opt }}"{% if opt == rating %} selected{% endif %}>{% if opt == '0' %}{{ _('All ratings') }}{% else %}{{ opt }}+{% endif %}</option>
       {% endfor %}
     </select>
     {% endif %}
@@ -212,7 +212,7 @@
       {{ _('Click any Pokémon for its full stats.') }}
     </p>
     <div class="attribution-note">
-      {{ _('Tournament data:') }} <a href="{{ attribution_url }}" target="_blank" rel="noopener">{{ attribution }}</a>.
+      {{ _('Tournament data:') }} <a href="{{ attribution_url }}" target="_blank" rel="noopener">{{ _(attribution) }}</a>.
       {{ _('Ladder data:') }} <a href="https://www.smogon.com/stats/" target="_blank" rel="noopener">{{ _('Smogon usage stats') }}</a>.
     </div>
   </div>
@@ -226,7 +226,7 @@
       </p>
       <div class="report-panels">
         <div class="report-panel">
-          <h3>&#9650; Overperforming <span class="dim">{{ _('highest win rates') }}</span></h3>
+          <h3>&#9650; {{ _('Overperforming') }} <span class="dim">{{ _('highest win rates') }}</span></h3>
           <table>
             <tr><th class="mon-col">{{ _('Pokémon') }}</th><th>{{ _('Usage') }}</th><th>{{ _('Win %%') }}</th><th>{{ _('Games') }}</th></tr>
             {% for row in performance.over %}
@@ -240,7 +240,7 @@
           </table>
         </div>
         <div class="report-panel">
-          <h3>&#9660; Underperforming <span class="dim">{{ _('popular picks, lowest win rates') }}</span></h3>
+          <h3>&#9660; {{ _('Underperforming') }} <span class="dim">{{ _('popular picks, lowest win rates') }}</span></h3>
           <table>
             <tr><th class="mon-col">{{ _('Pokémon') }}</th><th>{{ _('Usage') }}</th><th>{{ _('Win %%') }}</th><th>{{ _('Games') }}</th></tr>
             {% for row in performance.under %}
@@ -274,7 +274,7 @@
       </p>
       <div class="report-panels">
         <div class="report-panel">
-          <h3>&#9650; Rising <span class="dim">{{ _('more common in the top cut') }}</span></h3>
+          <h3>&#9650; {{ _('Rising') }} <span class="dim">{{ _('more common in the top cut') }}</span></h3>
           <table>
             <tr><th class="mon-col">{{ _('Pokémon') }}</th><th>{{ _('All') }}</th><th>Top {{ cut }}</th><th>&Delta;</th></tr>
             {% for row in cut_movers.gains %}
@@ -288,7 +288,7 @@
           </table>
         </div>
         <div class="report-panel">
-          <h3>&#9660; Falling <span class="dim">{{ _('less common in the top cut') }}</span></h3>
+          <h3>&#9660; {{ _('Falling') }} <span class="dim">{{ _('less common in the top cut') }}</span></h3>
           <table>
             <tr><th class="mon-col">{{ _('Pokémon') }}</th><th>{{ _('All') }}</th><th>Top {{ cut }}</th><th>&Delta;</th></tr>
             {% for row in cut_movers.drops %}
@@ -313,7 +313,7 @@
       </p>
       <div class="report-panels">
         <div class="report-panel">
-          <h3>&#9650; Rising</h3>
+          <h3>&#9650; {{ _('Rising') }}</h3>
           <table>
             <tr><th class="mon-col">{{ _('Pokémon') }}</th><th>{{ _('Earlier') }}</th><th>{{ _('Recent') }}</th><th>{{ _('Change') }}</th></tr>
             {% for row in momentum.rising %}
@@ -327,7 +327,7 @@
           </table>
         </div>
         <div class="report-panel">
-          <h3>&#9660; Falling</h3>
+          <h3>&#9660; {{ _('Falling') }}</h3>
           <table>
             <tr><th class="mon-col">{{ _('Pokémon') }}</th><th>{{ _('Earlier') }}</th><th>{{ _('Recent') }}</th><th>{{ _('Change') }}</th></tr>
             {% for row in momentum.falling %}
@@ -357,7 +357,7 @@
         <label>{{ _('Core size') }}
           <select id="coreSizeSelect">
             {% for opt in cores.size_options %}
-              <option value="{{ opt }}"{% if opt == cores.size %} selected{% endif %}>{% if opt == '6' %}Full team{% else %}{{ opt }} Pok&eacute;mon{% endif %}</option>
+              <option value="{{ opt }}"{% if opt == cores.size %} selected{% endif %}>{% if opt == '6' %}{{ _('Full team') }}{% else %}{{ opt }} Pok&eacute;mon{% endif %}</option>
             {% endfor %}
           </select>
         </label>
@@ -376,7 +376,7 @@
           {% for row in cores.rows %}
           <tr>
             <td class="mon-cell"><a href="{{ url_for('limitless_page', format_id=selected_format_id, segment=segment) }}?view=results&q={{ row.query|urlencode }}">{% for sp in row.sprites %}<span class="sprite" style="background-position: {{ sp[1] * -40 }}px {{ sp[0] * -30 }}px;"></span>{% endfor %}{{ row.label }}</a></td>
-            <td>{{ '%.1f' % row.usage_pct }}% <span class="dim teams-note">{{ row.teams }} teams</span></td>
+            <td>{{ '%.1f' % row.usage_pct }}% <span class="dim teams-note">{{ row.teams }} {{ _('teams') }}</span></td>
             <td class="{{ 'win-good' if row.win_rate >= 52 else ('win-bad' if row.win_rate <= 48 else '') }}">{{ '%.1f' % row.win_rate }}%</td>
             <td class="dim">{{ row.games }}</td>
             <td class="{{ 'pos' if row.lift > 0 else ('neg' if row.lift < 0 else 'dim') }}">{{ '%+.1f' % row.lift }}%</td>
@@ -438,7 +438,7 @@
       </p>
       <div class="report-panels">
         <div class="report-panel">
-          <h3>&#9650; Rising</h3>
+          <h3>&#9650; {{ _('Rising') }}</h3>
           <table>
             <tr><th class="mon-col">{{ _('Pokémon') }}</th><th>{{ trend.prev_month }}</th><th>{{ trend.last_month }}</th><th>{{ _('Change') }}</th></tr>
             {% for row in trend.rising %}
@@ -452,7 +452,7 @@
           </table>
         </div>
         <div class="report-panel">
-          <h3>&#9660; Falling</h3>
+          <h3>&#9660; {{ _('Falling') }}</h3>
           <table>
             <tr><th class="mon-col">{{ _('Pokémon') }}</th><th>{{ trend.prev_month }}</th><th>{{ trend.last_month }}</th><th>{{ _('Change') }}</th></tr>
             {% for row in trend.falling %}

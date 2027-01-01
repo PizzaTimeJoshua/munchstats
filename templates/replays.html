@@ -118,7 +118,7 @@
   .winner-badge {
     display: inline-block;
     background: var(--pos-2);
-    color: var(--text-strong);
+    color: var(--on-accent);
     font-size: 9px;
     font-weight: 700;
     padding: 1px 4px;
@@ -127,7 +127,7 @@
     vertical-align: middle;
     line-height: 14px;
   }
-  .left .usage-note {
+  .usage-note {
     margin: 2px 0 8px;
     padding: 0 8px;
     font-size: 12px;
@@ -467,8 +467,8 @@
     letter-spacing: 0.5px;
     background: var(--surface-3);
   }
-  .replay-won { color: #04AA6D; }
-  .replay-lost { color: #e05555; }
+  .replay-won { color: var(--pos); }
+  .replay-lost { color: var(--neg); }
   .team-rank-names {
     display: flex;
     gap: 6px;
@@ -644,6 +644,8 @@
       <h3 id="loadingText" style="display: none;">{{ _('Loading...') }}</h3>
       <h3 id="noReplaysText" style="display: none;">{{ _('No Replays Found.') }}</h3>
       <h3 id="errorText" style="display: none;">{{ _('Error: Unable to get replays.') }}</h3>
+      <p class="usage-note unknown-note" style="display: none;"></p>
+      <p class="usage-note base-form-note" style="display: none;">{{ _('Replays show base form only and may not reflect this specific form.') }}</p>
       <div class="replay-table-header" id="replay-header">
         <div>{{ _('Rating') }}</div>
         <div>{{ _('Player 1') }}</div>
@@ -660,6 +662,8 @@
       <h3 id="rankingsLoadingText" style="display: none;">{{ _('Loading...') }}</h3>
       <h3 id="rankingsNoDataText" style="display: none;">{{ _('No team data found.') }}</h3>
       <h3 id="rankingsErrorText" style="display: none;">{{ _('Error: Unable to get rankings.') }}</h3>
+      <p class="usage-note unknown-note" style="display: none;"></p>
+      <p class="usage-note base-form-note" style="display: none;">{{ _('Replays show base form only and may not reflect this specific form.') }}</p>
       <div id="rankings-list"></div>
     </div>
   </div>

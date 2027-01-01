@@ -8,14 +8,24 @@
 <div class="source-switch">
   <nav class="source-tabs" aria-label="{{ _('Usage data from') }}">
     <a href="{{ url_for('champions_page', fmt='doubles', pokemon_name='') }}" data-source="ingame" data-format="{{ ingame_format }}" class="source-tab{% if usage_source == 'ingame' %} active{% endif %}"{% if usage_source == 'ingame' %} aria-current="page"{% endif %}>{{ _('In-Game') }}</a>
-    <a href="{{ url_for('display_pokemon_page', format_code=default_format, rating_threshold='0', pokemon_name='') }}" data-source="showdown" data-format="{{ showdown_format }}" class="source-tab{% if usage_source == 'showdown' %} active{% endif %}"{% if usage_source == 'showdown' %} aria-current="page"{% endif %}>Showdown</a>
+    <a href="{{ url_for('display_pokemon_page', format_code=default_format, rating_threshold='0', pokemon_name='') }}" data-source="showdown" data-format="{{ showdown_format }}" data-month="{{ selected_month if past_month | default(none) and selected_month != latest_month }}" class="source-tab{% if usage_source == 'showdown' %} active{% endif %}"{% if usage_source == 'showdown' %} aria-current="page"{% endif %}>Showdown</a>
     <a href="{{ url_for('tournaments_page') }}" data-source="tournaments" class="source-tab{% if usage_source == 'tournaments' %} active{% endif %}"{% if usage_source == 'tournaments' %} aria-current="page"{% endif %}>{{ _('Tournaments') }}</a>
   </nav>
   {% if usage_source != 'tournaments' %}
-  <div class="source-sub"{% if usage_source != 'ingame' %} hidden{% endif %}>
+  <div class="source-sub" data-for="ingame"{% if usage_source != 'ingame' %} hidden{% endif %}>
     <a href="{{ url_for('champions_page', fmt='doubles', pokemon_name='') }}" data-format="championsdoubles" class="source-sub-btn{% if ingame_format == 'championsdoubles' %} active{% endif %}">{{ _('Doubles') }}</a>
     <a href="{{ url_for('champions_page', fmt='singles', pokemon_name='') }}" data-format="championssingles" class="source-sub-btn{% if ingame_format == 'championssingles' %} active{% endif %}">{{ _('Singles') }}</a>
   </div>
+  {% if has_past_formats | default(false) %}
+  {# Which formats the list below shows. The middle button is for an old month:
+     the formats that were played in it. #}
+  {% set format_view = 'current' if selected_month == latest_month else 'past' if past_month else 'month' %}
+  <div class="source-sub" data-for="showdown"{% if usage_source != 'showdown' %} hidden{% endif %}>
+    <button type="button" data-view="current" class="source-sub-btn{% if format_view == 'current' %} active{% endif %}">{{ _('Current') }}</button>
+    <button type="button" data-view="month" class="source-sub-btn{% if format_view == 'month' %} active{% endif %}"{% if selected_month == latest_month %} hidden{% endif %}>{{ selected_month | month_label }}</button>
+    <button type="button" data-view="past" class="source-sub-btn{% if format_view == 'past' %} active{% endif %}">{{ _('Past formats') }}</button>
+  </div>
+  {% endif %}
   {% elif limitless_formats | default(false) and official_tournaments | default(false) %}
   <div class="source-sub">
     <button type="button" onclick="selectHubGroup('online')" data-group="online" data-first="{{ limitless_formats[0][0] }}" class="source-sub-btn{% if source != 'official' %} active{% endif %}">{{ _('Online') }}</button>

@@ -91,7 +91,9 @@
         white-space: pre-line;
         pointer-events: none;
         display: none;
-        max-width: 300px;
+        /* its own width, never squeezed into what is left at an edge */
+        width: max-content;
+        max-width: min(300px, calc(100vw - 40px));
         word-wrap: break-word;
         opacity: 80%;
       }
@@ -233,6 +235,12 @@
         margin-right: 10px;
         padding-left: 10px;
       }
+      /* A spread of Gen 1 or 2, where every stat has 252 EVs. */
+      .left-text.long-text {
+        font-size: 12px;
+        margin-right: 0;
+      }
+      .long-text + .right-text { margin-left: 2px; }
       .right-text {
         margin-left: 10px;
         padding-right: 10px;
@@ -586,7 +594,7 @@
         left: 0;
         width: 100%;
         height: 100%;
-        background: rgba(0, 0, 0, 0.5);
+        background: rgba(0, 0, 0, 0.55);
         z-index: 9999;
         justify-content: center;
         align-items: center;
@@ -595,7 +603,7 @@
         display: flex;
       }
       .loading-spinner {
-        color: var(--text);
+        color: #fff;
         font-size: 18px;
         text-align: center;
       }
@@ -1740,8 +1748,8 @@
       <div class="loading-spinner">{{ _('Loading stats...') }}</div>
     </div>
     <div id="old-month-banner" style="display: {% if selected_month != available_months[-1] %}block{% else %}none{% endif %}; background: var(--banner-bg); color: var(--accent); text-align: center; padding: 6px 12px; font-size: 13px; border-bottom: 1px solid var(--banner-border);">
-      {{ _('You are viewing data from') }} <strong id="banner-month">{{ selected_month }}</strong>.
-      <button type="button" onclick="selectMonth('{{ available_months[-1] }}')" id="banner-jump-btn" style="background: none; border: 1px solid var(--accent); color: var(--accent); border-radius: 3px; padding: 2px 10px; margin-left: 8px; cursor: pointer; font-size: 12px;">{{ _('Jump to latest') }}</button>
+      {{ _('You are viewing data from') }} <strong id="banner-month">{{ selected_month | month_label }}</strong>.
+      <button type="button" onclick="selectMonth('{{ latest_month if past_month | default(none) else available_months[-1] }}')" id="banner-jump-btn" style="background: none; border: 1px solid var(--accent); color: var(--accent); border-radius: 3px; padding: 2px 10px; margin-left: 8px; cursor: pointer; font-size: 12px;">{{ _('Go to current formats') if past_month | default(none) else _('Jump to latest') }}</button>
     </div>
     {% include "_tabs.html" %}
     <div class="grid-container{% if calc_only %} calc-page{% endif %}">
@@ -1787,10 +1795,22 @@
           <div class="info-month" id="info-month"{% if usage_source == 'ingame' %} style="display: none;"{% endif %}>
             <label for="month-select">{{ _('Month') }}</label>
             <select id="month-select" onchange="selectMonth(this.value)">
-              {% for m in available_months | reverse %}
+              {# tools_2.3.js writes the same list for the next format #}
+              {% set played = format_months | map(attribute=0) | list %}
+              {% if played %}<optgroup label="{{ selected_format[1] }}">{% endif %}
+              {% for m in played %}
               <option value="{{ m }}"{% if m == selected_month %} selected{% endif %}>{{ m | month_label }}</option>
               {% endfor %}
+              {% if played %}</optgroup><optgroup label="{{ _('Other months') }}">{% endif %}
+              {% for m in available_months | reverse if m not in played %}
+              <option value="{{ m }}"{% if m == selected_month %} selected{% endif %}>{{ m | month_label }}</option>
+              {% endfor %}
+              {% if played %}</optgroup>{% endif %}
             </select>
+          </div>
+          {% set month_battles = (format_months | selectattr(0, 'equalto', selected_month) | first | default([0, 0]))[1] %}
+          <div class="month-note" id="month-note"{% if not month_battles or usage_source == 'ingame' %} hidden{% endif %}>
+            {{- (_('Last busy month, {n} battles') if past_month == selected_month else _('{n} battles')) | replace('{n}', month_battles | count_label) -}}
           </div>
         </div>
         <div class="format-search" style="height: 50px;">
@@ -1801,9 +1821,9 @@
           <ul id="meta-list">
             {% for heading, formats in format_groups %}
             <li class="list-heading">{{ heading }}</li>
-            {% for code, label, full_name in formats %}
-            <li data-name="{{ full_name }}">
-              <button type="button" onclick='selectMeta("{{ code }}")' class="meta-button{% if code == selected_format[0] %} active{% endif %}">{{ label }}</button>
+            {% for code, label, search_text in formats %}
+            <li data-name="{{ search_text }}">
+              <button type="button" data-code="{{ code }}" onclick='selectMeta("{{ code }}")' class="meta-button{% if code == selected_format[0] %} active{% endif %}">{{ label }}</button>
             </li>
             {% endfor %}
             {% endfor %}
@@ -2328,10 +2348,10 @@
             {% endif %}
           </div>
         </div>
+        {% if teammates_list|length > 0 %}
         <div>
           <h2>{{ _('Teammates') }}</h2>
           <div class="Data">
-            {% if teammates_list|length > 0 %}
             <ul>
               {% for team in teammates_list %}
               <li>
@@ -2344,9 +2364,9 @@
               </li>
               {% endfor %}
             </ul>
-            {% endif %}
           </div>
         </div>
+        {% endif %}
         {% if items_list|length > 0 %}
         {% if (abilities_list[0][0] != 'Nothing') %}
         <div>
@@ -2395,7 +2415,7 @@
               {% for spread in spreads_list %}
               <li>
                 <button type="button" export-data='{"spread": "{{ spread[0] }}"}' class="export-button">
-                  <span class="left-text">{{ spread[0] }}</span>
+                  <span class="left-text{% if spread[0]|length > 26 %} long-text{% endif %}">{{ spread[0] }}</span>
                   <span class="right-text">{{ spread[1] }}%</span>
                 </button>
               </li>
@@ -2593,6 +2613,7 @@
       window.selectedFormat = "{{ selected_format[0] }}";
       window.selectedRating = "{{ selected_rating }}";
       window.selectedMonth = "{{ selected_month }}";
+      window.latestMonth = "{{ latest_month | default('') }}";
       window.availableMonths = {{ available_months | tojson }};
       window.isChampions = {{ is_champions | tojson }};
       window.isChampionsGame = {{ is_champions_game | default(false) | tojson }};
@@ -2622,6 +2643,7 @@
     <!-- External JavaScript files -->
     <script src="{{ asset_url('load_error.js') }}"></script>
     {% if not calc_only %}
+    <script src="{{ asset_url('tooltip.js') }}"></script>
     <script src="{{ asset_url('tools_2.3.js') }}"></script>
     {% endif %}
     {% if calc_only %}

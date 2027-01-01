@@ -48,7 +48,7 @@
     font-size: 13px;
     font-family: inherit;
   }
-  .dr-wrap textarea { line-height: 1.45; resize: vertical; width: 100%; }
+  .dr-wrap textarea { line-height: 1.45; resize: vertical; width: 100%; box-sizing: border-box; }
   .dr-wrap select:focus,
   .dr-wrap input:focus,
   .dr-wrap textarea:focus { outline: none; border-color: var(--border-focus); }
@@ -142,7 +142,7 @@
     cursor: pointer; font-size: 11px; color: var(--text-dim); user-select: none;
   }
   .dr-paste summary:hover { color: var(--text-soft); }
-  .dr-paste textarea { margin-top: 6px; min-height: 90px; font-size: 12px; }
+  .dr-paste textarea { margin-top: 6px; min-height: 102px; font-size: 12px; }
 
   /* ── query bar ──────────────────────────────────────────────────── */
   .dr-query { border: 1px solid var(--border); background: var(--surface); padding: 12px; margin-bottom: 20px; }
@@ -340,6 +340,7 @@
   .dr-beat-line b.is-miss { color: var(--neg); }
 
   @media (max-width: 700px) {
+    ul.dr-list > li { flex-wrap: wrap; }
     .dr-listkey { flex-basis: 100%; }
   }
 
@@ -436,12 +437,27 @@
   .dr-warn {
     border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 8%, transparent);
     color: var(--text-soft); padding: 8px 10px; font-size: 12px; margin-bottom: 12px;
+    overflow-wrap: anywhere;
   }
+  #dr-warn { scroll-margin: 90px; } /* the Speeds still to come make the rosters taller */
+  .dr-warn .dr-x {
+    float: right; cursor: pointer; color: var(--text-dim); font-size: 14px;
+    line-height: 1; padding: 0 0 4px 10px;
+  }
+  .dr-warn .dr-x:hover { color: var(--neg); }
   .dr-foot-note {
     font-size: 11px; color: var(--text-dim); line-height: 1.6;
     border-top: 1px solid var(--border); padding-top: 12px; margin-top: 28px;
   }
 
+  /* With a set width, a wide table scrolls in its own box. Without one the page
+     grows to the table, and a phone then shrinks everything. */
+  @media (max-width: 900px) {
+    .dr-wrap { box-sizing: border-box; width: 100%; }
+  }
+  @media (max-width: 560px) {
+    .dr-field, .dr-field select { max-width: 100%; }
+  }
   @media (max-width: 860px) {
     .dr-sides { grid-template-columns: minmax(0, 1fr); }
   }
@@ -603,6 +619,7 @@
 </div>
 
 <script>
+  Object.assign(window.I18N, {{ tool_i18n | tojson }});
   window.DRAFT_BOOT = {
     format: {{ draft_format | tojson }},
     formatName: {{ draft_format_name | tojson }},
@@ -612,6 +629,8 @@
     dex: {{ active_dex | tojson }},
     usageBase: {{ draft_usage_base | tojson }},
     species: {{ draft_species | tojson }},
+    maxRoster: {{ draft_max_roster | tojson }},
+    pasteMax: {{ draft_paste_max | tojson }},
     presets: {{ draft_presets | tojson }},
     abilityPresets: {{ draft_ability_presets | tojson }},
     moveNames: {{ draft_move_names | tojson }},

@@ -1,8 +1,23 @@
 var t = window.msT || function (s) { return s; };
 
+// The language dates are written in: the browser's own, unless the page is in
+// another one, where its day and month could be read the wrong way round.
+var dateLang = (function () {
+    var page = document.documentElement.lang || "en";
+    return page === "en" || (navigator.language || "").split("-")[0] === page ? undefined : page;
+})();
+
 $(document).ready(function() {
     // The replays on screen, so the usage score toggle can redraw them.
     var shownReplays = [];
+    // The latest load of each view. An answer to an earlier one is dropped: it
+    // can come last, and would replace what was asked for since.
+    var replaysLoad = 0;
+    var rankingsLoad = 0;
+    // The options each view was last loaded for. A view opened with others
+    // picked since loads again, so both always show the same search.
+    var replaysFor = null;
+    var rankingsFor = null;
 
     // The default list is the first format's; /replays/<format>/ needs its own.
     if ($('#formatSelect').prop('selectedIndex') === 0) {
@@ -18,8 +33,12 @@ $(document).ready(function() {
         $(this).addClass('active');
         $('.view-content').removeClass('active');
         $('#' + view + 'View').addClass('active');
-        if (view === 'rankings' && $('#rankings-list').children().length === 0) {
-            loadTeamRankings();
+        if (view === 'rankings') {
+            if (rankingsFor !== JSON.stringify(rankingsOptions())) {
+                loadTeamRankings();
+            }
+        } else if (replaysFor !== JSON.stringify(replaysOptions())) {
+            loadReplays();
         }
     });
 
@@ -75,7 +94,36 @@ $(document).ready(function() {
         return $('#formatSelect option:selected').text();
     }
 
+    // What the search box and filters ask of each view. Top Teams goes by the
+    // format and Pokemon alone.
+    function replaysOptions() {
+        return {
+            pokemon_search: $('#pokemonValue').val(),
+            filter_format: $('#formatSelect').val(),
+            filter_battleused: $('#usedToggle').is(':checked'),
+            filter_rating_enabled: $('#ratingToggle').is(':checked'),
+            filter_rating: $('#ratingValue').val(),
+            filter_usage_score_enabled: $('#usageScoreToggle').is(':checked'),
+            filter_usage_score: $('#usageScoreValue').val(),
+            filter_winner: $('#winnerToggle').is(':checked'),
+            filter_players: $('#playerValue').val(),
+            filter_all_pokemon: $('#allPokemon').is(':checked'),
+            filter_bots: $('#botToggle').is(':checked')
+        };
+    }
+
+    function rankingsOptions() {
+        return {
+            format: $('#formatSelect').val(),
+            limit: 50,
+            pokemon_search: $('#pokemonValue').val(),
+            filter_all_pokemon: $('#allPokemon').is(':checked')
+        };
+    }
+
     function defaultReplays() {
+        var load = ++replaysLoad;
+        replaysFor = JSON.stringify(replaysOptions());
         $('#replays-list').empty();
         $('#replay-header').removeClass('visible');
         $('#loadingText').toggle(true);
@@ -83,57 +131,55 @@ $(document).ready(function() {
             url: '/replays/api/default',
             method: 'GET',
             success: function(data) {
+                if (load !== replaysLoad) return;
                 updateReplays(data, getFormatDisplayName());
             },
             error: function(error) {
                 console.error('Error fetching replays:', error);
+                if (load !== replaysLoad) return;
+                replaysFor = null;
                 $('#errorText').toggle(true);
                 $('#loadingText').toggle(false);
             }
         });
     }
 
+    // The notes above a view's results, as the server says in headers: names
+    // that are no Pokemon, and forms that team lists do not tell from their
+    // base form (a Mega, Urshifu-Rapid-Strike). Without an xhr, none.
+    function updateNotes(view, results, xhr) {
+        var unknown = JSON.parse((xhr && xhr.getResponseHeader('X-Replays-Unknown')) || '[]').join(', ');
+        $(view + ' .unknown-note').toggle(unknown !== '')
+            .text(t('Pokemon not recognized: {names}').replace('{names}', function() { return unknown; }));
+        var lost = !!xhr && results.length > 0 && xhr.getResponseHeader('X-Replays-Base-Form') === '1';
+        $(view + ' .base-form-note').toggle(lost);
+    }
+
     function loadReplays() {
+        var load = ++replaysLoad;
+        var options = replaysOptions();
+        replaysFor = JSON.stringify(options);
         shownReplays = [];
+        updateNotes('#replaysView', []);
         $('#replays-list').empty();
         $('#replay-header').removeClass('visible');
         $('#loadingText').toggle(true);
         $('#errorText').toggle(false);
         $('#noReplaysText').toggle(false);
 
-        var pokemonValue = $('#pokemonValue').val();
-        var playerValue = $('#playerValue').val();
-        var filter_format = $('#formatSelect').val();
-        var filter_battleused = $('#usedToggle').is(':checked');
-        var filter_rating_enabled = $('#ratingToggle').is(':checked');
-        var filter_rating = $('#ratingValue').val();
-        var filter_usage_score_enabled = $('#usageScoreToggle').is(':checked');
-        var filter_usage_score = $('#usageScoreValue').val();
-        var filter_winner = $('#winnerToggle').is(':checked');
-        var filter_all_pokemon = $('#allPokemon').is(':checked');
-        var filter_bots = $('#botToggle').is(':checked');
-
         $.ajax({
             url: '/replays/api/search',
             method: 'GET',
-            data: {
-                pokemon_search: pokemonValue,
-                filter_format: filter_format,
-                filter_battleused: filter_battleused,
-                filter_rating_enabled: filter_rating_enabled,
-                filter_rating: filter_rating,
-                filter_usage_score_enabled: filter_usage_score_enabled,
-                filter_usage_score: filter_usage_score,
-                filter_winner: filter_winner,
-                filter_players: playerValue,
-                filter_all_pokemon: filter_all_pokemon,
-                filter_bots: filter_bots
-            },
-            success: function(data) {
+            data: options,
+            success: function(data, status, xhr) {
+                if (load !== replaysLoad) return;
                 updateReplays(data, getFormatDisplayName());
+                updateNotes('#replaysView', data, xhr);
             },
             error: function(error) {
                 console.error('Error fetching replays:', error);
+                if (load !== replaysLoad) return;
+                replaysFor = null;
                 $('#errorText').toggle(true);
                 $('#loadingText').toggle(false);
             }
@@ -224,7 +270,7 @@ $(document).ready(function() {
 
             // Col 5: Date
             var upload_time = new Date(replay[6] * 1000);
-            li_item += '<div class="grid-item">' + upload_time.toLocaleDateString("default") + '</div>';
+            li_item += '<div class="grid-item">' + upload_time.toLocaleDateString(dateLang) + '</div>';
 
             // Col 6: Games column (only when hasBo3)
             if (hasBo3) {
@@ -271,27 +317,24 @@ $(document).ready(function() {
     }
 
     function loadTeamRankings() {
-        var format = $('#formatSelect').val();
+        var load = ++rankingsLoad;
+        var options = rankingsOptions();
+        rankingsFor = JSON.stringify(options);
         $('#rankings-list').empty();
+        updateNotes('#rankingsView', []);
         $('#rankingsLoadingText').toggle(true);
         $('#rankingsNoDataText').toggle(false);
         $('#rankingsErrorText').toggle(false);
         $('#rankings-format-name').text(getFormatDisplayName());
 
-        var pokemonValue = $('#pokemonValue').val();
-        var filterAllPokemon = $('#allPokemon').is(':checked');
-
         $.ajax({
             url: '/replays/api/rankings',
             method: 'GET',
-            data: {
-                format: format,
-                limit: 50,
-                pokemon_search: pokemonValue,
-                filter_all_pokemon: filterAllPokemon
-            },
-            success: function(data) {
+            data: options,
+            success: function(data, status, xhr) {
+                if (load !== rankingsLoad) return;
                 $('#rankingsLoadingText').toggle(false);
+                updateNotes('#rankingsView', data, xhr);
                 if (data.length === 0) {
                     $('#rankingsNoDataText').toggle(true);
                     return;
@@ -299,6 +342,8 @@ $(document).ready(function() {
                 renderTeamRankings(data);
             },
             error: function() {
+                if (load !== rankingsLoad) return;
+                rankingsFor = null;
                 $('#rankingsLoadingText').toggle(false);
                 $('#rankingsErrorText').toggle(true);
             }

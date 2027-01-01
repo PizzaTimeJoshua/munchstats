@@ -966,7 +966,7 @@ function renderWeightedNHKORow(entries) {
   else if (two > 0) { label = "2HKO"; pct = two; }
   else if (h > 0) { label = "3HKO"; pct = h; }
   else return `<span style="color:var(--text-ghost-2);font-size:11px">${t("Cannot 3HKO")}</span>`;
-  const col = pct >= 100 ? "var(--pos-2)" : pct >= 93.75 ? "#66bb6a" : pct >= 50 ? "var(--accent)" : "#ff9800";
+  const col = pct >= 100 ? "var(--pos-2)" : pct >= 93.75 ? ink("#66bb6a") : pct >= 50 ? "var(--accent)" : ink("#ff9800");
   const txt = pct >= 100 ? `${label}: ${t("Guaranteed")}` : `${label}: ${pct.toFixed(1)}%`;
   return `<span class="calc-nhko-badge" style="color:${col}">${txt}</span>`;
 }
@@ -1150,7 +1150,7 @@ function renderNHKORow(rolls, hp, later) {
   else if (two > 0) { label = "2HKO"; pct = two; }
   else if (h > 0) { label = "3HKO"; pct = h; }
   else return `<span style="color:var(--text-ghost-2);font-size:11px">${t("Cannot 3HKO")}</span>`;
-  const col = pct >= 100 ? "var(--pos-2)" : pct >= 93.75 ? "#66bb6a" : pct >= 50 ? "var(--accent)" : "#ff9800";
+  const col = pct >= 100 ? "var(--pos-2)" : pct >= 93.75 ? ink("#66bb6a") : pct >= 50 ? "var(--accent)" : ink("#ff9800");
   const txt = pct >= 100 ? `${label}: ${t("Guaranteed")}` : `${label}: ${pct.toFixed(1)}%`;
   return `<span class="calc-nhko-badge" style="color:${col}">${txt}</span>`;
 }
@@ -1392,21 +1392,40 @@ function onAbilityActivationToggle(isAttacker) {
 }
 
 // ─── API FETCH ────────────────────────────────────────────────────────────────
-// null when this format has no such Pokémon; throws (see load_error.js) when
-// the data could not be loaded.
+// Answers arrive in any order, so each load takes a number: one that a later
+// choice has overtaken changes nothing on the page. "source" is the format and
+// rating, the others are the Pokémon of a side.
+const _calcLoads = { source: 0, attacker: 0, defender: 0 };
+
+function startCalcLoad(kind) {
+  _calcLoads[kind]++;
+  return overtakenCheck(kind);
+}
+
+function overtakenCheck(kind) {
+  const number = _calcLoads[kind];
+  return () => number !== _calcLoads[kind];
+}
+
+// For the format and rating chosen when the answer arrives. null when this
+// format has no such Pokémon; throws (see load_error.js) when the data could
+// not be loaded.
 async function fetchCalcData(pokemonName) {
+  const sourceChanged = overtakenCheck("source");
   const key = `${window.selectedFormat}/${window.selectedRating}/${pokemonName}`;
   if (calcCache[key]) return calcCache[key];
   const monthParam = window.selectedMonth ? `?month=${window.selectedMonth}` : "";
   const url = `/api/${window.selectedFormat}/${window.selectedRating}/calc/${encodeURIComponent(pokemonName)}${monthParam}`;
+  let data = null, error = null;
   try {
-    const data = await msFetchJson(url);
-    calcCache[key] = data;
-    return data;
+    data = await msFetchJson(url);
   } catch (e) {
-    if (e.reason === "missing") return null;
-    throw e;
+    if (e.reason !== "missing") error = e;
   }
+  if (sourceChanged()) return fetchCalcData(pokemonName);
+  if (error) throw error;
+  if (data) calcCache[key] = data;
+  return data;
 }
 
 // The Pokémon just picked for a side did not load. That side stays as it was,
@@ -1510,7 +1529,7 @@ function computeStatsFromInputs() {
       let natColor = "";
       if (!isHP) {
         if (mods[k] === 1.1) natColor = "var(--neg-soft)";
-        else if (mods[k] === 0.9) natColor = "#90caf9";
+        else if (mods[k] === 0.9) natColor = "var(--info-soft)";
       }
       if (isHP) {
         finalEl.textContent = stats[k];
@@ -1595,7 +1614,7 @@ function computeDefenderStatsFromInputs() {
       let natColor = "";
       if (!isHP) {
         if (mods[k] === 1.1) natColor = "var(--neg-soft)";
-        else if (mods[k] === 0.9) natColor = "#90caf9";
+        else if (mods[k] === 0.9) natColor = "var(--info-soft)";
       }
       if (isHP) {
         finalEl.textContent = stats[k];
@@ -1893,10 +1912,14 @@ function populatePresetSelect(data) {
 // With no usage data behind it the opponent falls back to a neutral spread, so
 // the default entry has to say that rather than claim a usage-weighted average.
 function defenderAverageLabel(data) {
+  if (data?.averageNature) return `${t("Usage-weighted average")} (${data.averageNature})`;
   return data?.hasUsageData === false ? t("Neutral spread (no usage data)") : t("Usage-weighted average");
 }
 
 function defenderAverageTip(data) {
+  if (data?.averageNature) {
+    return t("Stats are averaged across the {nature} spreads this Pokémon runs on ladder, weighted by usage, because the team sheet has no EVs. Damage is calculated against every one of those spreads.").replace("{nature}", data.averageNature);
+  }
   if (data?.hasUsageData === false && usesDVs()) {
     return t("This Pokémon has no spreads on ladder at this rating, so it defaults to full EVs and DVs. Pick Custom to set its spread yourself.");
   }
@@ -2043,8 +2066,14 @@ function initCalcAutocomplete(inputId, dropdownId, onSelect) {
 
 function typeBadgeHTML(type) {
   const color = TYPE_COLORS[type] || "#888";
-  const dark = ["Electric","Ice","Ground","Steel","Fairy","Normal","Dragon"].includes(type);
-  return `<span class="calc-type-badge" style="background:${color};color:${dark?"#333":"#fff"}">${type}</span>`;
+  const white = ["Fighting","Poison","Ghost","Dragon","Dark"].includes(type);
+  return `<span class="calc-type-badge" style="background:${color};color:${white?"#fff":"#222"}">${type}</span>`;
+}
+
+// A fixed pastel as a text color: as it is on dark themes, darkened on light
+// ones (--ink-keep in style.css).
+function ink(color) {
+  return color.startsWith("#") ? `color-mix(in srgb, ${color} var(--ink-keep), #000)` : color;
 }
 
 // ─── MOVE LIST RENDERING ──────────────────────────────────────────────────────
@@ -2139,7 +2168,7 @@ function renderDefenderMoveList() {
 
 // ─── RESULTS RENDERING ────────────────────────────────────────────────────────
 const TIER_CONFIG = {
-  ohko:     { label: t("OHKO range"),  color: "#ef5350", bg: "#ef535020", tip: t("Sets where at least one damage roll can knock out in a single hit.") },
+  ohko:     { label: t("OHKO range"),  color: "#f16c69", bg: "#ef535020", tip: t("Sets where at least one damage roll can knock out in a single hit.") },
   "2hko":   { label: t("2HKO range"),  color: "#ffa726", bg: "#ffa72620", tip: t("Sets that require two hits to knock out.") },
   "3hko":   { label: t("3HKO range"),  color: "#ffd54f", bg: "#ffd54f20", tip: t("Sets that require three hits to knock out.") },
   survives: { label: t("Survives"),    color: "#a5d6a7", bg: "#a5d6a720", tip: t("Sets that survive three or more hits.") },
@@ -2154,7 +2183,7 @@ function renderFactorChips(atkObj, move, defObj, field) {
   if (computedMovePower(move) === "ohko") {
     const atkTypes = atkObj.tera && !["None", "Stellar"].includes(atkObj.tera) ? [atkObj.tera] : atkObj.types || [];
     const accuracy = move.id === "sheercold" && generation >= 7 && !atkTypes.includes("Ice") ? 20 : 30;
-    return `<div class="calc-factors"><span class="calc-factor-chip" style="color:#ef9a9a">${t("{n}% accuracy").replace("{n}", accuracy)}</span></div>`;
+    return `<div class="calc-factors"><span class="calc-factor-chip" style="color:var(--neg-soft)">${t("{n}% accuracy").replace("{n}", accuracy)}</span></div>`;
   }
   if (isFixedDamageMove(move)) return "";
   const isPhys = move.category === "Physical";
@@ -2162,9 +2191,9 @@ function renderFactorChips(atkObj, move, defObj, field) {
   const basePower = getMoveBasePower(move, { ...field, attackerAbility: atkObj.ability });
   const typeEff = getMoveEffectiveness(move, moveType, atkObj, defObj, field);
 
-  if (typeEff === 4) chips.push(["4× " + t("effective"), "#4caf50"]);
+  if (typeEff === 4) chips.push(["4× " + t("effective"), "var(--pos-2)"]);
   else if (typeEff === 2) chips.push(["2× " + t("effective"), "#66bb6a"]);
-  else if (typeEff === 0.5) chips.push(["½× " + t("effective"), "#ef9a9a"]);
+  else if (typeEff === 0.5) chips.push(["½× " + t("effective"), "var(--neg-soft)"]);
   else if (typeEff === 0.25) chips.push(["¼× " + t("effective"), "#ef5350"]);
 
   const stabMod = getSTABMod(atkObj.types || [], atkObj.ability, moveType, atkObj.tera);
@@ -2195,18 +2224,18 @@ function renderFactorChips(atkObj, move, defObj, field) {
   if (itemBoostedType(atkObj.item) === moveType) chips.push([`${atkObj.item} ${itemTypeBoostText(atkObj.item)}`, "var(--text-soft)"]);
 
   const da = defObj.ability || "";
-  if ((da === "Filter" || da === "Solid Rock" || da === "Prism Armor") && typeEff > 1) chips.push([`${da} ×0.75`, "#ef9a9a"]);
-  if (da === "Multiscale" || da === "Shadow Shield") chips.push([`${da} ×0.5`, "#ef9a9a"]);
-  if (da === "Thick Fat" && (moveType === "Fire" || moveType === "Ice")) chips.push(["Thick Fat ×0.5", "#ef9a9a"]);
-  if (da === "Ice Scales" && !isPhys) chips.push(["Ice Scales ×0.5", "#ef9a9a"]);
-  if (da === "Heatproof" && moveType === "Fire") chips.push(["Heatproof ×0.5", "#ef9a9a"]);
-  if (da === "Tablets of Ruin" && isPhys) chips.push(["Tablets of Ruin ×0.75 Atk", "#ef9a9a"]);
-  if (da === "Vessel of Ruin" && !isPhys) chips.push(["Vessel of Ruin ×0.75 SpA", "#ef9a9a"]);
-  if (atkObj.ability === "Sword of Ruin" && isPhys) chips.push(["Sword of Ruin ×0.75 Def", "#a5d6a7"]);
-  if (atkObj.ability === "Beads of Ruin" && !isPhys) chips.push(["Beads of Ruin ×0.75 SpD", "#a5d6a7"]);
+  if ((da === "Filter" || da === "Solid Rock" || da === "Prism Armor") && typeEff > 1) chips.push([`${da} ×0.75`, "var(--neg-soft)"]);
+  if (da === "Multiscale" || da === "Shadow Shield") chips.push([`${da} ×0.5`, "var(--neg-soft)"]);
+  if (da === "Thick Fat" && (moveType === "Fire" || moveType === "Ice")) chips.push(["Thick Fat ×0.5", "var(--neg-soft)"]);
+  if (da === "Ice Scales" && !isPhys) chips.push(["Ice Scales ×0.5", "var(--neg-soft)"]);
+  if (da === "Heatproof" && moveType === "Fire") chips.push(["Heatproof ×0.5", "var(--neg-soft)"]);
+  if (da === "Tablets of Ruin" && isPhys) chips.push(["Tablets of Ruin ×0.75 Atk", "var(--neg-soft)"]);
+  if (da === "Vessel of Ruin" && !isPhys) chips.push(["Vessel of Ruin ×0.75 SpA", "var(--neg-soft)"]);
+  if (atkObj.ability === "Sword of Ruin" && isPhys) chips.push(["Sword of Ruin ×0.75 Def", "var(--pos-soft)"]);
+  if (atkObj.ability === "Beads of Ruin" && !isPhys) chips.push(["Beads of Ruin ×0.75 SpD", "var(--pos-soft)"]);
   const berryMod = resistBerryMod(defObj, moveType, typeEff, atkObj);
-  if (berryMod < 1) chips.push([`${defObj.item} ×${berryMod}`, "#ef9a9a"]);
-  if ((defObj.item || "") === "Assault Vest" && !isPhys) chips.push(["Assault Vest ×1.5 SpD", "#ef9a9a"]);
+  if (berryMod < 1) chips.push([`${defObj.item} ×${berryMod}`, "var(--neg-soft)"]);
+  if ((defObj.item || "") === "Assault Vest" && !isPhys) chips.push(["Assault Vest ×1.5 SpD", "var(--neg-soft)"]);
 
   const activeWeather = weatherBallWeather(field, atkObj) || field.weather;
   const sun = activeWeather === "Sun" || activeWeather === "Harsh Sunshine";
@@ -2223,8 +2252,8 @@ function renderFactorChips(atkObj, move, defObj, field) {
   if (field.terrain === "Misty" && moveType === "Dragon") chips.push(["Misty Terrain ×0.5 BP", "#98d8d8"]);
 
   if (!field.isCritical) {
-    if (field.isAuroraVeil) chips.push(["Aurora Veil ÷2", "#90caf9"]);
-    else if (field.isReflect && isPhys) chips.push(["Reflect ÷2", "#90caf9"]);
+    if (field.isAuroraVeil) chips.push(["Aurora Veil ÷2", "var(--info-soft)"]);
+    else if (field.isReflect && isPhys) chips.push(["Reflect ÷2", "var(--info-soft)"]);
     else if (field.isLightScreen && !isPhys) chips.push(["Light Screen ÷2", "#f8d030"]);
   }
   if (move.isSpread && field.format !== "Singles") {
@@ -2232,17 +2261,17 @@ function renderFactorChips(atkObj, move, defObj, field) {
     // Gen 3 halves moves that hit both foes, and leaves Earthquake and the like alone.
     else if (generation === 3 && move.calcOverrides?.target === "allAdjacentFoes") chips.push([t("Spread ×0.5"), "var(--text-muted)"]);
   }
-  if (field.isHelpingHand) chips.push(["Helping Hand ×1.5", "#a5d6a7"]);
-  if (field.isBattery && !isPhys) chips.push(["Battery ×1.3", "#a5d6a7"]);
-  if (field.isPowerSpot) chips.push(["Power Spot ×1.3", "#a5d6a7"]);
-  if (field.isSteelySpirit && moveType === "Steel") chips.push(["Steely Spirit ×1.5", "#a5d6a7"]);
-  if (field.isCritical) chips.push([t("Crit") + (generation >= 6 ? " ×1.5" : " ×2"), "#ef9a9a"]);
+  if (field.isHelpingHand) chips.push(["Helping Hand ×1.5", "var(--pos-soft)"]);
+  if (field.isBattery && !isPhys) chips.push(["Battery ×1.3", "var(--pos-soft)"]);
+  if (field.isPowerSpot) chips.push(["Power Spot ×1.3", "var(--pos-soft)"]);
+  if (field.isSteelySpirit && moveType === "Steel") chips.push(["Steely Spirit ×1.5", "var(--pos-soft)"]);
+  if (field.isCritical) chips.push([t("Crit") + (generation >= 6 ? " ×1.5" : " ×2"), "var(--neg-soft)"]);
   if (attackerIsBurned(atkObj, field) && isPhys && atkObj.ability !== "Guts") chips.push([t("Burned") + " ÷2", "#f08030"]);
   if (field.isGravity) chips.push(["Gravity", "#b0bec5"]);
-  if (field.isProtected) chips.push([t("Protected"), "#ef9a9a"]);
-  if (move.overrideOffensiveStat === "def") chips.push([t("Uses Def as Atk"), "#90caf9"]);
-  if (move.overrideOffensivePokemon === "target") chips.push([t("Uses target's Atk"), "#90caf9"]);
-  if (move.overrideDefensiveStat === "def" && move.category === "Special") chips.push([t("Targets Def"), "#90caf9"]);
+  if (field.isProtected) chips.push([t("Protected"), "var(--neg-soft)"]);
+  if (move.overrideOffensiveStat === "def") chips.push([t("Uses Def as Atk"), "var(--info-soft)"]);
+  if (move.overrideOffensivePokemon === "target") chips.push([t("Uses target's Atk"), "var(--info-soft)"]);
+  if (move.overrideDefensiveStat === "def" && move.category === "Special") chips.push([t("Targets Def"), "var(--info-soft)"]);
 
   const atkBoostKey = move.overrideOffensiveStat || (isPhys ? "atk" : "spa");
   const atkBoostLabel = { atk: "Atk", spa: "SpA", def: "Def", spd: "SpD", spe: "Spe" }[atkBoostKey] || atkBoostKey;
@@ -2251,14 +2280,14 @@ function renderFactorChips(atkObj, move, defObj, field) {
     : ((atkObj.boosts || {})[atkBoostKey] || 0);
   if (atkBoost) {
     const m = atkBoost >= 0 ? `×${(2+atkBoost)/2}` : `÷${(2+Math.abs(atkBoost))/2}`;
-    chips.push([`${atkBoost>0?"+":""}${atkBoost} ${atkBoostLabel} ${m}`, atkBoost > 0 ? "#a5d6a7" : "#ef9a9a"]);
+    chips.push([`${atkBoost>0?"+":""}${atkBoost} ${atkBoostLabel} ${m}`, atkBoost > 0 ? "var(--pos-soft)" : "var(--neg-soft)"]);
   }
   const defBoostKey = move.overrideDefensiveStat || (isPhys ? "def" : "spd");
   const defBoostLabel = { def: "Def", spd: "SpD", atk: "Atk", spa: "SpA" }[defBoostKey] || defBoostKey;
   const defBoost = (defObj.boosts || {})[defBoostKey] || 0;
   if (defBoost) {
     const m = defBoost >= 0 ? `×${(2+defBoost)/2}` : `÷${(2+Math.abs(defBoost))/2}`;
-    chips.push([`${t("Opp")} ${defBoost>0?"+":""}${defBoost} ${defBoostLabel} ${m}`, defBoost > 0 ? "#ef9a9a" : "#a5d6a7"]);
+    chips.push([`${t("Opp")} ${defBoost>0?"+":""}${defBoost} ${defBoostLabel} ${m}`, defBoost > 0 ? "var(--neg-soft)" : "var(--pos-soft)"]);
   }
 
   // ── Ability activation chips ──
@@ -2275,7 +2304,7 @@ function renderFactorChips(atkObj, move, defObj, field) {
     // Self-targeting boosts
     if (act.target === "self" && act.boosts) {
       const desc = Object.entries(act.boosts).map(([k,v]) => `${v>0?"+":""}${v} ${_statLabel[k]||k}`).join(", ");
-      chips.push([`${pfx}${pokemon.ability}: ${desc}`, isOpp ? "#ef9a9a" : "#b0bec5"]);
+      chips.push([`${pfx}${pokemon.ability}: ${desc}`, isOpp ? "var(--neg-soft)" : "#b0bec5"]);
     }
     // Opponent-targeting (Intimidate, Cotton Down)
     if (act.target === "opponent") {
@@ -2284,11 +2313,11 @@ function renderFactorChips(atkObj, move, defObj, field) {
         chips.push([`${pfx}${pokemon.ability} ${t("blocked")} (${ta})`, "var(--text-disabled)"]);
       } else {
         const rx = act.reactions?.[ta];
-        if (rx?.reflect)  { chips.push([`${pfx}${pokemon.ability} \u2192 Mirror Armor`, isOpp ? "#a5d6a7" : "#ef9a9a"]); }
+        if (rx?.reflect)  { chips.push([`${pfx}${pokemon.ability} \u2192 Mirror Armor`, isOpp ? "var(--pos-soft)" : "var(--neg-soft)"]); }
         else if (rx?.replace || rx?.extra) { chips.push([`${pfx}${pokemon.ability} \u2192 ${ta}`, "#ffd54f"]); }
         else {
           const desc = Object.entries(act.boosts).map(([k,v]) => `${v>0?"+":""}${v} ${_statLabel[k]||k}`).join(", ");
-          chips.push([`${pfx}${pokemon.ability}: ${desc} ${t("opp")}`, isOpp ? "#a5d6a7" : "#ef9a9a"]);
+          chips.push([`${pfx}${pokemon.ability}: ${desc} ${t("opp")}`, isOpp ? "var(--pos-soft)" : "var(--neg-soft)"]);
         }
       }
     }
@@ -2297,14 +2326,14 @@ function renderFactorChips(atkObj, move, defObj, field) {
   _abilityChips(defObj, atkObj, true);
 
   if (!chips.length) return "";
-  return `<div class="calc-factors">${chips.map(([t,c]) => `<span class="calc-factor-chip" style="color:${c}">${t}</span>`).join("")}</div>`;
+  return `<div class="calc-factors">${chips.map(([t,c]) => `<span class="calc-factor-chip" style="color:${ink(c)}">${t}</span>`).join("")}</div>`;
 }
 
 function renderKOLabel(koPct, label = "OHKO") {
   if (koPct >= 100) return `<span style="color:var(--pos-2);font-weight:bold">${t("Guaranteed {ko}").replace("{ko}", label)}</span>`;
-  if (koPct >= 93.75) return `<span style="color:#66bb6a;font-weight:bold">${koPct.toFixed(1)}% ${label}${rollFraction(koPct)}</span>`;
+  if (koPct >= 93.75) return `<span style="color:${ink("#66bb6a")};font-weight:bold">${koPct.toFixed(1)}% ${label}${rollFraction(koPct)}</span>`;
   if (koPct >= 6.25) return `<span style="color:var(--accent);font-weight:bold">${koPct.toFixed(1)}% ${label}${rollFraction(koPct)}</span>`;
-  if (koPct > 0) return `<span style="color:#ff9800;font-weight:bold">&lt;6.25% ${label}</span>`;
+  if (koPct > 0) return `<span style="color:${ink("#ff9800")};font-weight:bold">&lt;6.25% ${label}</span>`;
   return `<span style="color:var(--text-ghost)">0% ${label}</span>`;
 }
 
@@ -2512,7 +2541,7 @@ function renderForwardResults(koDist, move, attacker, defenderData, field, hits 
         : "";
       html += `<div class="calc-tier-row" style="border-left:3px solid ${cfg.color}">
         <div class="calc-tier-left">
-          <span class="calc-tier-badge" style="background:${cfg.bg};color:${cfg.color}">${cfg.label}${tipHTML(cfg.tip)}</span>
+          <span class="calc-tier-badge" style="background:${cfg.bg};color:${ink(cfg.color)}">${cfg.label}${tipHTML(cfg.tip)}</span>
           <span class="calc-tier-freq">${pct}% ${t("of sets")}</span>
           ${koDetail}
         </div>
@@ -2719,9 +2748,9 @@ function runCalc() {
   if (scEl) scEl.innerHTML = "";
   if (scOppEl) scOppEl.innerHTML = "";
   if (sc) {
-    const atkTwHtml = sc.atkTailwind ? ` <span style="color:#90caf9">TW</span>` : "";
-    const defTwHtml = sc.defTailwind ? ` <span style="color:#90caf9">TW</span>` : "";
-    const trHtml = sc.isTrickRoom ? ` <span style="color:#ce93d8">TR</span>` : "";
+    const atkTwHtml = sc.atkTailwind ? ` <span style="color:var(--info-soft)">TW</span>` : "";
+    const defTwHtml = sc.defTailwind ? ` <span style="color:var(--info-soft)">TW</span>` : "";
+    const trHtml = sc.isTrickRoom ? ` <span style="color:${ink("#ce93d8")}">TR</span>` : "";
     const atkName = attacker.name || "You";
     if (sc.isManual) {
       const defSpeLabel = sc.defSpe || "?";
@@ -2829,7 +2858,7 @@ function onMoveHitsChange(moveId, isAttacker, value) {
 function applyBoostColor(el) {
   if (!el) return;
   const v = parseInt(el.value) || 0;
-  el.style.color = v > 0 ? "#a5d6a7" : v < 0 ? "#ef9a9a" : "";
+  el.style.color = v > 0 ? "var(--pos-soft)" : v < 0 ? "var(--neg-soft)" : "";
   el.style.borderColor = v > 0 ? "#4caf50" : v < 0 ? "#ef5350" : "";
 }
 
@@ -3093,7 +3122,8 @@ function onDefenderFormChange() {
   if (!sel) return;
   const input = document.getElementById("calc-defender-input");
   if (input) input.value = sel.value;
-  onDefenderChange({ formSwap: true });
+  const team = calcTeams.defender;
+  onDefenderChange({ formSwap: true, nature: sheetNature(team?.sets?.[team.active]) });
 }
 
 function onAttackerStatChange() {
@@ -3134,17 +3164,21 @@ function onAttackerStatChange() {
   runCalc();
 }
 
+// false when a later choice for this side has overtaken it.
 async function onAttackerChange(opts = {}) {
   const input = document.getElementById("calc-attacker-input")?.value.trim();
   if (!input) return;
 
   // An imported set reports its own failures (applyCalcSet).
+  const overtaken = startCalcLoad("attacker");
   let data;
   try {
     if (!opts.fromImport) msClearLoadError();
     data = await fetchCalcData(input);
+    if (overtaken()) return false;
     if (!data && !opts.fromImport) throw Object.assign(new Error(`No data for ${input}`), { reason: "missing" });
   } catch (e) {
+    if (overtaken()) return false;
     if (opts.fromImport) throw e;
     calcPickFailed("attacker", input, e, () => onAttackerChange(opts));
     return;
@@ -3232,16 +3266,21 @@ async function onAttackerChange(opts = {}) {
   runCalc();
 }
 
+// false when a later choice for this side has overtaken it.
 async function onDefenderChange(opts = {}) {
   const input = document.getElementById("calc-defender-input")?.value.trim();
   if (!input) return;
 
+  const overtaken = startCalcLoad("defender");
   let data;
   try {
     if (!opts.fromImport) msClearLoadError();
     data = await fetchCalcData(input);
+    if (overtaken()) return false;
     if (!data && !opts.fromImport) throw Object.assign(new Error(`No data for ${input}`), { reason: "missing" });
+    if (data && opts.nature) data = withSpreadsOfNature(data, opts.nature);
   } catch (e) {
+    if (overtaken()) return false;
     if (opts.fromImport) throw e;
     calcPickFailed("defender", input, e, () => onDefenderChange(opts));
     return;
@@ -3302,7 +3341,7 @@ async function onDefenderChange(opts = {}) {
     ability: prevAbility || data.topAbility || "", item: prevItem || data.topItem || "",
     status: prevStatus,
     tera: prevTeraActive ? prevTera : "None", _selectedTera: prevTera, teraActive: prevTeraActive,
-    averageStats: prevAvgStats,
+    averageStats: prevAvgStats, averageNature: data.averageNature || "",
     defGroups: data.defGroups || [], spdGroups: data.spdGroups || [],
     atkGroups: data.atkGroups || [], spaGroups: data.spaGroups || [],
     defTiers: data.defTiers || {}, spdTiers: data.spdTiers || {},
@@ -3499,6 +3538,8 @@ function resetCalcPokemonState() {
   calcState.selectedMove = null;
   calcState.critByMove = {};
   calcCache = {};
+  startCalcLoad("attacker");  // what is still on its way is not wanted anymore
+  startCalcLoad("defender");
 
   const atkInput = document.getElementById("calc-attacker-input");
   const defInput = document.getElementById("calc-defender-input");
@@ -3561,6 +3602,7 @@ function initCalcSourceControls() {
 
 async function reloadCalcDataSource(formatCode, ratingValue) {
   if (!formatCode || !ratingValue) return;
+  const overtaken = startCalcLoad("source");
   window.selectedFormat = formatCode;
   window.selectedRating = ratingValue;
 
@@ -3572,6 +3614,7 @@ async function reloadCalcDataSource(formatCode, ratingValue) {
   const monthParam = window.selectedMonth ? `?month=${encodeURIComponent(window.selectedMonth)}` : "";
   try {
     const data = await msFetchJson(`/api/${encodeURIComponent(formatCode)}/${encodeURIComponent(ratingValue)}/${monthParam}${monthParam ? "&" : "?"}calc=1`);
+    if (overtaken()) return;
     window.calcPokemonOptions = (data.pokemon_names || []).map(p => ({ name: p[0], usage: p[1] }));
     window.calcPokemonNames = window.calcPokemonOptions.map(p => p.name);
     window.currentPokemonName = window.calcPokemonNames[0] || data.selected_pokemon || "";
@@ -3579,14 +3622,19 @@ async function reloadCalcDataSource(formatCode, ratingValue) {
     applyFormatRules(formatCode, data.battle_rules);
     toggleIVColumns(window.isChampions);
     history.replaceState(null, "", `/calc/${encodeURIComponent(formatCode)}/${encodeURIComponent(ratingValue)}/${monthParam}`);
+    document.title = `Damage Calc | MunchStats | ${data.selected_format[1]}`;
 
     // Handle defender based on its current mode
     if (calcState.defender) {
       if (calcState.defender.defenderMode === "average") {
         // Re-fetch defender data for new format/rating
         const defName = document.getElementById("calc-defender-input")?.value.trim() || calcState.defender.name;
+        const otherPick = startCalcLoad("defender");
         const defData = await fetchCalcData(defName);
-        if (defData) {
+        if (overtaken()) return;
+        if (otherPick()) {
+          // Another opponent was picked meanwhile, and loads by itself
+        } else if (defData) {
           const defInput = document.getElementById("calc-defender-input");
           if (defInput) defInput.value = defName;
           // Preserve selected move source info before reloading defender
@@ -3614,6 +3662,7 @@ async function reloadCalcDataSource(formatCode, ratingValue) {
         if (atkInput && !atkInput.value) {
           atkInput.value = defaultName;
           await onAttackerChange();
+          if (overtaken()) return;
         }
       }
     }
@@ -3626,13 +3675,16 @@ async function reloadCalcDataSource(formatCode, ratingValue) {
         if (defInput && !defInput.value) {
           defInput.value = defaultName;
           await onDefenderChange();
+          if (overtaken()) return;
         }
       }
     }
 
     await refreshCalcTeams();
+    if (overtaken()) return;
     runCalc();
   } catch (e) {
+    if (overtaken()) return;
     if (e.reason && e.reason !== "missing") {
       setCalcMessage(msLoadError(e, () => reloadCalcDataSource(formatCode, ratingValue)));
     } else {
@@ -3732,6 +3784,8 @@ function loadStoredCalcTeams() {
       const team = stored?.[side];
       if (!team?.sets?.length) return;
       const active = Number.isInteger(team.active) && team.sets[team.active] ? team.active : null;
+      // Teams saved before the import could tell "no EVs on the sheet" from 0 EVs.
+      if (!team.sets.some(s => s.evs?.some(Boolean))) team.sets.forEach(s => { s.hasSpread = false; });
       calcTeams[side] = { text: team.text || "", sets: team.sets, active };
     });
   } catch (e) { /* corrupt or unavailable storage — start empty */ }
@@ -3760,14 +3814,17 @@ function setCalcImportStatus(text, isError = false) {
   el.style.color = isError ? "var(--neg-soft)" : "var(--text-dim)";
 }
 
+// Parsed for the format chosen when the answer arrives.
 async function fetchCalcImport(text) {
+  const sourceChanged = overtakenCheck("source");
   try {
-    const resp = await fetch("/api/calc/import", {
+    const resp = await fetch("/api/calc/import?lang=" + document.documentElement.lang, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, format: window.selectedFormat || "" }),
     });
     const data = await resp.json().catch(() => ({}));
+    if (sourceChanged()) return fetchCalcImport(text);
     if (!resp.ok) return { error: data.error || t("Couldn't import that paste.") };
     return data;
   } catch (e) {
@@ -3803,10 +3860,12 @@ function clearCalcTeam(side) {
 // Re-parse stored pastes against the current format (Champions formats use a
 // separate move table) and re-apply whatever set each side had loaded.
 async function refreshCalcTeams() {
+  const overtaken = overtakenCheck("source");
   for (const side of CALC_SIDES) {
     const team = calcTeams[side];
     if (!team?.text) continue;
     const data = await fetchCalcImport(team.text);
+    if (overtaken()) return;
     if (data.sets?.length) team.sets = data.sets;
   }
   saveCalcTeams();
@@ -3815,7 +3874,9 @@ async function refreshCalcTeams() {
 }
 
 async function applyActiveCalcSets() {
+  const overtaken = overtakenCheck("source");
   for (const side of CALC_SIDES) {
+    if (overtaken()) return;  // the newer load applies them itself
     const active = calcTeams[side]?.active;
     if (active != null) await applyCalcSet(side, active);
   }
@@ -3825,6 +3886,7 @@ function calcSetTooltip(set) {
   const bits = [set.species + (set.item ? ` @ ${set.item}` : "")];
   if (set.ability) bits.push(set.ability);
   if (set.hasSpread) bits.push(formatSpreadReadable(`${set.nature || "Hardy"}:${(set.evs || []).join("/")}`));
+  else if (set.nature) bits.push(set.nature);
   if (set.tera) bits.push(`Tera ${set.tera}`);
   if (set.moves?.length) bits.push(set.moves.map(m => m.name).join(" / "));
   return bits.join("\n");
@@ -3874,8 +3936,9 @@ async function applyCalcSet(side, index) {
   if (input) input.value = set.species;
   msClearLoadError();
   try {
-    if (side === "attacker") await onAttackerChange({ fromImport: true });
-    else await onDefenderChange({ fromImport: true });
+    const loaded = side === "attacker" ? await onAttackerChange({ fromImport: true })
+      : await onDefenderChange({ fromImport: true, nature: sheetNature(set) });
+    if (loaded === false) return;
   } catch (e) {
     if (!e.reason) throw e;
     calcPickFailed(side, set.species, e, () => applyCalcSet(side, index));
@@ -3899,6 +3962,37 @@ async function applyCalcSet(side, index) {
   applyImportedSet(side === "attacker", set);
   saveCalcTeams();
   renderCalcTeamStrip(side);
+}
+
+// The nature of a set from a team sheet that gives it without the EVs, else "".
+function sheetNature(set) {
+  return !set || set.hasSpread || usesDVs() ? "" : set.nature || "";
+}
+
+// An opponent's calc data with only the spreads that have this nature, which is
+// what a sheet without EVs leaves possible. Unchanged if the ladder has none.
+function withSpreadsOfNature(data, nature) {
+  const possible = (data.allSpreads || []).filter(s => s.spread.startsWith(nature + ":"));
+  const total = possible.reduce((sum, s) => sum + s.weight, 0);
+  if (data.hasUsageData === false || !total) return data;
+  const allSpreads = possible.map(s => ({ ...s, weight: s.weight / total }));
+  const averageStats = {};
+  STAT_KEYS.forEach(k => {
+    averageStats[k] = Math.round(allSpreads.reduce((sum, s) => sum + s.stats[k] * s.weight, 0));
+  });
+  return {
+    ...data, allSpreads, averageStats, averageNature: nature,
+    defGroups: allSpreads.map(s => ({ hp: s.stats.hp, def: s.stats.def, weight: s.weight })),
+    spdGroups: allSpreads.map(s => ({ hp: s.stats.hp, spd: s.stats.spd, weight: s.weight })),
+  };
+}
+
+// One spread to assume for a set that gives only its nature: the EVs of the most
+// used spread with that nature, or of the most used spread if none has it.
+function usualEVs(poke, nature) {
+  const spreads = poke.allSpreads || [];
+  const usual = spreads.find(s => s.spread.startsWith(nature + ":")) || spreads[0];
+  return usual ? STAT_KEYS.map(k => usual.evs[k]) : neutralEVs();
 }
 
 // Overlay a pasted set on a panel that has already loaded the species' data.
@@ -3934,12 +4028,15 @@ function applyImportedSet(isAttacker, set) {
   const moveSearch = document.getElementById(`calc-${prefix}-move-search`);
   if (moveSearch) moveSearch.value = "";
 
-  // Open teamsheets carry no spread — leave the usage-based one in place.
-  if (set.hasSpread) {
+  // Open teamsheets carry no EVs, and not all of them the nature. Without
+  // either, leave the usage-based spread in place, and for an opponent also the
+  // average over the spreads with that nature.
+  const nature = usesDVs() ? "Hardy" : set.nature || "Hardy";  // none before Gen 3
+  if (set.hasSpread || (sheetNature(set) && !poke.averageNature)) {
     if (!isAttacker) setDefenderMode("manual");
-    const nature = set.nature || "Hardy";
-    if (isAttacker) fillEVTable(nature, set.evs || []);
-    else fillDefenderEVTable(nature, set.evs || []);
+    const evs = set.hasSpread ? set.evs || [] : usualEVs(poke, nature);
+    if (isAttacker) fillEVTable(nature, evs);
+    else fillDefenderEVTable(nature, evs);
     if (set.hasIvs && !poke.isChampions) {
       STAT_KEYS.forEach((k, i) => {
         const el = document.getElementById(`calc-${prefix}-iv-${k}`);

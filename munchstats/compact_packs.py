@@ -238,13 +238,56 @@ def _species(rec, rank, c, names, texts, desc, sprite):
     return p
 
 
-def decode(c):
-    """A compact pack -> the pack it was made from."""
+def _reader(c):
+    """A function that gives the payload of the pack's n-th species, from 0."""
     desc = {(f, i): t for f, i, t in c["desc"]}
     sprite = {(f, i): xy for f, i, xy in c["sprite"]}
-    pokemon = {}
-    for rank, (name, rec) in enumerate(zip(c["order"], c["species"]), 1):
-        pokemon[name] = c["raw"][name] if rec is None else _species(rec, rank, c, c["names"], c["texts"], desc, sprite)
+
+    def read(n):
+        rec = c["species"][n]
+        if rec is None:
+            return c["raw"][c["order"][n]]
+        return _species(rec, n + 1, c, c["names"], c["texts"], desc, sprite)
+    return read
+
+
+def look_up(text, choose):
+    """What a usage page needs of a compact pack, from its text as gzipped()
+    writes it: ({name: usage}, the most used first, a name, its payload).
+    choose() gets the names and returns the one to read.
+
+    Parsed whole, the largest pack takes up 16 MB. This goes through the text
+    and lets go of each Pokemon before the next, which takes 9."""
+    read = json.JSONDecoder().raw_decode
+    c, usage, starts, at = {}, [], [], 1
+    while at < len(text):
+        key, at = read(text, at)
+        at += 1  # the colon
+        if key == "species":
+            while text[at] != "]":
+                at += 1  # the bracket, or the comma after the one before
+                starts.append(at)
+                rec, at = read(text, at)
+                usage.append(rec and rec[1])
+            at += 1
+        else:
+            c[key], at = read(text, at)
+        at += 1  # the comma, or the end
+    names = c["order"]
+    name = choose(names)
+    n = names.index(name)
+    c["species"] = {n: read(text, starts[n])[0]}
+    return (
+        {who: c["raw"][who]["usage"] if share is None else share
+         for who, share in zip(names, usage)},
+        name, _reader(c)(n),
+    )
+
+
+def decode(c):
+    """A compact pack -> the pack it was made from."""
+    read = _reader(c)
+    pokemon = {name: read(n) for n, name in enumerate(c["order"])}
     own = ("compact", "shared", "months", "dec", "names", "texts", "desc", "sprite", "order", "species", "raw")
     return dict({k: v for k, v in c.items() if k not in own}, pokemon=pokemon)
 

@@ -19,6 +19,8 @@ refresh() is how a page asks for a newer copy:
 - A failure is remembered for RETRY_AFTER seconds instead of being tried again
   by the next visitor. If the source was slow to fail, nothing else is asked of
   it in that time either, and then one request goes first to see if it is back.
+- A page that had to do without something it has no copy of can tell: missed().
+  "There is none" and "it has not come" look the same otherwise.
 
 Outside a page view (the warm-up threads, the publishing scripts) nobody is
 waiting for a page, so the work simply runs in the caller's thread, every time
@@ -54,9 +56,10 @@ _visit = threading.local()
 
 
 class _Job:
-    __slots__ = ("done", "started")
+    __slots__ = ("answered", "done", "started")
 
     def __init__(self):
+        self.answered = False
         self.done = threading.Event()
         self.started = time.monotonic()
 
@@ -65,10 +68,17 @@ def begin_visit():
     """This thread is now answering a visitor. app.py calls it per request."""
     _visit.active = True
     _visit.waited = 0.0
+    _visit.missed = False
 
 
 def end_visit():
     _visit.active = False
+
+
+def missed():
+    """Whether this page went without something there is no copy of, because its
+    source did not answer, or not in time. Asking again soon can bring it."""
+    return getattr(_visit, "missed", False)
 
 
 def refresh(key, work, have_copy, source=GITHUB):
@@ -85,6 +95,7 @@ def refresh(key, work, have_copy, source=GITHUB):
         started = job is None
         if started:
             if visiting and not _may_ask(key, source, now):
+                _visit.missed = _visit.missed or not have_copy
                 return True
             job = _jobs[key] = _Job()
     if not visiting:
@@ -98,7 +109,10 @@ def refresh(key, work, have_copy, source=GITHUB):
             target=_run_in_turn, args=(key, work, source, job), daemon=True
         ).start()
     _wait(job, WAIT_WITH_COPY if have_copy else WAIT_WITHOUT_COPY)
-    return job.done.is_set()
+    finished = job.done.is_set()
+    if not have_copy and not (finished and job.answered):
+        _visit.missed = True
+    return finished
 
 
 def _may_ask(key, source, now):
@@ -143,6 +157,7 @@ def _run(key, work, source, job):
     except Exception as e:
         error = e
     finally:
+        job.answered = answered
         now = time.monotonic()
         slow = not answered and now - begun >= SLOW_FAILURE
         with _lock:

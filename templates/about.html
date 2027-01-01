@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ current_lang | default('en') }}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -160,7 +160,7 @@
         </div>
         <div class="faq-item">
           <h3>{{ _('How accurate is it?') }}</h3>
-          <p>{{ _('Likely 99.9% accurate. Every value is read off the screen, then verified automatically. Move, item, ability and nature names are matched against the list of what is actually legal, and stat spreads are verified against the game\'s 66-point budget. Pokémon the game lists under one name, the four Gourgeist sizes, the two Meowstic, the Paldean Tauros breeds are differentiated from their sprites and movepools, abilities, or sprite color.') }}</p>
+          <p>{{ _('Likely 99.9%% accurate. Every value is read off the screen, then verified automatically. Move, item, ability and nature names are matched against the list of what is actually legal, and stat spreads are verified against the game\'s 66-point budget. Pokémon the game lists under one name, the four Gourgeist sizes, the two Meowstic, the Paldean Tauros breeds are differentiated from their sprites and movepools, abilities, or sprite color.') }}</p>
         </div>
         <div class="faq-item">
           <h3>{{ _('Attribution') }}</h3>

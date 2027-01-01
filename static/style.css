@@ -35,7 +35,8 @@
   --border-3: #666;
   --border-4: #777;
   --border-hi: #888;
-  /* text */
+  /* text: also the faintest has a contrast of 4.5 on the surfaces of
+     every dark preset */
   --text: #e0e0e0;
   --text-strong: #fff;
   --text-hi: #ddd;
@@ -43,11 +44,11 @@
   --text-sub: #bbb;
   --text-muted: #aaa;
   --text-faint: #999;
-  --text-dim: #888;
-  --text-dim-2: #777;
-  --text-disabled: #666;
-  --text-ghost: #555;
-  --text-ghost-2: #444;
+  --text-dim: #999;
+  --text-dim-2: #939393;
+  --text-disabled: #929292;
+  --text-ghost: #8e8e8e;
+  --text-ghost-2: #888;
   /* accent (MunchStats gold) */
   --accent: #ffd54f;
   --accent-2: #ffca28;
@@ -60,7 +61,11 @@
   --pos-soft: #a5d6a7;
   --neg: #e57373;
   --neg-soft: #ef9a9a;
+  --info-soft: #90caf9;
   --warn: #ffeb3b;
+  /* how much of a fixed pastel color stays when it is used as text, the
+     rest is black: color-mix(in srgb, #f08030 var(--ink-keep), #000) */
+  --ink-keep: 100%;
   /* emphasis borders (selected/hover states brighter than --border-hi) */
   --border-focus: #bbb;
   --border-focus-2: #f0f0f0;
@@ -106,22 +111,24 @@ html[data-theme="light"] {
   --text-sub: #4a4a52;
   --text-muted: #5a5a62;
   --text-faint: #63636b;
-  --text-dim: #6e6e76;
-  --text-dim-2: #7a7a82;
-  --text-disabled: #8a8a92;
-  --text-ghost: #a0a0a8;
-  --text-ghost-2: #b0b0b8;
-  --accent: #9a6700;
+  --text-dim: #64646c;
+  --text-dim-2: #66666d;
+  --text-disabled: #66666d;
+  --text-ghost: #67676d;
+  --text-ghost-2: #67676d;
+  --accent: #8a5c00;
   --accent-2: #7a5200;
   --accent-tint: rgba(154, 103, 0, 0.1);
   --accent-tint-2: rgba(154, 103, 0, 0.25);
   --on-accent: #fff;
-  --pos: #2e7d32;
+  --pos: #2a742e;
   --pos-2: #1b5e20;
-  --pos-soft: #388e3c;
+  --pos-soft: #2e7532;
   --neg: #c62828;
-  --neg-soft: #d32f2f;
-  --warn: #b26a00;
+  --neg-soft: #c42c2c;
+  --info-soft: #1565c0;
+  --warn: #925600;
+  --ink-keep: 45%;
   --border-focus: #55555e;
   --border-focus-2: #26262b;
   --divider: rgba(0, 0, 0, 0.12);
@@ -139,6 +146,9 @@ html[data-theme="light"] {
   --tooltip-bg: rgba(255, 255, 255, 0.98);
   --tooltip-text: #1e1e1e;
 }
+
+/* Browsers' own placeholder grey is too dark for the dark themes. */
+::placeholder { color: var(--text-dim); opacity: 1; }
 
 /* ---- Preset themes ----
    Dark-scheme presets only override the chrome (backgrounds, borders,
@@ -310,21 +320,23 @@ html[data-theme="sylveon"] {
   --text-muted: #5e4e58;
   --text-faint: #675562;
   --text-dim: #72606c;
-  --text-dim-2: #7e6b78;
-  --text-disabled: #8e7b88;
-  --text-ghost: #a4909e;
-  --text-ghost-2: #b4a0ae;
+  --text-dim-2: #73616d;
+  --text-disabled: #73626d;
+  --text-ghost: #72646e;
+  --text-ghost-2: #72646e;
   --accent: #c2185b;
   --accent-2: #96124a;
   --accent-tint: rgba(194, 24, 91, 0.1);
   --accent-tint-2: rgba(194, 24, 91, 0.25);
   --on-accent: #fff;
-  --pos: #2e7d32;
+  --pos: #2a742e;
   --pos-2: #1b5e20;
-  --pos-soft: #388e3c;
+  --pos-soft: #2e7532;
   --neg: #c62828;
-  --neg-soft: #d32f2f;
-  --warn: #b26a00;
+  --neg-soft: #c42c2c;
+  --info-soft: #1565c0;
+  --warn: #925600;
+  --ink-keep: 45%;
   --border-focus: #5e4a56;
   --border-focus-2: #2b2229;
   --divider: rgba(0, 0, 0, 0.12);
@@ -573,7 +585,7 @@ body::before {
 .source-switch { margin: 18px 0 12px; }
 .source-tabs, .source-sub { display: flex; }
 .source-sub { gap: 6px; margin-top: 8px; }
-.source-sub[hidden] { display: none; }
+.source-sub[hidden], .source-sub-btn[hidden] { display: none; }
 .source-tab, .source-sub-btn {
   flex: 1;
   display: flex;
@@ -608,6 +620,19 @@ body::before {
   color: var(--accent);
   border-left: 3px solid var(--accent);
 }
+/* A past format's row ends with the month it opens on. */
+.left .meta-button { width: 100%; }
+.format-month { float: right; margin-left: 10px; color: var(--text-muted); font-size: 12px; }
+.list-note { padding: 10px 16px; color: var(--text-muted); font-size: 13px; }
+.list-retry {
+  margin-left: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-2);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+.month-note { margin-top: 6px; color: var(--text-muted); font-size: 12px; text-align: center; }
 /* An inset shadow, so the sprite does not move when a row is selected. */
 .pokemon-list .pokemon-button.active {
   background-color: var(--surface-3);

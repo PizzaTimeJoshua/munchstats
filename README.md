@@ -59,7 +59,7 @@ Everything is set through environment variables, and all of them are optional. A
 | `LIMITLESS_SOURCE` | Set to `api` to read the Limitless API directly instead of the `limitless-data` branch. |
 | `LIMITLESS_API_FALLBACK` | Set to `0` to stop falling back to the Limitless API when published data is missing. |
 | `VGCPASTES_SOURCE` | Set to `live` to read the VGCPastes sheet and Pokepaste directly instead of the `teams-data` branch. |
-| `REPLAY_DATA_URL`, `CHAMPIONS_DATA_URL`, `LIMITLESS_DATA_URL`, `VGCPASTES_PUBLISHED_URL` | Where each data source is read from. They default to this repository's data branches. An empty `REPLAY_DATA_URL` uses the copy in `stats/replays/`. |
+| `REPLAY_DATA_URL`, `CHAMPIONS_DATA_URL`, `CHAMPIONS_RULES_URL`, `LIMITLESS_DATA_URL`, `VGCPASTES_PUBLISHED_URL`, `PAST_FORMATS_URL` | Where each data source is read from. They default to this repository's data branches. An empty `REPLAY_DATA_URL` uses the copy in `stats/replays/`. |
 | `PACK_BASE_URL` | Where the Android app downloads offline packs from. An empty value serves them from the API instead. |
 | `HOST`, `PORT` | Address for `python app.py`. Defaults to `0.0.0.0:5000`. |
 
@@ -68,14 +68,16 @@ Everything is set through environment variables, and all of them are optional. A
 | Data | Source | Stored in |
 | --- | --- | --- |
 | Ladder usage | [Smogon](https://www.smogon.com/stats/) | `stats/` on `main` |
+| Past formats | [Smogon](https://www.smogon.com/stats/) | `past-formats` branch |
 | Official tournaments | [RK9](https://rk9.gg/) | `stats/tournaments/` on `main` |
 | Online tournaments | [Limitless](https://play.limitlesstcg.com/) | `limitless-data` branch |
 | Teams | VGCPastes sheet and [Pokepaste](https://pokepast.es/) | `teams-data` branch |
 | Replays | [Pokémon Showdown](https://replay.pokemonshowdown.com/) | `replay-data` branch, as JSON and SQLite |
 | Champions in-game data | Captured in-game by a separate tool | `champions-data` branch |
+| Champions Pokémon and their moves | [Pokémon Showdown](https://github.com/smogon/pokemon-showdown) | `stats/` on `main`, and daily additions on `mobile-packs` |
 | Android app packs | All of the above | `mobile-packs` branch |
 
-Data that updates on a schedule lives on its own branch, so updates don't trigger a deploy or grow the deployed app. The site reads those branches through `raw.githubusercontent.com` and keeps what it reads in `cache/`, which is safe to delete. When a source is slow or down, pages keep showing the copy in `cache/`, and the site asks again two minutes later.
+Data that updates on a schedule lives on its own branch, so updates don't trigger a deploy or grow the deployed app. The site reads those branches through `raw.githubusercontent.com` and keeps what it reads in `cache/`, which is safe to delete. When a source is slow or down, pages keep showing the copy in `cache/`, and the site asks again two minutes later. Usage stats without a copy here yet, from a past format or an older month, show a message with a Try again button at the same address.
 
 ### Monthly update
 
@@ -107,9 +109,23 @@ These run from `main` only.
 | `update-replay-stats.yml` | 4 times a day | Replay lists, search databases, team rankings and app replay files to `replay-data` |
 | `update-champions-packs.yml` | Hourly check | Champions app packs to `mobile-packs` |
 | `update-tournament-packs.yml` | Commits to `stats/tournaments/` | Official tournament app packs to `mobile-packs` |
-| `update-builder-rules.yml` | Daily | Champions teambuilder rules to `mobile-packs` |
+| `update-past-formats.yml` | Daily in the first week of the month | Formats that are over, in their last busy month, to `past-formats` |
+| `update-builder-rules.yml` | Daily | Champions teambuilder rules, which the site also takes new moves and Pokémon from, to `mobile-packs` |
 
 Repository secrets: `SCRAPER_TOKEN` (read access to the replay scraper repository, required by `update-replay-stats.yml`) and `LIMITLESS_API_KEY` (optional).
+
+### Past formats
+
+The usage page lists formats that are over by name and opens each on its last busy month: the last month with at least 10% of the battles of its best one. That month is prepared in advance, as the same compact packs the Android app reads, so the site doesn't download and parse Smogon's full files. Other months of a past format are still read from Smogon when someone picks them. Smogon has changed the shape of its files twice since 2014. `munchstats/old_months.py` brings the older ones to today's shape, for the packs and for the months read from Smogon.
+
+`update-past-formats.yml` prepares them. To build them on your computer, straight into the site's `cache/`:
+
+```bash
+python scripts/build_past_formats.py                                  # all, or what is missing
+python scripts/build_past_formats.py --formats gen9vgc2023regulatione  # only these
+```
+
+`stats/past_formats.json` holds the names of formats Showdown has removed, and the formats left out because Showdown dealt the teams at random. The rules for what counts as past are in `munchstats/past_formats.py`. Raise `VERSION` there when the packs should be made again.
 
 ### Replay search database
 
@@ -144,14 +160,14 @@ Spanish strings live in `translations/es/LC_MESSAGES/messages.po`. After changin
 
 ```bash
 pybabel extract -F babel.cfg -o translations/messages.pot .
-pybabel update -i translations/messages.pot -d translations
+pybabel update -N -i translations/messages.pot -d translations
 # translate the new entries in messages.po
 pybabel compile -d translations
 ```
 
 - Commit the compiled `messages.mo`. The server does not compile translations.
 - Write a literal `%` as `%%` in translated strings.
-- Text written by the scripts goes through `t()` or `msT()`. Add each string to `JS_UI_STRINGS` in `app.py`, wrapped in `N_()`, or it stays in English.
+- Text written by the scripts goes through `t()` or `msT()`. Add each string to `JS_UI_STRINGS` in `app.py`, wrapped in `N_()`, or it stays in English. Text that only Draft Scout or the Spread Solver shows goes in `DRAFT_UI_STRINGS` or `SOLVER_UI_STRINGS` instead.
 - Pokémon, move, item and ability names stay in English.
 
 ## Development notes

@@ -18,10 +18,14 @@ const BOOT = window.DRAFT_BOOT || {};
 let SPECIES = BOOT.species || [];
 let BY_ID = new Map(SPECIES.map((s) => [s.id, s]));
 let activeDex = BOOT.dex || "gen9";
+// Names from every roster loaded so far, to call a Pokemon by its name after
+// the one that had it is gone.
+const NAMES = new Map(SPECIES.map((s) => [s.id, s.name]));
 
 function setSpecies(list) {
   SPECIES = list || [];
   BY_ID = new Map(SPECIES.map((s) => [s.id, s]));
+  SPECIES.forEach((s) => NAMES.set(s.id, s.name));
 }
 
 function dexForFormat(code) {
@@ -29,6 +33,21 @@ function dexForFormat(code) {
   if (c.includes("champions")) return "champions";
   if (c.includes("nationaldex") || c.includes("natdex")) return "natdex";
   return "gen9";
+}
+
+/* Drop anything the format's dex does not have, and say so rather than letting
+ * it vanish silently. Only once that dex is the one loaded: against another
+ * one this would drop Pokemon that belong. */
+function dropUnlisted() {
+  if (activeDex !== dexForFormat(state.format)) return;
+  const dropped = [];
+  ["mine", "theirs"].forEach((side) => {
+    dropped.push(...state[side].filter((id) => !BY_ID.has(id)));
+    state[side] = state[side].filter((id) => BY_ID.has(id));
+  });
+  if (dropped.length) {
+    warnRoster([t("Not in this format's dex, removed:"), dropped.map(nameOf)]);
+  }
 }
 
 /* Returns a promise so callers can refresh only once the roster is in hand;
@@ -40,24 +59,11 @@ function ensureDex(code) {
   return fetch("/tools/api/draft/species?dex=" + encodeURIComponent(want))
     .then((r) => r.json())
     .then((res) => {
-      if (res.error) return false;
+      // The format was changed again while this was on its way.
+      if (res.error || want !== dexForFormat(state.format)) return false;
       activeDex = res.dex;
       setSpecies(res.species);
-      // Drop anything the new rule set does not have, and say so rather than
-      // letting it vanish silently.
-      const dropped = [];
-      ["mine", "theirs"].forEach((side) => {
-        const kept = state[side].filter((id) => BY_ID.has(id));
-        state[side]
-          .filter((id) => !BY_ID.has(id))
-          .forEach((id) => dropped.push(id));
-        state[side] = kept;
-      });
-      if (dropped.length) {
-        $("dr-warn").innerHTML = `<div class="dr-warn">${t(
-          "Not in this format's dex, removed:"
-        )} ${esc(dropped.join(", "))}</div>`;
-      }
+      dropUnlisted();
       return true;
     })
     .catch(() => false);
@@ -247,8 +253,51 @@ function spriteStyleSm(sprite) {
 }
 
 function nameOf(id) {
-  const s = BY_ID.get(id);
-  return s ? s.name : id;
+  return NAMES.get(id) || id;
+}
+
+/* ─── warnings ────────────────────────────────────────────────────────── */
+
+/* Each kind has its own box and its own end, so that one cannot wipe another:
+ *   roster  names that were removed or not recognised. Until the rosters or
+ *           the format change again, or it is closed: see refresh().
+ *   load    the last request failed. Until one works.
+ *   result  what the server could not place. Goes with the result on screen.
+ *   save    the browser refused to save. Until the next change. */
+const warnings = { roster: "", load: "", result: "", save: "" };
+let rosterWarnedAt = "";
+
+function warn(kind, html) {
+  warnings[kind] = html || "";
+  $("dr-warn").innerHTML = Object.keys(warnings)
+    .filter((k) => warnings[k])
+    .map((k) => `<div class="dr-warn">${
+      k === "roster"
+        ? `<span class="dr-x" data-dismiss="roster" title="${t("Close")}">×</span>`
+        : ""
+    }${warnings[k]}</div>`)
+    .join("");
+}
+
+const rosterKey = () =>
+  [state.format, state.mine.join(","), state.theirs.join(",")].join("|");
+
+const MAX_WARNED = 12;
+/* Each note is [text, names]; one without names is left out. */
+function warnRoster(...notes) {
+  const lines = notes.filter(([, names]) => names.length).map(([text, names]) => {
+    const shown = names.slice(0, MAX_WARNED).map((n) => esc(String(n).slice(0, 40)));
+    const more = names.length - shown.length;
+    return `${text} <b>${shown.join(", ")}</b>${more > 0 ? " +" + more : ""}`;
+  });
+  rosterWarnedAt = rosterKey();
+  warn("roster", lines.join("<br>"));
+}
+
+/* For a message about something just typed or pasted: it stands below both
+ * rosters, which on a phone is often past the edge of the screen. */
+function showRosterWarning() {
+  if (warnings.roster) $("dr-warn").scrollIntoView({ block: "nearest" });
 }
 
 /* Momentary confirmation on a button, restored afterwards. */
@@ -260,6 +309,14 @@ function flash(btn, text) {
     btn.textContent = old;
   }, 1400);
 }
+
+/* A label from the server in the language of the page. Modifiers that are on
+ * together arrive as one label: "Choice Scarf + Paralysed". */
+function labelText(label) {
+  return String(label || "").split(" + ").map((part) => t(part)).join(" + ");
+}
+
+const speedText = (n) => t("{n} Speed").replace("{n}", n);
 
 /* Link a Pokemon through to its usage page for the format on screen. The tool
  * answers "who has Fake Out"; the natural next question is "what else does
@@ -277,15 +334,18 @@ function usageLink(name, extraClass) {
     : `<span${cls}>${esc(name)}</span>`;
 }
 
-/* A learnset method string is "M", "L30" or a comma list of them. Rendered
- * long-hand because "E" on its own means nothing to a reader. */
+/* A learnset method string is "M", "L30" or a comma list of them, after the
+ * generation it is from in National Dex ("g7:M,E"). Rendered long-hand because
+ * "E" on its own means nothing to a reader. */
 const METHOD_WORD = { M: "TM", L: "Lv", E: "Egg", S: "Event", R: "Reminder" };
 function methodText(method) {
   if (!method) return "";
-  return method
+  const from = /^g(\d+):/.exec(method);
+  return (from ? "Gen " + from[1] + ": " : "") + method
+    .slice(from ? from[0].length : 0)
     .split(",")
     .map((tok) => {
-      const word = METHOD_WORD[tok[0]] || tok[0];
+      const word = t(METHOD_WORD[tok[0]] || tok[0]);
       const num = tok.slice(1);
       return num ? word + " " + num : word;
     })
@@ -297,8 +357,10 @@ function methodText(method) {
 function readUrl() {
   const q = new URLSearchParams(location.search);
   const list = (k) => (q.get(k) || "").split(",").filter(Boolean);
-  state.mine = list("mine").filter((id) => BY_ID.has(id));
-  state.theirs = list("theirs").filter((id) => BY_ID.has(id));
+  // Not checked here: the link's format may need another dex than the one
+  // loaded. settleUrl() does, with the right one.
+  state.mine = list("mine");
+  state.theirs = list("theirs");
   state.moves = list("moves");
   state.abilities = list("abilities");
   state.presets = list("presets");
@@ -314,6 +376,11 @@ function readUrl() {
   state.advanced = q.has("advanced")
     ? q.get("advanced") === "1"
     : loadAdvancedPref();
+}
+
+/* The first look at what readUrl() found, once its format's dex is loaded. */
+function settleUrl() {
+  ensureDex(state.format).then(dropUnlisted).then(refresh);
 }
 
 function writeUrl(push) {
@@ -346,10 +413,17 @@ function writeUrl(push) {
 
 /* ─── roster editing ──────────────────────────────────────────────────── */
 
-function addSpecies(side, id) {
-  if (!BY_ID.has(id) || state[side].includes(id)) return false;
-  state[side].push(id);
-  return true;
+/* Adds the ones there is room for. Returns a note for warnRoster that names the
+ * others: results are only worked out for a full roster, so one more would sit
+ * in the list and be missing from every table. */
+function addSpecies(side, ids) {
+  const left = [];
+  ids.forEach((id) => {
+    if (!BY_ID.has(id) || state[side].includes(id)) return;
+    if (state[side].length < BOOT.maxRoster) state[side].push(id);
+    else left.push(nameOf(id));
+  });
+  return [`${t("The roster is full")} (${BOOT.maxRoster}). ${t("Left out:")}`, left];
 }
 
 function renderChips(side) {
@@ -422,8 +496,9 @@ function attachAutocomplete(input, getItems, onPick) {
     if (!box) {
       if (e.key === "Enter" && input.value.trim()) {
         // No suggestion box open: fall back to the server's fuzzy resolver.
-        onPick({ raw: input.value.trim() });
+        const raw = input.value.trim();
         input.value = "";
+        onPick({ raw });
       }
       return;
     }
@@ -546,7 +621,7 @@ function renderPresets() {
   // ordering rule but without a round trip.
   groups.sort((a, b) => {
     const rank = (g) => (g.scope === state.style ? 0 : g.scope === "both" ? 1 : 2);
-    return rank(a) - rank(b) || a.label.localeCompare(b.label);
+    return rank(a) - rank(b) || t(a.label).localeCompare(t(b.label));
   });
   // A preset that is switched on stays visible even when it is an advanced
   // one: hiding a filter that is actively shaping the results would make the
@@ -560,7 +635,7 @@ function renderPresets() {
       `${nMoves} ${t("moves")}` +
       (nAbil ? ` + ${nAbil} ${t("abilities")}` : "");
     return `<button type="button" class="dr-btn is-tiny${adv}${on ? " is-on" : ""}"
-         data-preset="${esc(g.id)}" title="${esc(title)}">${esc(g.label)}${
+         data-preset="${esc(g.id)}" title="${esc(title)}">${esc(t(g.label))}${
       nAbil ? `<span class="dr-abil-dot" title="${esc(title)}">•</span>` : ""
     }</button>`;
   });
@@ -568,7 +643,7 @@ function renderPresets() {
     const on = (g.abilities || []).every((a) => state.abilities.includes(a.id));
     const adv = !COMMON_ABILITY_PRESETS.has(g.id) && !on ? " dr-adv" : "";
     return `<button type="button" class="dr-btn is-tiny${adv}${on ? " is-on" : ""}"
-         data-abilpreset="${esc(g.id)}">${esc(g.label)}</button>`;
+         data-abilpreset="${esc(g.id)}">${esc(t(g.label))}</button>`;
   });
   $("dr-presets").innerHTML =
     moveBtns.join("") +
@@ -644,7 +719,7 @@ function renderModifiers() {
           (m) =>
             `<button type="button" class="dr-btn is-tiny ${
               state[key].includes(m.id) ? "is-on" : ""
-            }" data-mod="${esc(key)}:${esc(m.id)}">${esc(m.label)}</button>`
+            }" data-mod="${esc(key)}:${esc(m.id)}">${esc(t(m.label))}</button>`
         )
         .join("");
     }
@@ -661,7 +736,7 @@ function renderSelected() {
       let badge = "";
       if (pri[m] > 0) badge = `<i title="${t("Priority")} +${pri[m]}">+${pri[m]}</i>`;
       else if (pri[m] < 0) badge = `<i title="${t("Priority")} ${pri[m]}">${pri[m]}</i>`;
-      else if (cond[m]) badge = `<i title="${esc(cond[m])}">±</i>`;
+      else if (cond[m]) badge = `<i title="${esc(t(cond[m]))}">±</i>`;
       return `<span class="dr-mtag">${esc(names[m] || m)}${badge}
           <span class="dr-x" data-unmove="${esc(m)}">×</span></span>`;
     })
@@ -875,7 +950,8 @@ function stripFor(plan) {
     if (s.gains.length) {
       ticks.push(
         `<div class="dr-tick" style="left:${pos(s.ev)}%" title="${esc(
-          s.ev + " EVs → " + s.stat + " Speed: " + s.gains.map((g) => g.name + " (" + g.label + ")").join(", ")
+          s.ev + " " + unit + " → " + speedText(s.stat) + ": " +
+          s.gains.map((g) => g.name + " (" + t(g.label) + ")").join(", ")
         )}"></div>`,
         `<div class="dr-tick-label" style="left:${pos(s.ev)}%">${s.ev}</div>`
       );
@@ -921,12 +997,11 @@ function planCard(plan, res) {
     )}`;
   } else {
     verdict =
-      `${t("Stop at")} <strong>${plan.enough_ev} ${esc(unit)}</strong> (${plan.enough_speed} ${t("Speed")}, ${natureWord}): ` +
+      `${t("Stop at")} <strong>${plan.enough_ev} ${esc(unit)}</strong> (${speedText(plan.enough_speed)}, ${natureWord}): ` +
       `${t("that beats")} ${plan.beats}/${plan.targets} ${t("benchmarks")}. ` +
       (plan.wasted_ev > 0
-        ? `<span class="dr-waste">${t("The remaining")} ${plan.wasted_ev} ${esc(unitShort)} ${t(
-            "to"
-          )} ${max} ${t("buy nothing against this roster.")}</span>`
+        ? `<span class="dr-waste">${t("The remaining {n} to {max} buy nothing against this roster.")
+            .replace("{n}", plan.wasted_ev + " " + esc(unitShort)).replace("{max}", max)}</span>`
         : t("Max investment is genuinely needed here."));
   }
 
@@ -935,7 +1010,7 @@ function planCard(plan, res) {
     .map(
       (s) =>
         `<tr><td class="dr-num">${s.ev}</td><td class="dr-num">${s.stat}</td><td>` +
-        s.gains.map((g) => `${esc(g.name)} <span style="color:var(--text-dim)">(${esc(g.label)})</span>`).join(", ") +
+        s.gains.map((g) => `${esc(g.name)} <span style="color:var(--text-dim)">(${esc(t(g.label))})</span>`).join(", ") +
         s.ties
           .map((g) => `<span class="dr-tiepill">${t("TIE")} ${esc(g.name)}</span>`)
           .join("") +
@@ -952,7 +1027,7 @@ function planCard(plan, res) {
         <span class="dr-sprite" style="${spriteStyle(mon.sprite)}"></span>
         <b>${esc(plan.name)}</b>
         <span class="dr-forme-tag">${esc(natureWord)}</span>
-        <span style="color:var(--text-dim);font-size:12px">${t("base")} ${plan.base} ${t("Speed")}</span>
+        <span style="color:var(--text-dim);font-size:12px">${t("base")} ${speedText(plan.base)}</span>
         <span class="dr-spacer"></span>
         <span style="color:var(--text-dim);font-size:12px">${t("max")} ${plan.max_speed}</span>
       </div>
@@ -986,8 +1061,8 @@ function underspeedLine(speciesId, res) {
     : t("with 0 IVs and a −Speed nature you can take up to");
   return `<p class="dr-unreach">${t("Trick Room:")} ${how}
       <b style="color:var(--text-strong)">${u.max_ev_staying_slower.ev} ${esc(unit)}</b>
-      (${u.max_ev_staying_slower.stat} ${t("Speed")}) ${t("and still move under")}
-      ${esc(s.name)} <span style="color:var(--text-dim)">(${esc(s.label)}, ${s.speed})</span>.</p>`;
+      (${speedText(u.max_ev_staying_slower.stat)}) ${t("and still move under")}
+      ${esc(s.name)} <span style="color:var(--text-dim)">(${esc(t(s.label))}, ${s.speed})</span>.</p>`;
 }
 
 /* ─── requirement grid ────────────────────────────────────────────────── */
@@ -1003,7 +1078,7 @@ function reqCell(option, req) {
   const col = req.columns[option.column];
   const free = option.ev === 0;
   const how = [];
-  if (col.modLabel && col.mods.length) how.push(col.modLabel);
+  if (col.modLabel && col.mods.length) how.push(labelText(col.modLabel));
   if (col.role === "mega") how.push(t("as Mega"));
   else if (col.role === "pre-mega") how.push(t("pre-Mega"));
   return (
@@ -1043,18 +1118,18 @@ function summaryLines(req) {
     .map(({ s, ci, col }, i) => {
       const nat = col.nature > 0 ? t("+Speed nature") : t("neutral nature");
       const how =
-        (col.mods.length ? esc(col.modLabel) + ", " : "") +
+        (col.mods.length ? esc(labelText(col.modLabel)) + ", " : "") +
         nat +
         (col.role === "mega" ? ", " + t("as Mega") : "") +
         (col.role === "pre-mega" ? ", " + t("pre-Mega") : "") +
         (col.ability
-          ? ` <span class="dr-cond">${esc(col.abilityLabel)} ${esc(col.abilityWhen)}</span>`
+          ? ` <span class="dr-cond">${esc(col.abilityLabel)} ${esc(t(col.abilityWhen))}</span>`
           : "");
       return `<li class="${s.clearsAll ? "is-clear" : ""}">
           <details${i === 0 ? " open" : ""}>
             <summary>
               <span class="dr-runline">${t("run")} <b>${s.enoughEv} ${esc(req.unit)}</b>
-                <span class="dr-how">→ ${s.enoughSpeed} ${t("Speed")}</span></span>
+                <span class="dr-how">→ ${speedText(s.enoughSpeed)}</span></span>
               <span class="dr-how">${how}</span>
               <span class="dr-beats ${s.clearsAll ? "is-clear" : ""}">${
                 s.clearsAll
@@ -1084,8 +1159,8 @@ function groupTargets(list, allTargets) {
   });
   const got = {};
   list.forEach((tg) => {
-    let label = tg.label;
-    if (tg.theirMods && tg.theirMods.length) label += " + " + tg.theirModLabel;
+    let label = t(tg.label);
+    if (tg.theirMods && tg.theirMods.length) label += " + " + labelText(tg.theirModLabel);
     // A Swift Swim row is a different threat from the same Pokemon's ordinary
     // one, so it has to be named rather than folded in silently.
     if (tg.ability) label += " + " + tg.abilityLabel;
@@ -1112,22 +1187,13 @@ function beatenDetail(req, ci) {
     if (cell && !cell.tie) beaten.push(tg);
     else missed.push(tg);
   });
-  const parts = [];
-  if (beaten.length) {
-    parts.push(
-      `<p class="dr-beat-line"><b class="is-beat">${t("Outspeeds")}</b> ${groupTargets(
-        beaten, req.targets
-      ).join(", ")}</p>`
-    );
-  }
-  if (missed.length) {
-    parts.push(
-      `<p class="dr-beat-line"><b class="is-miss">${t("Does not outspeed")}</b> ${groupTargets(
-        missed, req.targets
-      ).join(", ")}</p>`
-    );
-  }
-  return `<div class="dr-detail">${parts.join("")}</div>`;
+  const line = (cls, text, targets) =>
+    targets.length
+      ? `<p class="dr-beat-line"><b class="${cls}">${text.replace(" {names}", "</b> {names}").replace(
+          "{names}", () => groupTargets(targets, req.targets).join(", "))}</p>`
+      : "";
+  return `<div class="dr-detail">${line("is-beat", t("Outspeeds {names}"), beaten)}${
+    line("is-miss", t("Does not outspeed {names}"), missed)}</div>`;
 }
 
 function requirementCard(req, res) {
@@ -1143,14 +1209,14 @@ function requirementCard(req, res) {
         .join("");
       const theirs =
         (tg.theirMods && tg.theirMods.length
-          ? ` <span class="dr-how">+ ${esc(tg.theirModLabel)}</span>`
+          ? ` <span class="dr-how">+ ${esc(labelText(tg.theirModLabel))}</span>`
           : "") +
         (tg.ability
-          ? ` <span class="dr-cond">${esc(tg.abilityLabel)} ${esc(tg.abilityWhen)}</span>`
+          ? ` <span class="dr-cond">${esc(tg.abilityLabel)} ${esc(t(tg.abilityWhen))}</span>`
           : "");
       return `<tr>
           <td>${usageLink(tg.name)}${theirs}</td>
-          <td class="dr-how">${esc(tg.label)}</td>
+          <td class="dr-how">${esc(t(tg.label))}</td>
           <td class="dr-num">${tg.speed}</td>
           ${cells}
         </tr>`;
@@ -1204,15 +1270,15 @@ function ladderTable(res) {
       return `<tr class="${r.side === "mine" ? "dr-mine" : "dr-theirs"}">
            <td class="dr-hidecell"><button type="button" class="dr-hidebtn"
                  data-hide="${esc(key)}"
-                 title="${t("Hide")} ${esc(r.name)} ${esc(r.label)}"
-                 aria-label="${t("Hide")} ${esc(r.name)} ${esc(r.label)}">×</button></td>
+                 title="${t("Hide")} ${esc(r.name)} ${esc(t(r.label))}"
+                 aria-label="${t("Hide")} ${esc(r.name)} ${esc(t(r.label))}">×</button></td>
            <td>${usageLink(r.name)}${
              r.ability
                ? ` <span class="dr-cond">${esc(r.abilityLabel)}</span>`
                : ""
            }</td>
-           <td style="color:var(--text-dim)">${esc(r.label)}${
-             r.ability ? " · " + esc(r.abilityWhen) : ""
+           <td style="color:var(--text-dim)">${esc(t(r.label))}${
+             r.ability ? " · " + esc(t(r.abilityWhen)) : ""
            }</td>
            <td class="dr-num"><b>${r.speed}</b></td>
            <td style="color:var(--text-dim);font-size:11px">${r.side === "mine" ? t("mine") : t("theirs")}</td>
@@ -1266,9 +1332,7 @@ function renderResult(res) {
         )}`
       : `<b>${esc(name)}</b>: ${t("not recognised")}`;
   });
-  $("dr-warn").innerHTML = notes.length
-    ? `<div class="dr-warn">${notes.join("<br>")}</div>`
-    : "";
+  warn("result", notes.join("<br>"));
 
   const hasQuery = columns.length || abilityColumns.length;
   const render = state.listBy === "grid" ? matrixFor : listFor;
@@ -1302,8 +1366,17 @@ function renderResult(res) {
 /* ─── fetch ───────────────────────────────────────────────────────────── */
 
 let pending = null;
+// Goes up when the rosters are replaced as a whole. A pasted list that was sent
+// to the server before that belongs to the ones that are gone.
+let rosterTurn = 0;
 
 function refresh() {
+  const empty = !state.mine.length && !state.theirs.length;
+  if (empty) {
+    pending = null; // an answer still on its way is about a roster that is gone
+    columns = [];
+    abilityColumns = [];
+  }
   writeUrl(false);
   renderChips("mine");
   renderChips("theirs");
@@ -1311,12 +1384,17 @@ function refresh() {
   renderModifiers();
   renderSelected();
   renderAdvanced();
+  warn("save", "");
+  if (rosterWarnedAt !== rosterKey()) warn("roster", "");
 
-  if (!state.mine.length && !state.theirs.length) {
+  if (empty) {
     lastResult = null;
+    warn("load", "");
+    warn("result", "");
     $("dr-coverage").innerHTML = `<div class="dr-empty">${t(
       "Add a roster to get started."
     )}</div>`;
+    $("dr-req").innerHTML = "";
     $("dr-speed").innerHTML = "";
     $("dr-ladder").innerHTML = "";
     return;
@@ -1352,13 +1430,12 @@ function refresh() {
       // rather than being re-derived here — the two cannot then disagree.
       columns = Object.keys(res.moveNames || {});
       abilityColumns = Object.keys(res.abilityNames || {});
+      warn("load", "");
       renderResult(res);
     })
     .catch(() => {
       if (pending !== token) return;
-      $("dr-warn").innerHTML = `<div class="dr-warn">${t(
-        "Could not load scouting data. Try again."
-      )}</div>`;
+      warn("load", t("Could not load scouting data. Try again."));
     });
 }
 
@@ -1384,21 +1461,18 @@ function init() {
   renderAdvanced();
   renderSaved();
 
-  attachAutocomplete($("dr-mine-input"), speciesMatches, (item) => {
-    if (item.id) {
-      addSpecies("mine", item.id);
-      refresh();
-    } else if (item.raw) {
-      addByText("mine", item.raw);
-    }
-  });
-  attachAutocomplete($("dr-theirs-input"), speciesMatches, (item) => {
-    if (item.id) {
-      addSpecies("theirs", item.id);
-      refresh();
-    } else if (item.raw) {
-      addByText("theirs", item.raw);
-    }
+  ["mine", "theirs"].forEach((side) => {
+    const input = $("dr-" + side + "-input");
+    attachAutocomplete(input, speciesMatches, (item) => {
+      if (item.id) {
+        const left = addSpecies(side, [item.id]);
+        if (left[1].length) warnRoster(left);
+        refresh();
+        if (left[1].length) showRosterWarning();
+      } else if (item.raw) {
+        addByText(side, item.raw, input);
+      }
+    });
   });
   attachQueryAutocomplete($("dr-move-input"), (item) => {
     if (item.kind === "ability") {
@@ -1425,9 +1499,11 @@ function init() {
   });
 
   document.addEventListener("click", (e) => {
-    const el = e.target.closest("[data-remove],[data-preset],[data-abilpreset],[data-unmove],[data-unabil],[data-paste],[data-mod],[data-listby],[data-hide],[data-unhide]");
+    const el = e.target.closest("[data-remove],[data-preset],[data-abilpreset],[data-unmove],[data-unabil],[data-paste],[data-mod],[data-listby],[data-hide],[data-unhide],[data-dismiss]");
     if (!el) return;
-    if (el.dataset.hide) {
+    if (el.dataset.dismiss) {
+      warn(el.dataset.dismiss, "");
+    } else if (el.dataset.hide) {
       if (!state.hidden.includes(el.dataset.hide)) {
         state.hidden.push(el.dataset.hide);
       }
@@ -1475,8 +1551,8 @@ function init() {
       state.abilities = state.abilities.filter((a) => a !== el.dataset.unabil);
       refresh();
     } else if (el.dataset.paste) {
-      addByText(el.dataset.paste, $("dr-" + el.dataset.paste + "-paste").value);
-      $("dr-" + el.dataset.paste + "-paste").value = "";
+      const box = $("dr-" + el.dataset.paste + "-paste");
+      addByText(el.dataset.paste, box.value, box);
     }
   });
 
@@ -1490,11 +1566,10 @@ function init() {
     const all = loadSaved();
     all[name] = { savedAt: Date.now(), state: snapshotState() };
     if (!lsSet(SAVED_KEY, all)) {
-      $("dr-warn").innerHTML = `<div class="dr-warn">${t(
-        "Could not save. This browser is blocking local storage."
-      )}</div>`;
+      warn("save", t("Could not save. This browser is blocking local storage."));
       return;
     }
+    warn("save", "");
     input.value = "";
     // Saving under a name switches editing to it, so the next tweak updates
     // the thing you just made rather than nothing at all.
@@ -1511,6 +1586,7 @@ function init() {
     }
     const entry = loadSaved()[name];
     if (!entry) return;
+    rosterTurn++;
     restoreState(entry.state);
     state.activeSaved = name;
     // The saved format may imply a different roster than the one loaded.
@@ -1537,6 +1613,7 @@ function init() {
   });
 
   $("dr-clear").addEventListener("click", () => {
+    rosterTurn++;
     state.mine = [];
     state.theirs = [];
     state.moves = [];
@@ -1571,30 +1648,65 @@ function init() {
   });
 
   window.addEventListener("popstate", () => {
+    rosterTurn++;
     readUrl();
-    ensureDex(state.format).then(refresh);
+    settleUrl();
   });
 
   // A shared link can name a format whose dex is not the one the page was
   // rendered with, so settle the roster before the first query.
-  ensureDex(state.format).then(refresh);
+  settleUrl();
 }
 
 /* Pasted rosters go through the server so one fuzzy resolver handles typed,
  * pasted and Showdown-export names identically. */
-function addByText(side, text) {
+/* Looks up typed or pasted names and adds them. They came from `box`, which is
+ * emptied once they are looked up and holds them again when that fails. */
+function addByText(side, text, box) {
   if (!text || !text.trim()) return;
-  fetch("/tools/api/draft/resolve?dex=" + encodeURIComponent(activeDex) +
-        "&text=" + encodeURIComponent(text))
-    .then((r) => r.json())
+  const turn = rosterTurn;
+  const dex = activeDex;
+  const fail = (message) => {
+    if (turn !== rosterTurn) return;
+    if (!box.value) box.value = text;
+    rosterWarnedAt = rosterKey();
+    warn("roster", message);
+    showRosterWarning();
+  };
+  const tooLong = t("That paste is too long to add at once. Split it into smaller parts.");
+  if (text.length > BOOT.pasteMax) {
+    fail(tooLong);
+    return;
+  }
+  // Sent as a form: an address has room for about 20 sets.
+  fetch("/tools/api/draft/resolve", {
+    method: "POST",
+    body: new URLSearchParams({ dex, text }),
+  })
+    .then((r) => {
+      if (!r.ok) throw r;
+      return r.json();
+    })
     .then((res) => {
-      (res.species || []).forEach((p) => addSpecies(side, p.id));
-      if ((res.unknown || []).length) {
-        $("dr-warn").innerHTML = `<div class="dr-warn">${t(
-          "Could not recognise:"
-        )} ${esc(res.unknown.join(", "))}</div>`;
+      if (box.value === text) box.value = "";
+      if (turn !== rosterTurn) return;
+      if (dex !== activeDex) {
+        // The format was changed meanwhile: these are another dex's names.
+        addByText(side, text, box);
+        return;
       }
+      const ids = res.species.map((p) => p.id).concat(res.more);
+      if (!ids.length && !res.unknown.length) {
+        fail(t("No Pokémon found in that paste."));
+        return;
+      }
+      const left = addSpecies(side, ids);
+      warnRoster([t("Could not recognise:"), res.unknown], left);
       refresh();
+      showRosterWarning();
+    }, (error) => {
+      fail(error.status === 413 ? tooLong
+        : t("Those names could not be looked up, so nothing was added. Try again."));
     });
 }
 

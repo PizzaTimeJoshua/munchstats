@@ -815,7 +815,7 @@
     return '<div class="team-card" data-team-id="' + esc(team.team_id) + '">' +
       '<div class="team-card-top">' +
         '<span class="team-card-id">' + esc(team.team_id) + '</span>' +
-        '<span class="team-card-title">' + esc(team.description || 'Untitled Team') + '</span>' +
+        '<span class="team-card-title">' + esc(team.description || msT('Untitled Team')) + '</span>' +
         (team.date_display ? '<span class="team-card-date">' + esc(team.date_display) + '</span>' : '') +
       '</div>' +
       (metaHtml(team) ? '<div class="team-card-meta">' + metaHtml(team) + '</div>' : '') +
@@ -1236,6 +1236,7 @@
     currentRepo = repoSelect.value;
     var heading = repoSelect.options[repoSelect.selectedIndex].textContent;
     document.getElementById('resultsHeading').textContent = msT('{name} Teams').replace('{name}', heading);
+    document.title = 'Teams | MunchStats | ' + heading;
     refresh();
   });
 

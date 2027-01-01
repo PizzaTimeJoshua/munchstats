@@ -15,7 +15,7 @@ $(document).ready(function () {
     } : {
       axis: "rgba(255, 255, 255, 0.12)", grid: "rgba(255, 255, 255, 0.055)",
       gridFaint: "rgba(255, 255, 255, 0.035)", ticks: "rgba(224, 224, 224, 0.58)",
-      ticksFaint: "rgba(224, 224, 224, 0.5)",
+      ticksFaint: "rgba(224, 224, 224, 0.58)",
       gold: "rgba(245, 193, 84, 0.78)", goldBorder: "rgba(245, 193, 84, 0.4)",
     };
   }
@@ -41,45 +41,28 @@ $(document).ready(function () {
     applyChartTheme(trendChart);
   });
 
-  // ========== TOOLTIP (event delegation - works with dynamic elements) ==========
-  var tooltip = document.getElementById("tooltip");
-  document.addEventListener("mouseover", function (event) {
-    var button = event.target.closest(".has-tooltip");
-    if (!button) return;
-    var tooltipText = button.getAttribute("data-tooltip");
-    if (tooltipText) {
-      // getAttribute has undone the attribute's own escaping.
-      tooltip.innerHTML = esc(tooltipText).replace(/(?:\r\n|\r|\n)/g, "<br>");
-      tooltip.style.display = "block";
-    }
-  });
-  document.addEventListener("mousemove", function (event) {
-    if (tooltip.style.display === "block") {
-      tooltip.style.left = event.pageX + 10 + "px";
-      tooltip.style.top = event.pageY + 10 + "px";
-    }
-  });
-  document.addEventListener("mouseout", function (event) {
-    var button = event.target.closest(".has-tooltip");
-    if (!button) return;
-    if (button.contains(event.relatedTarget)) return;
-    tooltip.style.display = "none";
-  });
-
   // ========== TREND CHART ==========
   var trendChart = null;
 
   var MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var pageLang = document.documentElement.lang || "en";
+
+  // The short name of a month (1-12) in the page's language.
+  function monthName(month) {
+    if (pageLang === "en") return MONTH_NAMES[month - 1];
+    return new Date(2000, month - 1, 1).toLocaleDateString(pageLang, { month: "short" });
+  }
 
   function formatMonthLabel(monthStr) {
     var parts = monthStr.split("-");
-    return MONTH_NAMES[parseInt(parts[1], 10) - 1] + " '" + parts[0].slice(2);
+    return monthName(parseInt(parts[1], 10)) + " '" + parts[0].slice(2);
   }
 
-  // Champions in-game dates are daily ("2026-07-23" -> "Jul 23").
+  // Champions in-game dates are daily ("2026-07-23" -> "Jul 23", "23 jul").
   function formatDayLabel(dateStr) {
     var parts = dateStr.split("-");
-    return MONTH_NAMES[parseInt(parts[1], 10) - 1] + " " + parseInt(parts[2], 10);
+    var month = monthName(parseInt(parts[1], 10)), day = parseInt(parts[2], 10);
+    return pageLang === "en" ? month + " " + day : day + " " + month;
   }
 
   // "usage": Smogon ladder usage % over months, zero-based axis.
@@ -680,16 +663,11 @@ $(document).ready(function () {
     } else {
       currentTeraType = "";
     }
-    if (
-      window.selectedFormat.includes("vgc") ||
-      window.selectedFormat.includes("battlestadium") ||
-      window.selectedFormat.includes("champions") ||
-      window.selectedFormat.includes("bss")
-    ) {
-      currentLevel = "\nLevel: 50";
-    }
-    if (window.selectedFormat.includes("lc")) {
-      currentLevel = "\nLevel: 5";
+    // The level Showdown plays the format at (munchstats/battle_rules.py). A
+    // set that does not say is level 100.
+    var level = (window.calcRules || {}).level;
+    if (level && level !== 100) {
+      currentLevel = "\nLevel: " + level;
     }
   }
   initExportState();
@@ -729,16 +707,23 @@ $(document).ready(function () {
     if (window.isChampionsGame) {
       return generateChampionsSet();
     }
+    // Only lines that say something, as Showdown writes them. Gens 1 and 2 have
+    // no abilities or natures, though their stats fill one in, and the Let's Go
+    // games have no abilities. Elsewhere "No Ability" is a real pick (Hackmons).
+    var oldGame = (window.calcRules || {}).generation <= 2;
+    var noAbility = oldGame || !currentAbility ||
+      (currentAbility === "No Ability" && /letsgo/.test(window.selectedFormat));
     var showdownSet = currentPokemonName;
-    if (currentItem != "Nothing") {
+    if (currentItem && currentItem !== "Nothing") {
       showdownSet += " @ " + currentItem;
     }
-    showdownSet += "\nAbility: " + currentAbility;
+    if (!noAbility) showdownSet += "\nAbility: " + currentAbility;
     showdownSet += currentLevel;
     showdownSet += currentTeraType;
-    showdownSet += "\nEVs: " + currentEVSpread;
-    showdownSet += "\n" + currentNature + " Nature";
-    showdownSet += currentIVs;
+    if (currentEVSpread) showdownSet += "\nEVs: " + currentEVSpread;
+    if (currentNature && !oldGame) {
+      showdownSet += "\n" + currentNature + " Nature" + currentIVs;
+    }
     currentMoves.forEach(function (move) {
       showdownSet += "\n- " + move;
     });
@@ -761,23 +746,6 @@ $(document).ready(function () {
     });
     $("#pokemon-list").empty().append(filteredItems);
   });
-  $("#metaSearchInput").on("input", function () {
-    // Each word on its own, in the full name: "gen 9 ou" finds "[Gen 9] OU".
-    var words = $(this).val().toLowerCase().split(/\s+/).filter(Boolean);
-    var heading = $();
-    $("#meta-list li").each(function () {
-      var item = $(this);
-      if (item.hasClass("list-heading")) {
-        heading = item.toggle(!words.length);
-        return;
-      }
-      var name = item.attr("data-name").toLowerCase();
-      var show = words.every(function (word) { return name.includes(word); });
-      item.toggle(show);
-      if (show) heading.show();
-    });
-  });
-
   document
     .getElementById("pokemonSearchInput")
     .addEventListener("keydown", function (event) {
@@ -793,6 +761,178 @@ $(document).ready(function () {
       }
     });
 
+  // ========== FORMAT LIST ==========
+  // One box, three lists: today's formats, the formats of the old month on
+  // screen, and past formats, each with the month it opens on. The page brings
+  // the formats of its own month. The others come from /api/past-formats the
+  // first time they are needed. The search looks in all of them.
+  var formatViews = $('.source-sub[data-for="showdown"]');
+  var formatView = formatViews.find(".active").attr("data-view") || "current";
+  var pageFormats = [];
+  var allFormats = null, allFormatsLoad = null, allFormatsFailed = false;
+  var monthLabels = {};
+  $("#month-select option").each(function () { monthLabels[this.value] = $(this).text(); });
+  $("#meta-list li").each(function () {
+    var button = this.querySelector("button");
+    if (!button) pageFormats.push([$(this).text(), []]);
+    else pageFormats[pageFormats.length - 1][1].push(
+      [button.getAttribute("data-code"), $(button).text(), this.getAttribute("data-name")]);
+  });
+
+  function onOldMonth() {
+    return !!window.latestMonth && currentMonth !== window.latestMonth;
+  }
+
+  function loadAllFormats() {
+    if (!formatViews.length || allFormats || allFormatsLoad) return;
+    allFormatsFailed = false;
+    allFormatsLoad = msFetchJson("/api/past-formats").then(function (lists) {
+      allFormats = lists;
+    }).catch(function (error) {
+      console.error(error);
+      allFormatsFailed = true;
+    }).then(function () {
+      allFormatsLoad = null;
+      renderFormatList();
+    });
+  }
+
+  // The groups of one list, or null while they are not here yet.
+  function formatGroups(view) {
+    if (view === "past") return allFormats && allFormats.past;
+    if (view === "current" && onOldMonth()) return allFormats && allFormats.current;
+    return pageFormats;
+  }
+
+  function searchWords(text) {
+    return text.normalize("NFD").replace(/[\u0300-\u036f'\u2019]/g, "").toLowerCase()
+      .split(/[^a-z0-9]+/).filter(Boolean);
+  }
+
+  // Every word typed has to start a word of the name, in any order: "gen 9 ou"
+  // finds "[Gen 9] OU" and not "Doubles". A single letter or digit has to be
+  // the whole word: the "e" of "reg e" is not the one of "Mega Evolution".
+  function formatMatches(text, words) {
+    var names = searchWords(text);
+    return words.every(function (word) {
+      return names.some(function (name) {
+        return word.length > 1 ? name.startsWith(word) : name === word;
+      });
+    });
+  }
+
+  function formatRowHTML(format, view) {
+    var month = view === "past" ? format[3] : view === "current" ? window.latestMonth : currentMonth;
+    var active = format[0] === currentFormatCode &&
+      (view === "past" ? onOldMonth() : currentMonth === month);
+    return '<li><button type="button" onclick="selectMeta(' + jsArg(format[0]) + "," +
+      jsArg(month) + "," + jsArg(view) + ')" class="meta-button' + (active ? " active" : "") + '">' +
+      esc(format[1]) +
+      (view === "past" ? '<span class="format-month">' + esc(format[4]) + "</span>" : "") +
+      "</button></li>";
+  }
+
+  function renderFormatList() {
+    formatViews.find("button").each(function () {
+      var view = this.getAttribute("data-view");
+      $(this).toggleClass("active", view === formatView);
+      if (view === "month") {
+        this.hidden = !onOldMonth();
+        this.textContent = monthLabels[currentMonth] || currentMonth;
+      }
+    });
+    var words = searchWords($("#metaSearchInput").val()).filter(function (word) {
+      return ["and", "usage", "stats"].indexOf(word) === -1;
+    });
+    var views = [formatView];
+    if (words.length) {
+      loadAllFormats();
+      ["month", "current", "past"].forEach(function (view) {
+        if (view === formatView || (view === "month" && !onOldMonth())) return;
+        if (view !== "past" || formatViews.length) views.push(view);
+      });
+    }
+    var titles = {
+      current: t("Current formats"), past: t("Past formats"),
+      month: monthLabels[currentMonth] || currentMonth,
+    };
+    var html = "", waiting = false;
+    views.forEach(function (view) {
+      var groups = formatGroups(view);
+      if (!groups) {
+        waiting = true;
+        return;
+      }
+      groups.forEach(function (group) {
+        var found = group[1].filter(function (format) { return formatMatches(format[2], words); });
+        if (!found.length) return;
+        html += '<li class="list-heading">' +
+          esc((words.length ? titles[view] + " · " : "") + group[0]) + "</li>" +
+          found.map(function (format) { return formatRowHTML(format, view); }).join("");
+      });
+    });
+    if (waiting && allFormatsFailed) {
+      html += '<li class="list-note">' + t("The past formats could not be loaded.") +
+        ' <button type="button" class="list-retry">' + t("Try again") + "</button></li>";
+    } else if (waiting) {
+      loadAllFormats();
+      html += '<li class="list-note">' + t("Loading past formats...") + "</li>";
+    } else if (!html) {
+      html = '<li class="list-note">' + t("No formats found.") + "</li>";
+    }
+    $("#meta-list").html(html).parent().scrollTop(0);
+    if (!words.length) msShowActive(document.querySelector(".left > .meta-list"));
+  }
+
+  $("#metaSearchInput").on("focus", loadAllFormats).on("input", renderFormatList);
+  $("#meta-list").on("click", ".list-retry", function () {
+    allFormatsFailed = false;
+    renderFormatList();
+  });
+  formatViews.on("click", "button", function () {
+    formatView = this.getAttribute("data-view");
+    $("#metaSearchInput").val("");
+    allFormatsFailed = false;
+    renderFormatList();
+  });
+
+  // After a load: stay on the list the visitor was using, if it still fits
+  // what is on screen.
+  function updateFormatList(data, view) {
+    pageFormats = data.format_groups;
+    window.latestMonth = data.latest_month;
+    if (!view || (view === "month" && !onOldMonth()) || (view === "current" && onOldMonth())) {
+      view = !onOldMonth() ? "current" : data.past_month && formatViews.length ? "past" : "month";
+    }
+    formatView = view;
+    $("#metaSearchInput").val("");
+    renderFormatList();
+  }
+
+  // The months this format was played in come first, then all the others.
+  function updateMonthSelect(data) {
+    function options(months) {
+      return months.map(function (month) {
+        return '<option value="' + esc(month) + '">' + esc(monthLabels[month] || month) + "</option>";
+      }).join("");
+    }
+    var played = data.format_months.map(function (entry) { return entry[0]; });
+    var others = data.available_months.slice().reverse().filter(function (month) {
+      return played.indexOf(month) === -1;
+    });
+    $("#month-select").html(!played.length ? options(others)
+      : '<optgroup label="' + esc(data.selected_format[1]) + '">' + options(played) +
+        '</optgroup><optgroup label="' + esc(t("Other months")) + '">' + options(others) + "</optgroup>");
+    var battles = 0;
+    data.format_months.forEach(function (entry) {
+      if (entry[0] === data.selected_month) battles = entry[1];
+    });
+    var note = data.past_month === data.selected_month
+      ? t("Last busy month, {n} battles") : t("{n} battles");
+    $("#month-note").prop("hidden", !battles || !!data.is_champions_game)
+      .text(note.replace("{n}", battles.toLocaleString(document.documentElement.lang)));
+  }
+
   // ========== SOURCE BUTTONS ==========
   // In-Game and Showdown are this page with other data, so those buttons load
   // it in place; each remembers the format last open there. Tournaments is a
@@ -804,7 +944,7 @@ $(document).ready(function () {
     if (!format) {
       location.href = this.getAttribute("href") + "?pokemon=" + encodeURIComponent(currentPokemonName);
     } else if (format !== currentFormatCode) {
-      selectMeta(format);
+      selectMeta(format, this.getAttribute("data-month"));
     }
   });
 
@@ -817,12 +957,16 @@ $(document).ready(function () {
       if (on) {
         this.setAttribute("aria-current", "page");
         this.setAttribute("data-format", format);
+        // A past format is not in the month the other buttons lead to.
+        this.setAttribute("data-month", data.past_month && onOldMonth() ? currentMonth : "");
       } else {
         this.removeAttribute("aria-current");
       }
     });
-    $(".source-sub").prop("hidden", source !== "ingame");
-    $(".source-sub-btn").each(function () {
+    $(".source-sub").each(function () {
+      this.hidden = this.getAttribute("data-for") !== source;
+    });
+    $("a.source-sub-btn").each(function () {
       $(this).toggleClass("active", this.getAttribute("data-format") === format);
     });
     $(".left").toggleClass("ingame", source === "ingame");
@@ -1216,10 +1360,13 @@ $(document).ready(function () {
     // Usage/Rank/Rating don't apply to in-game Champions data (empty values /
     // no rating options) — omit each stat that isn't present.
     var statsHTML = "";
-    if (data.current_pokemon[1] !== "") {
+    var usage = data.current_pokemon[1];
+    if (usage !== "") {
+      // "31.0%", as the page itself writes it
+      if (Number.isInteger(usage)) usage = usage.toFixed(1);
       statsHTML +=
         '<div class="info-stat"><span class="info-stat-label">' + t("Usage") + '</span><span class="info-stat-value">' +
-        data.current_pokemon[1] + "%</span></div>";
+        usage + "%</span></div>";
     }
     if (data.current_pokemon[2] !== "") {
       statsHTML +=
@@ -1443,7 +1590,7 @@ $(document).ready(function () {
         "<li><button type=\"button\" export-data='" +
         JSON.stringify({ spread: spread[0] }).replace(/'/g, "&#39;") +
         "' class=\"export-button\">" +
-        '<span class="left-text">' +
+        '<span class="left-text' + (spread[0].length > 26 ? " long-text" : "") + '">' +
         esc(spread[0]) +
         "</span>" +
         '<span class="right-text">' +
@@ -1707,7 +1854,8 @@ $(document).ready(function () {
   // a click, or the page would not match the address bar.
   // month is the month to load: currentMonth only changes once it has arrived.
   var latestLoad = 0;
-  async function fetchPageData(format, rating, pokemon, month, fromHistory) {
+  // view is the format list the choice was made from (see FORMAT LIST).
+  async function fetchPageData(format, rating, pokemon, month, fromHistory, view) {
     if (isLoading && !fromHistory) return;
     var thisLoad = ++latestLoad;
     isLoading = true;
@@ -1727,7 +1875,7 @@ $(document).ready(function () {
       var data = await msFetchJson(url);
       if (thisLoad !== latestLoad) return;
       currentMonth = month;
-      updatePage(data);
+      updatePage(data, view);
       var newUrl;
       if (data.is_champions_game) {
         newUrl =
@@ -1768,14 +1916,14 @@ $(document).ready(function () {
       if (thisLoad !== latestLoad) return;
       syncMonthSelect();
       msLoadError(e, function () {
-        fetchPageData(format, rating, pokemon, month, fromHistory);
+        fetchPageData(format, rating, pokemon, month, fromHistory, view);
       });
     }
     isLoading = false;
     hideLoading();
   }
 
-  function updatePage(data) {
+  function updatePage(data, view) {
     // Update window globals
     window.graphData = data.graph_data;
     window.currentPokemonName = data.current_pokemon[0];
@@ -1793,6 +1941,7 @@ $(document).ready(function () {
     window.selectedRating = data.selected_rating;
     window.isChampions = data.is_champions;
     window.isChampionsGame = !!data.is_champions_game;
+    window.calcRules = data.battle_rules || {};
     updateSourceSwitch(data);
     var attribution = document.getElementById("champions-attribution");
     if (attribution) attribution.style.display = window.isChampionsGame ? "block" : "none";
@@ -1818,6 +1967,7 @@ $(document).ready(function () {
     currentRatingValue = data.selected_rating;
     if (data.selected_month) {
       currentMonth = data.selected_month;
+      updateMonthSelect(data);
       syncMonthSelect();
       // Show/hide old month banner
       var banner = document.getElementById("old-month-banner");
@@ -1826,9 +1976,12 @@ $(document).ready(function () {
         if (data.selected_month !== latest) {
           banner.style.display = "block";
           var bannerMonth = document.getElementById("banner-month");
-          if (bannerMonth) bannerMonth.textContent = data.selected_month;
+          if (bannerMonth) bannerMonth.textContent = monthLabels[data.selected_month] || data.selected_month;
           var bannerBtn = document.getElementById("banner-jump-btn");
-          if (bannerBtn) bannerBtn.setAttribute("onclick", "selectMonth('" + latest + "')");
+          if (bannerBtn) {
+            bannerBtn.setAttribute("onclick", "selectMonth('" + (data.past_month ? data.latest_month : latest) + "')");
+            bannerBtn.textContent = data.past_month ? t("Go to current formats") : t("Jump to latest");
+          }
         } else {
           banner.style.display = "none";
         }
@@ -1843,24 +1996,7 @@ $(document).ready(function () {
     document.getElementById("rating-buttons-container").innerHTML =
       buildRatingButtonsHTML(data.rating_options, data.selected_rating);
 
-    // Update format list
-    if (data.format_groups) {
-      var metaHtml = "";
-      data.format_groups.forEach(function (group) {
-        metaHtml += '<li class="list-heading">' + esc(group[0]) + "</li>";
-        group[1].forEach(function (fmt) {
-          metaHtml +=
-            '<li data-name="' + esc(fmt[2]) + '"><button type="button" onclick="selectMeta(' +
-            jsArg(fmt[0]) +
-            ')" class="meta-button' + (fmt[0] === currentFormatCode ? " active" : "") + '">' +
-            esc(fmt[1]) +
-            "</button></li>";
-        });
-      });
-      document.getElementById("meta-list").innerHTML = metaHtml;
-      document.getElementById("metaSearchInput").value = "";
-      msShowActive(document.querySelector(".left > .meta-list"));
-    }
+    updateFormatList(data, view);
 
     // Update Pokemon list
     document.getElementById("pokemon-list").innerHTML = buildPokemonListHTML(
@@ -1901,18 +2037,20 @@ $(document).ready(function () {
 
   // ========== OVERRIDE SELECTION FUNCTIONS ==========
   window.selectPokemon = function (pokemonName) {
-    fetchPageData(currentFormatCode, currentRatingValue, pokemonName, currentMonth);
+    fetchPageData(currentFormatCode, currentRatingValue, pokemonName, currentMonth, false, formatView);
   };
-  window.selectMeta = function (metaCode) {
+  window.selectMeta = function (metaCode, month, view) {
     // Carry the selected Pokemon into the new format; the server falls
     // back to the top-usage Pokemon when it isn't in that format.
-    fetchPageData(metaCode, currentRatingValue, currentPokemonName, currentMonth);
+    fetchPageData(metaCode, currentRatingValue, currentPokemonName, month || currentMonth, false, view);
   };
   window.selectRating = function (ratingType) {
-    fetchPageData(currentFormatCode, ratingType, currentPokemonName, currentMonth);
+    fetchPageData(currentFormatCode, ratingType, currentPokemonName, currentMonth, false, formatView);
   };
   window.selectMonth = function (month) {
-    fetchPageData(currentFormatCode, currentRatingValue, currentPokemonName, month);
+    // Out of a past format, to today's: then today's list goes with it.
+    var view = month === window.latestMonth ? "" : formatView;
+    fetchPageData(currentFormatCode, currentRatingValue, currentPokemonName, month, false, view);
   };
 
   // ========== BROWSER HISTORY ==========
@@ -1922,7 +2060,10 @@ $(document).ready(function () {
                     event.state.month || "", true);
     }
   });
-  msShowActive(document.querySelector(".left > .meta-list"));
+  // The page came with its month's formats, which the view of a past format
+  // is not, and without the view their buttons belong to.
+  if (formatView !== "current") renderFormatList();
+  else msShowActive(document.querySelector(".left > .meta-list"));
   msShowActive(document.querySelector(".left > .pokemon-list"));
   // Set initial state so back button works correctly
   history.replaceState(
@@ -2021,7 +2162,7 @@ $(document).ready(function () {
   function renderRecentReplays(container, replays, formatCode) {
     var html = "";
     if (window.isTransformed) {
-      html += '<div style="color: #b08d57; font-size: 11px; padding: 4px 8px; border-bottom: 1px solid var(--border-soft);">' + t("Replays show base form only and may not reflect this specific form.") + '</div>';
+      html += '<div style="color: color-mix(in srgb, #b08d57 var(--ink-keep), #000); font-size: 11px; padding: 4px 8px; border-bottom: 1px solid var(--border-soft);">' + t("Replays show base form only and may not reflect this specific form.") + '</div>';
     }
     for (var i = 0; i < replays.length; i++) {
       var r = replays[i];

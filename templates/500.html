@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ current_lang | default('en') }}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -87,15 +87,15 @@
   <body>
     <div class="container">
       <h1>500</h1>
-      <h2>Something went wrong</h2>
-      <p>We encountered an unexpected issue on our end. Please try again in a few moments.</p>
+      <h2>{{ _('Something went wrong') }}</h2>
+      <p>{{ _('We encountered an unexpected issue on our end. Please try again in a few moments.') }}</p>
       <div class="button-group">
-        <button onclick="location.reload();" class="action-button">Refresh Page</button>
-        <a href="{{ url_for('index') }}" class="action-button">Go back to the homepage</a>
+        <button onclick="location.reload();" class="action-button">{{ _('Refresh Page') }}</button>
+        <a href="{{ url_for('index') }}" class="action-button">{{ _('Go back to the homepage') }}</a>
       </div>
     </div>
     <div class="footer">
-      <p><a href="/about">About</a></p>
+      <p><a href="/about">{{ _('About') }}</a></p>
       <p>Pok&eacute;mon and All Respective Names are Trademark &amp; &copy; of Nintendo 1996-2026</p>
     </div>
   </body>

@@ -1,0 +1,94 @@
+name: Update past formats
+
+# Prepares the usage data of formats that are over (munchstats/past_formats.py)
+# and publishes it to the past-formats branch, which the site reads.
+#
+# Smogon puts a month up in its first days, so this looks each day of the first
+# week. A run that finds no new month ends after a minute and pushes nothing.
+# The first run makes everything, about 600 formats, and takes around half an
+# hour; after that a month adds only the few formats that ended.
+#
+# Nothing waits for it: a format appears in the site's list once it is here.
+#
+# Runs from main only, like every workflow here.
+
+on:
+  schedule:
+    - cron: '20 9 1-7 * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/build_past_formats.py
+      - munchstats/old_months.py
+      - munchstats/past_formats.py
+      - stats/past_formats.json
+      - .github/workflows/update-past-formats.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: past-formats
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      # The whole site: app.py reads its data files at import, and the packs
+      # are made with the usage page's own code.
+      - name: Check out the site
+        uses: actions/checkout@v4
+        with:
+          path: site
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: site/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r site/requirements.txt
+
+      # Only the index comes down. It says what is ready, and the packs
+      # themselves, hundreds of megabytes, can stay where they are.
+      - name: Fetch what is published
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q -b past-formats out
+          cd out
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config core.autocrlf false
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git"
+          # On its own line, so that no answer from GitHub stops the job here
+          # and is not taken for "nothing published".
+          published=$(git ls-remote --heads origin past-formats)
+          if [ -z "$published" ]; then
+            echo "Nothing published yet: this run makes everything."
+            exit 0
+          fi
+          git fetch -q --depth 1 --filter=blob:none origin past-formats
+          git sparse-checkout set --no-cone /index.json
+          git checkout -q -B past-formats FETCH_HEAD
+
+      - name: Build
+        working-directory: site
+        run: python scripts/build_past_formats.py --out ../out
+
+      - name: Publish
+        working-directory: out
+        run: |
+          git add -A --sparse .
+          if git diff --cached --quiet; then
+            echo "Nothing new."
+            exit 0
+          fi
+          count=$(python3 -c 'import json; print(sum("ready" in f for f in json.load(open("index.json"))["formats"].values()))')
+          git commit -q -m "past formats: $count ready"
+          git push -q origin past-formats

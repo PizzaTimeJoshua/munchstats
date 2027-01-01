@@ -2,7 +2,7 @@
    Requires selected_format, selected_rating, selected_pokemon in context
    (every tabbed route passes them). #}
 <div class="top-bar">
-  <button type="button" id="nav-burger" class="nav-burger" aria-label="Menu" aria-expanded="false" aria-controls="tab-bar" onclick="msToggleNav()">&#9776;</button>
+  <button type="button" id="nav-burger" class="nav-burger" aria-label="{{ _('Menu') }}" aria-expanded="false" aria-controls="tab-bar" onclick="msToggleNav()">&#9776;</button>
   <div class="tab-bar" id="tab-bar">
     <a id="tab-usage-btn" class="tab-btn{% if active_tab | default('') == 'usage' %} tab-active{% endif %}" href="{% if is_champions_game | default(false) %}{{ url_for('champions_page', fmt=champions_slug, pokemon_name=selected_pokemon) }}{% else %}{{ url_for('display_pokemon_page', format_code=selected_format[0], rating_threshold=selected_rating, pokemon_name=selected_pokemon) }}{% endif %}">{{ _('Usage Stats') }}</a>
     <a id="tab-insights-btn" class="tab-btn{% if active_tab | default('') == 'insights' %} tab-active{% endif %}" href="{{ url_for('insights_page') }}">{{ _('Insights') }}</a>
@@ -15,7 +15,7 @@
   </div>
   <div class="top-bar-right">
     <a href="{{ url_for('about') }}" class="about-link">{{ _('About') }}</a>
-    <select id="lang-select" class="lang-select" onchange="msSetLang(this.value)" aria-label="Language">
+    <select id="lang-select" class="lang-select" onchange="msSetLang(this.value)" aria-label="{{ _('Language') }}">
       <option value="en"{% if current_lang | default('en') == 'en' %} selected{% endif %}>EN</option>
       <option value="es"{% if current_lang | default('en') == 'es' %} selected{% endif %}>ES</option>
     </select>
@@ -26,7 +26,7 @@
         <div class="theme-grid">
           {%- for tid, bg_sw, ac_sw, tlabel in [
             ('classic', '#1e1e1e', '#ffd54f', _('Classic')),
-            ('light', '#f1f1f4', '#9a6700', _('Light')),
+            ('light', '#f1f1f4', '#8a5c00', _('Light')),
             ('starry', '#0b1026', '#ffe082', _('Starry Night')),
             ('rayquaza', '#0c1b14', '#f6c945', 'Rayquaza'),
             ('umbreon', '#101010', '#ffd83d', 'Umbreon'),

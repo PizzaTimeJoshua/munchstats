@@ -142,11 +142,15 @@ def render_card(facts):
         d.text((bx + 14, by + 7), t, font=f, fill="#fff")
         bx += w + 42
 
-    # Usage + rank
+    # Usage + rank, or the rank alone where there is no percentage (in-game)
     usage = facts.get("usage_percent")
-    if usage is not None:
+    rank, total = facts.get("rank"), facts.get("total")
+    if usage is None and isinstance(rank, int):
+        d.text((x, 292), f"#{rank}", font=_font(72), fill=ACCENT)
+        line = f"usage rank, out of {total}" if total else "usage rank"
+        d.text((x, 380), line, font=_font(28), fill=TEXT_MUTED)
+    elif usage is not None:
         d.text((x, 292), _pct(usage), font=_font(72), fill=ACCENT)
-        rank, total = facts.get("rank"), facts.get("total")
         line = "usage"
         if isinstance(rank, int):
             of = f" of {total}" if total else ""
@@ -166,15 +170,18 @@ def render_card(facts):
             d.text((x + 300, row_y), _pct(pct), font=_font(24), fill=TEXT_MUTED)
 
     x2 = x + 400
+    room = WIDTH - x2 - 48
     row2 = col_y
     for label, pair in (("TOP ITEM", facts.get("item")),
                         ("TOP ABILITY", facts.get("ability"))):
         if not pair:
             continue
         d.text((x2, row2), label, font=_font(20), fill=TEXT_DIM)
-        line = f"{_ascii(pair[0])}  ({_pct(pair[1])})"
-        f = _fit_text(d, line, 24, WIDTH - x2 - 48, 18)
-        d.text((x2, row2 + 32), _ellipsize(d, line, f, WIDTH - x2 - 48), fill=TEXT)
+        # A name too long even in the smallest size is cut, not its percentage.
+        what, pct = _ascii(pair[0]), f"  ({_pct(pair[1])})"
+        f = _fit_text(d, what + pct, 24, room, 18)
+        what = _ellipsize(d, what, f, room - d.textlength(pct, font=f))
+        d.text((x2, row2 + 32), what + pct, font=f, fill=TEXT)
         row2 += 76
 
     d.text((48, HEIGHT - 34), "munchstats.com",

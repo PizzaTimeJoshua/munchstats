@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{# Shown at the address asked for when its stats did not arrive in time
+   (UsageStatsLate in app.py). load_error.js says the same on a click. #}
+{% set active_tab = 'calc' if calc_only else 'usage' %}
+{% block title %}{{ late_format or _('Usage Stats') }} | MunchStats{% endblock %}
+
+{% block head %}
+<style>
+  .late {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 70px 20px 40px;
+    text-align: center;
+  }
+  .late h1 {
+    margin: 0 0 6px;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text-strong);
+    overflow-wrap: anywhere;
+  }
+  .late-month {
+    margin: 0;
+    font-size: 15px;
+    color: var(--text-muted);
+  }
+  .late-text {
+    margin: 26px 0;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .late-retry {
+    display: inline-block;
+    padding: 11px 26px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .late-retry:hover { background: var(--accent-2); }
+</style>
+{% endblock %}
+
+{% block content %}
+{% include '_tabs.html' %}
+<div class="late">
+  <h1>{{ late_format or _('Usage Stats') }}</h1>
+  {% if late_month %}<p class="late-month">{{ late_month | month_label }}</p>{% endif %}
+  <p class="late-text">{{ _('This is taking longer than usual. Try again in a moment.') }}</p>
+  {# An empty address is this page's own, month and all. #}
+  <a class="late-retry" href="">{{ _('Try again') }}</a>
+</div>
+{% endblock %}

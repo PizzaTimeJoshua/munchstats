@@ -119,9 +119,16 @@ def day_rows(out, day):
     return rows
 
 
+def battle_key(number, teams):
+    """What a coded battle can be used for again: the same replay with its
+    teams spelled the same. The names are part of what it was coded against,
+    so beside other ones it decodes to nonsense, or never ends."""
+    return number, tuple(tuple(team) for team in teams)
+
+
 def previous_codes(prev, before, path):
-    """A day's battles as last published, by replay number: its rows are the
-    day file it was built beside, which was published with it."""
+    """A day's battles as last published, by battle_key: its rows are the day
+    file it was built beside, which was published with it."""
     try:
         _, matches, codes = B.read_day_file(open(path, "rb").read())
         if not before.get("file") or matches != before.get("revision"):
@@ -129,7 +136,7 @@ def previous_codes(prev, before, path):
         rows = day_rows(prev, before)
     except (OSError, ValueError, IndexError):
         return {}
-    return {r[0]: c for r, c in zip(rows, codes) if c}
+    return {battle_key(number, teams): c for (number, teams, _), c in zip(rows, codes) if c}
 
 
 # ─── models ────────────────────────────────────────────────────────────────
@@ -349,7 +356,7 @@ def plan_days(f, plan, prev_formats, out, logs, prev):
             else:
                 reuse = previous_codes(prev, before, path)
                 rows = day_rows(out, day)
-                entry["codes"] = [reuse.get(number, b"") for number, _, _ in rows]
+                entry["codes"] = [reuse.get(battle_key(number, teams), b"") for number, teams, _ in rows]
         else:
             entry["model"] = current
             rows = day_rows(out, day)

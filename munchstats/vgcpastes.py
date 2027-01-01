@@ -24,6 +24,7 @@ Caching strategy:
 import csv
 import difflib
 import gzip
+import html
 import io
 import json
 import os
@@ -160,6 +161,11 @@ def _clean(value):
     return "" if value in ("-", "None") else value
 
 
+def _plain_items(items):
+    """The sheet's item names as text: it writes King's Rock "King&#39;s Rock"."""
+    return [html.unescape(item) for item in items]
+
+
 def _clean_link(value):
     value = _clean(value)
     return value if value.startswith("http") else ""
@@ -184,7 +190,7 @@ def _parse_row(row):
     pokemon = [p for p in pokemon if p]
     if not pokemon:
         return None
-    items = [_clean(row[c]) for c in _ITEM_COLS][: len(pokemon)]
+    items = _plain_items(_clean(row[c]) for c in _ITEM_COLS)[: len(pokemon)]
     date_iso, date_display = _parse_date(row[_COL_DATE])
     team = {
         "team_id": _clean(row[_COL_TEAM_ID]),
@@ -284,7 +290,11 @@ def get_teams(repo_id):
         return []
     memo = _teams_mem.get(repo_id)
     if memo is None or memo["mtime"] != mtime:
-        memo = {"mtime": mtime, "teams": _cache_read(path, allow_stale=True) or []}
+        teams = _cache_read(path, allow_stale=True) or []
+        # A copy published before _parse_row did this still needs it.
+        for team in teams:
+            team["items"] = _plain_items(team["items"])
+        memo = {"mtime": mtime, "teams": teams}
         _teams_mem[repo_id] = memo
     return memo["teams"]
 
@@ -342,6 +352,17 @@ def _fuzzy_correct_group(terms, vocab, vocab_keys):
     return corrected if changed else None
 
 
+def has_term(text, term):
+    """Whether a lowercase text contains a search term, whichever apostrophe
+    either has: the sheet writes "Sirfetch'd" like a keyboard does, tournament
+    teams and the pokedex "Sirfetch’d"."""
+    if term in text:
+        return True
+    if "'" not in term and "’" not in term:
+        return False
+    return term.replace("’", "'") in text.replace("’", "'")
+
+
 def _slot_matches(team, terms):
     """True if all terms of one comma-group match the same team slot
     (Pokémon name + its held item).
@@ -352,7 +373,7 @@ def _slot_matches(team, terms):
     items = team["items"]
     for i, name in enumerate(team["pokemon"]):
         slot = f"{name} {items[i] if i < len(items) else ''}".lower()
-        if all(term in slot for term in terms):
+        if all(has_term(slot, term) for term in terms):
             return True
     return False
 
@@ -401,7 +422,7 @@ def search_teams(repo_id, query="", player_query="", limit=None,
     if player_terms:
         teams = [
             t for t in teams
-            if all(term in _meta_blob(t) for term in player_terms)
+            if all(has_term(_meta_blob(t), term) for term in player_terms)
         ]
     groups = [g.split() for g in query.strip().lower().split(",")]
     groups = [g for g in groups if g]

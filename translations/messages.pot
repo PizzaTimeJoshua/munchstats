@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-01 01:06-0800\n"
+"POT-Creation-Date: 2027-01-01 14:11-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,1030 +17,2586 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: app.py:93
+#: app.py:97
 msgid "Team data from the VGCPastes Repository"
 msgstr ""
 
-#: app.py:94
+#: app.py:98
 msgid "Data from Limitless TCG"
 msgstr ""
 
-#: app.py:95
+#: app.py:99
 msgid "Regionals"
 msgstr ""
 
-#: app.py:96
+#: app.py:100
 msgid "Internationals"
 msgstr ""
 
-#: app.py:97
+#: app.py:101
 msgid "Specials"
 msgstr ""
 
-#: app.py:98
+#: app.py:102
 msgid "Worlds"
 msgstr ""
 
-#: app.py:106 templates/index.html:2258 templates/tournaments.html:867
+#: app.py:110 templates/index.html:2278 templates/tournaments.html:869
 msgid "Base Stats"
 msgstr ""
 
-#: app.py:106 templates/index.html:2015 templates/index.html:2315
-#: templates/tournaments.html:885
+#: app.py:110 templates/index.html:2035 templates/index.html:2335
+#: templates/tournaments.html:887
 msgid "Moves"
 msgstr ""
 
-#: app.py:106 templates/index.html:2332 templates/tournaments.html:904
+#: app.py:110 templates/index.html:2353 templates/tournaments.html:906
 msgid "Teammates"
 msgstr ""
 
-#: app.py:106 templates/index.html:2353 templates/tournaments.html:925
+#: app.py:110 templates/index.html:2373 templates/tournaments.html:927
 msgid "Items"
 msgstr ""
 
-#: app.py:107 templates/index.html:2374 templates/tournaments.html:946
+#: app.py:111 templates/index.html:2394 templates/tournaments.html:948
 msgid "Abilities"
 msgstr ""
 
-#: app.py:107 templates/index.html:2409 templates/tournaments.html:984
+#: app.py:111 templates/index.html:2429 templates/tournaments.html:986
 msgid "Natures"
 msgstr ""
 
-#: app.py:107 templates/index.html:2510 templates/tournaments.html:965
+#: app.py:111 templates/index.html:2530 templates/tournaments.html:967
 msgid "Tera Types"
 msgstr ""
 
-#: app.py:107 templates/index.html:2392
+#: app.py:111 templates/index.html:2412
 msgid "EV Spreads"
 msgstr ""
 
-#: app.py:108 templates/index.html:2392
+#: app.py:112 templates/index.html:2412
 msgid "Stat Point Spreads"
 msgstr ""
 
-#: app.py:108 templates/index.html:2428
+#: app.py:112 templates/index.html:2448
 msgid "Top EVs By Category"
 msgstr ""
 
-#: app.py:109 templates/index.html:2428
+#: app.py:113 templates/index.html:2448
 msgid "Top Points By Category"
 msgstr ""
 
-#: app.py:109 templates/index.html:2543 templates/tournaments.html:1003
+#: app.py:113 templates/index.html:2563 templates/tournaments.html:1005
 msgid "Export Pokemon"
 msgstr ""
 
-#: app.py:110 templates/index.html:2550
+#: app.py:114 templates/index.html:2570
 msgid "Checks and Counters"
 msgstr ""
 
-#: app.py:110 templates/index.html:2306
+#: app.py:114 templates/index.html:2326
 msgid "Usage Trend"
 msgstr ""
 
-#: app.py:110 templates/index.html:2306
+#: app.py:114 templates/index.html:2326
 msgid "Usage Rank Trend"
 msgstr ""
 
-#: app.py:111 templates/index.html:2527 templates/replays.html:641
-#: templates/tournaments.html:854 templates/tournaments.html:857
+#: app.py:115 templates/index.html:2547 templates/replays.html:641
+#: templates/tournaments.html:856 templates/tournaments.html:859
 msgid "Top Teams"
 msgstr ""
 
-#: app.py:111 templates/index.html:2535
+#: app.py:115 templates/index.html:2555
 msgid "Recent Replays"
 msgstr ""
 
-#: app.py:111 templates/index.html:2545 templates/tournaments.html:1005
+#: app.py:115 templates/index.html:2565 templates/tournaments.html:1007
 msgid "Copy Pokemon to Clipboard"
 msgstr ""
 
-#: app.py:112 templates/index.html:2793 templates/teams.html:687
+#: app.py:116 templates/index.html:2815 templates/teams.html:687
 msgid "Copy Team"
 msgstr ""
 
-#: app.py:112
+#: app.py:116
 msgid "Copy Team to Clipboard"
 msgstr ""
 
-#: app.py:112
+#: app.py:116
 msgid "Show"
 msgstr ""
 
-#: app.py:112
+#: app.py:116
 msgid "Hide"
 msgstr ""
 
-#: app.py:113
+#: app.py:117
 msgid "Show all"
 msgstr ""
 
-#: app.py:113
+#: app.py:117
 msgid "Export"
 msgstr ""
 
-#: app.py:113 templates/index.html:1768 templates/index.html:2499
+#: app.py:117 templates/index.html:1776 templates/index.html:2519
 #: templates/insights.html:231 templates/insights.html:245
-#: templates/insights.html:375 templates/tournaments.html:728
+#: templates/insights.html:375 templates/tournaments.html:730
 msgid "Usage"
 msgstr ""
 
-#: app.py:113 templates/index.html:1774 templates/tournaments.html:732
+#: app.py:117 templates/index.html:1782 templates/tournaments.html:734
 msgid "Rank"
 msgstr ""
 
-#: app.py:113 templates/index.html:2500
+#: app.py:117 templates/index.html:2520
 msgid "Cumulative"
 msgstr ""
 
-#: app.py:114
+#: app.py:118
 msgid "Reverse Cumulative"
 msgstr ""
 
-#: app.py:114 templates/index.html:2529
+#: app.py:118 templates/index.html:2549
 msgid "Loading tournament data..."
 msgstr ""
 
-#: app.py:115
+#: app.py:119
 msgid "No tournament data found"
 msgstr ""
 
-#: app.py:115
+#: app.py:119
 msgid "Could not load tournament data"
 msgstr ""
 
-#: app.py:116 templates/index.html:2537
+#: app.py:120 templates/index.html:2557
 msgid "Loading replays..."
 msgstr ""
 
-#: app.py:116
+#: app.py:120
 msgid "No replays found"
 msgstr ""
 
-#: app.py:117
+#: app.py:121
 msgid "Could not load replays"
 msgstr ""
 
-#: app.py:119
+#: app.py:123
+msgid "Current formats"
+msgstr ""
+
+#: app.py:123 templates/_usage_source.html:26
+msgid "Past formats"
+msgstr ""
+
+#: app.py:123
+msgid "Loading past formats..."
+msgstr ""
+
+#: app.py:124
+msgid "The past formats could not be loaded."
+msgstr ""
+
+#: app.py:124
+msgid "No formats found."
+msgstr ""
+
+#: app.py:125 templates/index.html:1804
+msgid "Other months"
+msgstr ""
+
+#: app.py:125 templates/index.html:1813
+#, python-brace-format
+msgid "{n} battles"
+msgstr ""
+
+#: app.py:125 templates/index.html:1813
+#, python-brace-format
+msgid "Last busy month, {n} battles"
+msgstr ""
+
+#: app.py:126 templates/index.html:1752
+msgid "Jump to latest"
+msgstr ""
+
+#: app.py:126 templates/index.html:1752
+msgid "Go to current formats"
+msgstr ""
+
+#: app.py:128
 msgid "That did not load. Check your connection and try again."
 msgstr ""
 
-#: app.py:120
+#: app.py:129
 msgid "No stats could be found for that choice."
 msgstr ""
 
-#: app.py:121
+#: app.py:130 templates/late.html:51
+msgid "This is taking longer than usual. Try again in a moment."
+msgstr ""
+
+#: app.py:131
 msgid "That did not load because of a problem on the site. Try again in a moment."
 msgstr ""
 
-#: app.py:122
+#: app.py:132 templates/late.html:53
 msgid "Try again"
 msgstr ""
 
-#: app.py:122 templates/_app_banner.html:9 templates/index.html:2783
-#: templates/index.html:2794 templates/replays.html:673
+#: app.py:132 templates/_app_banner.html:9 templates/index.html:2805
+#: templates/index.html:2816 templates/replays.html:677
 #: templates/teams.html:689
 msgid "Close"
 msgstr ""
 
-#: app.py:124
+#: app.py:134
 msgid "Outspeeds"
 msgstr ""
 
-#: app.py:124
+#: app.py:134
 msgid "Ties"
 msgstr ""
 
-#: app.py:124
+#: app.py:134
 msgid "Slower"
 msgstr ""
 
-#: app.py:124
+#: app.py:134
 msgid "of sets"
 msgstr ""
 
-#: app.py:124 templates/index.html:2113
+#: app.py:134 templates/index.html:2133
 msgid "More"
 msgstr ""
 
-#: app.py:125
+#: app.py:135
 msgid "Less"
 msgstr ""
 
-#: app.py:125
+#: app.py:135
 msgid "Guaranteed"
 msgstr ""
 
-#: app.py:127
+#: app.py:137
 msgid "team"
 msgstr ""
 
-#: app.py:127
+#: app.py:137 app.py:3698
 msgid "Paste a team first."
 msgstr ""
 
-#: app.py:127
+#: app.py:137
 msgid "Importing…"
 msgstr ""
 
-#: app.py:128
+#: app.py:138
 msgid "Couldn't import that paste."
 msgstr ""
 
-#: app.py:128
+#: app.py:138
 msgid "Pokémon imported to"
 msgstr ""
 
-#: app.py:129
+#: app.py:139
 msgid "your side"
 msgstr ""
 
-#: app.py:129
+#: app.py:139
 msgid "the opponent"
 msgstr ""
 
-#: app.py:129
+#: app.py:139
 msgid "no data in this format."
 msgstr ""
 
-#: app.py:130
+#: app.py:140
 msgid "Clear imported team"
 msgstr ""
 
-#: app.py:132
+#: app.py:142
 msgid "View Team"
 msgstr ""
 
-#: app.py:132
+#: app.py:142
 msgid "Source"
 msgstr ""
 
-#: app.py:132
+#: app.py:142
 msgid "Report"
 msgstr ""
 
-#: app.py:132
+#: app.py:142
 msgid "Untitled Team"
 msgstr ""
 
-#: app.py:133
+#: app.py:143
 msgid "No EVs"
 msgstr ""
 
-#: app.py:133
+#: app.py:143
 msgid "Click to copy"
 msgstr ""
 
-#: app.py:133
+#: app.py:143
 msgid "Rental Code"
 msgstr ""
 
-#: app.py:133
+#: app.py:143
 msgid "Replica Code"
 msgstr ""
 
-#: app.py:135
+#: app.py:145
 msgid "Loading tournament teams..."
 msgstr ""
 
-#: app.py:135
+#: app.py:145
 msgid "No matching tournament teams."
 msgstr ""
 
-#: app.py:136
+#: app.py:146
 msgid "No Limitless data for this format yet."
 msgstr ""
 
-#: app.py:136
+#: app.py:146
 msgid "matching teams"
 msgstr ""
 
-#: app.py:137
+#: app.py:147
 msgid "points"
 msgstr ""
 
-#: app.py:137
+#: app.py:147
 msgid "win rate"
 msgstr ""
 
-#: app.py:137
+#: app.py:147
 msgid "best"
 msgstr ""
 
-#: app.py:139 templates/tournaments.html:1012 templates/tournaments.html:1041
+#: app.py:149 templates/tournaments.html:1014 templates/tournaments.html:1043
 msgid "Loading teams..."
 msgstr ""
 
-#: app.py:139 templates/teams.html:677
+#: app.py:149 templates/teams.html:677
 msgid "No teams found."
 msgstr ""
 
-#: app.py:139
+#: app.py:149
 msgid "Failed to load teams."
 msgstr ""
 
-#: app.py:140 templates/tournaments.html:1026
+#: app.py:150 templates/tournaments.html:1028
 msgid "Loading standings..."
 msgstr ""
 
-#: app.py:140
+#: app.py:150
 msgid "No standings available."
 msgstr ""
 
-#: app.py:141
+#: app.py:151
 msgid "Failed to load standings."
 msgstr ""
 
-#: app.py:141 templates/tournaments.html:1052
+#: app.py:151 templates/tournaments.html:1054
 msgid "No tournaments found."
 msgstr ""
 
-#: app.py:142
+#: app.py:152
 msgid "Largest Fields"
 msgstr ""
 
-#: app.py:142
+#: app.py:152
 msgid "Most Recent"
 msgstr ""
 
-#: app.py:142
+#: app.py:152
 msgid "Top Usage by Stage"
 msgstr ""
 
-#: app.py:143
+#: app.py:153
 msgid "Biggest Movers"
 msgstr ""
 
-#: app.py:143 templates/tournaments.html:744
+#: app.py:153 templates/insights.html:198 templates/tournaments.html:746
 msgid "players"
 msgstr ""
 
-#: app.py:143 templates/tournaments.html:854
+#: app.py:153 templates/tournaments.html:856
 msgid "Standings"
 msgstr ""
 
-#: app.py:143 templates/tournaments.html:860
+#: app.py:153 templates/tournaments.html:862
 msgid "Events"
 msgstr ""
 
-#: app.py:144 templates/tournaments.html:860
+#: app.py:154 templates/tournaments.html:862
 msgid "All Events"
 msgstr ""
 
-#: app.py:144
+#: app.py:154
 msgid "Day 1"
 msgstr ""
 
-#: app.py:144 templates/tournaments.html:798
+#: app.py:154 templates/tournaments.html:800
 msgid "Day 2"
 msgstr ""
 
-#: app.py:144
+#: app.py:154
 msgid "Top Cut"
 msgstr ""
 
-#: app.py:144
+#: app.py:154
 msgid "All Teams"
 msgstr ""
 
-#: app.py:145
+#: app.py:155
 msgid "Top 8"
 msgstr ""
 
-#: app.py:145
+#: app.py:155
 msgid "Top 16"
 msgstr ""
 
-#: app.py:145
+#: app.py:155
 msgid "Top 32"
 msgstr ""
 
-#: app.py:146
+#: app.py:156
 msgid ""
 "Most used Pokemon at each stage of the tournament. Δ is the change in "
 "usage share (percentage points) from the previous stage. Click a Pokemon "
 "for its full stats."
 msgstr ""
 
-#: app.py:147
+#: app.py:157
 msgid ""
 "Largest changes in usage share between stages: a quick read on what "
 "worked and what didn't."
 msgstr ""
 
-#: app.py:149 templates/index.html:2535
+#: app.py:159 templates/index.html:2555
 msgid "High-rated replays where this Pokemon was used."
 msgstr ""
 
-#: app.py:150
+#: app.py:160 templates/replays.html:648 templates/replays.html:666
 msgid "Replays show base form only and may not reflect this specific form."
 msgstr ""
 
-#: app.py:152 templates/index.html:1780 templates/index.html:1854
-#: templates/replays.html:648 templates/tools_draft.html:473
-#: templates/tools_solver.html:519
+#: app.py:162 templates/index.html:1788 templates/index.html:1874
+#: templates/replays.html:650 templates/tools_draft.html:489
+#: templates/tools_solver.html:531
 msgid "Rating"
 msgstr ""
 
-#: app.py:152 templates/index.html:2501
+#: app.py:162 templates/index.html:2521
 msgid "Reverse"
 msgstr ""
 
-#: app.py:152 templates/index.html:2488
+#: app.py:162 templates/index.html:2508
 msgid "Stats Graph (Beta)"
 msgstr ""
 
-#: app.py:152
+#: app.py:162
 msgid "Copied!"
 msgstr ""
 
-#: app.py:153
+#: app.py:163
 msgid "View all tournaments"
 msgstr ""
 
-#: app.py:153
+#: app.py:163
 msgid "View all replays"
 msgstr ""
 
-#: app.py:153
+#: app.py:163
 msgid "Replay"
 msgstr ""
 
-#: app.py:154 templates/index.html:2780 templates/replays.html:670
+#: app.py:164 templates/index.html:2802 templates/replays.html:674
 #: templates/watch.html:6
 msgid "Replay Viewer"
 msgstr ""
 
-#: app.py:154
+#: app.py:164
 msgid "Game"
 msgstr ""
 
-#: app.py:155 templates/index.html:2543
+#: app.py:165 templates/index.html:2563
 msgid "Click on Moves, Items, EV Spreads and Abilities to change the Export!"
 msgstr ""
 
-#: app.py:156 templates/index.html:2543
+#: app.py:166 templates/index.html:2563
 msgid ""
 "Click on Moves, Items, Stat Point Spreads and Abilities to change the "
 "Export!"
 msgstr ""
 
-#: app.py:158 templates/insights.html:231 templates/insights.html:245
+#: app.py:168 templates/insights.html:231 templates/insights.html:245
 #: templates/insights.html:375
 msgid "Games"
 msgstr ""
 
-#: app.py:158
+#: app.py:168
 msgid "W"
 msgstr ""
 
-#: app.py:158
+#: app.py:168
 msgid "L"
 msgstr ""
 
-#: app.py:158
+#: app.py:168
 msgid "Player"
 msgstr ""
 
-#: app.py:158
+#: app.py:168
 msgid "Opponent"
 msgstr ""
 
-#: app.py:158
+#: app.py:168
 msgid "Result"
 msgstr ""
 
-#: app.py:159
+#: app.py:169
 msgid "Record"
 msgstr ""
 
-#: app.py:159 templates/tournaments.html:736
+#: app.py:169 templates/tournaments.html:738
 msgid "Win Rate"
 msgstr ""
 
-#: app.py:159
+#: app.py:169
 msgid "Avg Rating"
 msgstr ""
 
-#: app.py:159
+#: app.py:169
 msgid "Max Rating"
 msgstr ""
 
-#: app.py:160
+#: app.py:170
 msgid "Battles"
-msgstr ""
-
-#: app.py:162
-msgid "teams"
-msgstr ""
-
-#: app.py:162
-msgid "tournament"
-msgstr ""
-
-#: app.py:162
-msgid "tournaments"
-msgstr ""
-
-#: app.py:162 templates/tournaments.html:744
-msgid "online tournaments"
-msgstr ""
-
-#: app.py:163 templates/tournaments.html:744
-#, python-brace-format
-msgid "last {n} days"
-msgstr ""
-
-#: app.py:163
-msgid "more"
-msgstr ""
-
-#: app.py:163
-msgid "pts"
-msgstr ""
-
-#: app.py:163
-msgid "WR"
-msgstr ""
-
-#: app.py:163
-#, python-brace-format
-msgid "Show {n} more"
-msgstr ""
-
-#: app.py:164
-#, python-brace-format
-msgid "Showing the top {shown} of {total} teams."
-msgstr ""
-
-#: app.py:164 templates/tournaments.html:1010
-msgid "Teams with"
-msgstr ""
-
-#: app.py:165 templates/index.html:1940 templates/index.html:1942
-#: templates/index.html:2148 templates/index.html:2150
-msgid "Tera"
-msgstr ""
-
-#: app.py:165 templates/index.html:1954 templates/index.html:2162
-msgid "Nature"
-msgstr ""
-
-#: app.py:165 templates/index.html:1983 templates/index.html:2193
-msgid "Ability"
-msgstr ""
-
-#: app.py:165 templates/index.html:1995 templates/index.html:2205
-msgid "Item"
-msgstr ""
-
-#: app.py:165
-msgid "Pokemon"
-msgstr ""
-
-#: app.py:166
-msgid "From"
-msgstr ""
-
-#: app.py:166
-msgid "To"
-msgstr ""
-
-#: app.py:167
-msgid "No stage data is available for this tournament yet."
-msgstr ""
-
-#: app.py:169
-msgid "Champion"
-msgstr ""
-
-#: app.py:169
-msgid "Runner Up"
-msgstr ""
-
-#: app.py:169
-msgid "No item"
-msgstr ""
-
-#: app.py:169 templates/teams.html:673
-#, python-brace-format
-msgid "{name} Teams"
 msgstr ""
 
 #: app.py:170
 #, python-brace-format
-msgid "Showing {shown} of {total} teams"
+msgid "Pokemon not recognized: {names}"
 msgstr ""
 
-#: app.py:170 templates/teams.html:694
-msgid "Loading sets..."
-msgstr ""
-
-#: app.py:171
-msgid "Could not load the sets. Try the Pokepaste link instead."
+#: app.py:172 templates/insights.html:379
+msgid "teams"
 msgstr ""
 
 #: app.py:172
-msgid "The sets for this team have no EV spreads"
+msgid "tournament"
 msgstr ""
 
 #: app.py:172
-msgid "No Matching Teams"
+msgid "tournaments"
 msgstr ""
 
-#: app.py:173 templates/teams.html:643
-msgid "Show Random Team"
+#: app.py:172 templates/tournaments.html:746
+msgid "online tournaments"
+msgstr ""
+
+#: app.py:173 templates/tournaments.html:746
+#, python-brace-format
+msgid "last {n} days"
 msgstr ""
 
 #: app.py:173
-msgid "Error: Try Again"
+msgid "more"
+msgstr ""
+
+#: app.py:173
+msgid "pts"
+msgstr ""
+
+#: app.py:173
+msgid "WR"
+msgstr ""
+
+#: app.py:173
+#, python-brace-format
+msgid "Show {n} more"
+msgstr ""
+
+#: app.py:174
+#, python-brace-format
+msgid "Showing the top {shown} of {total} teams."
+msgstr ""
+
+#: app.py:174 templates/tournaments.html:1012
+msgid "Teams with"
+msgstr ""
+
+#: app.py:175 templates/index.html:1960 templates/index.html:1962
+#: templates/index.html:2168 templates/index.html:2170
+msgid "Tera"
+msgstr ""
+
+#: app.py:175 templates/index.html:1974 templates/index.html:2182
+msgid "Nature"
+msgstr ""
+
+#: app.py:175 templates/index.html:2003 templates/index.html:2213
+msgid "Ability"
+msgstr ""
+
+#: app.py:175 templates/index.html:2015 templates/index.html:2225
+msgid "Item"
 msgstr ""
 
 #: app.py:175
-msgid "Speed tie"
-msgstr ""
-
-#: app.py:175 templates/index.html:2171
-msgid "Avg"
-msgstr ""
-
-#: app.py:175 templates/index.html:2164
-msgid "Average"
-msgstr ""
-
-#: app.py:175 templates/index.html:1937 templates/index.html:1941
-#: templates/index.html:1997 templates/index.html:2050
-#: templates/index.html:2061 templates/index.html:2145
-#: templates/index.html:2149 templates/index.html:2207
-msgid "None"
-msgstr ""
-
-#: app.py:176 templates/index.html:2119
-msgid "Average Opponent"
+msgid "Pokemon"
 msgstr ""
 
 #: app.py:176
-msgid "Custom"
+msgid "From"
 msgstr ""
 
 #: app.py:176
-msgid "Custom Spread"
+msgid "To"
 msgstr ""
 
 #: app.py:177
-msgid "No spread data"
-msgstr ""
-
-#: app.py:177
-msgid "Usage-weighted average"
-msgstr ""
-
-#: app.py:178
-msgid "Neutral spread (no usage data)"
+msgid "No stage data is available for this tournament yet."
 msgstr ""
 
 #: app.py:179
-msgid "Set the opponent's nature, EVs and IVs by hand."
+msgid "Champion"
+msgstr ""
+
+#: app.py:179
+msgid "Runner Up"
+msgstr ""
+
+#: app.py:179
+msgid "No item"
+msgstr ""
+
+#: app.py:179 templates/teams.html:673
+#, python-brace-format
+msgid "{name} Teams"
 msgstr ""
 
 #: app.py:180
+#, python-brace-format
+msgid "Showing {shown} of {total} teams"
+msgstr ""
+
+#: app.py:180 templates/teams.html:694
+msgid "Loading sets..."
+msgstr ""
+
+#: app.py:181
+msgid "Could not load the sets. Try the Pokepaste link instead."
+msgstr ""
+
+#: app.py:182
+msgid "The sets for this team have no EV spreads"
+msgstr ""
+
+#: app.py:182
+msgid "No Matching Teams"
+msgstr ""
+
+#: app.py:183 templates/teams.html:643
+msgid "Show Random Team"
+msgstr ""
+
+#: app.py:183
+msgid "Error: Try Again"
+msgstr ""
+
+#: app.py:185
+msgid "Speed tie"
+msgstr ""
+
+#: app.py:185 templates/index.html:2191
+msgid "Avg"
+msgstr ""
+
+#: app.py:185 templates/index.html:2184
+msgid "Average"
+msgstr ""
+
+#: app.py:185 templates/index.html:1957 templates/index.html:1961
+#: templates/index.html:2017 templates/index.html:2070
+#: templates/index.html:2081 templates/index.html:2165
+#: templates/index.html:2169 templates/index.html:2227
+msgid "None"
+msgstr ""
+
+#: app.py:186 templates/index.html:2139
+msgid "Average Opponent"
+msgstr ""
+
+#: app.py:186
+msgid "Custom"
+msgstr ""
+
+#: app.py:186
+msgid "Custom Spread"
+msgstr ""
+
+#: app.py:187
+msgid "No spread data"
+msgstr ""
+
+#: app.py:187
+msgid "Usage-weighted average"
+msgstr ""
+
+#: app.py:188
+msgid "Neutral spread (no usage data)"
+msgstr ""
+
+#: app.py:189
+msgid "Set the opponent's nature, EVs and IVs by hand."
+msgstr ""
+
+#: app.py:190
 msgid ""
 "This Pokémon has no spreads on ladder at this rating, so it defaults to 0"
 " EVs and a neutral nature. Pick Custom to set its spread yourself."
 msgstr ""
 
-#: app.py:181
+#: app.py:191
 msgid "Set the opponent's EVs and DVs by hand."
 msgstr ""
 
-#: app.py:182
+#: app.py:192
 msgid ""
 "This Pokémon has no spreads on ladder at this rating, so it defaults to "
 "full EVs and DVs. Pick Custom to set its spread yourself."
 msgstr ""
 
-#: app.py:183
+#: app.py:193
 msgid ""
 "Stats are averaged across all spreads this Pokémon runs on ladder, "
 "weighted by usage. Damage is calculated against every individual spread."
 msgstr ""
 
-#: app.py:184 templates/index.html:1948 templates/index.html:2156
+#: app.py:194
+#, python-brace-format
+msgid ""
+"Stats are averaged across the {nature} spreads this Pokémon runs on "
+"ladder, weighted by usage, because the team sheet has no EVs. Damage is "
+"calculated against every one of those spreads."
+msgstr ""
+
+#: app.py:195 templates/index.html:1968 templates/index.html:2176
 msgid "Load a Pokémon first"
 msgstr ""
 
-#: app.py:184 templates/index.html:2017
+#: app.py:195 templates/index.html:2037
 msgid "Load a Pokémon to see moves"
 msgstr ""
 
-#: app.py:185 templates/index.html:2227
+#: app.py:196 templates/index.html:2247
 msgid "Load an opponent to see moves"
 msgstr ""
 
-#: app.py:185
+#: app.py:196
 msgid "No moves"
 msgstr ""
 
-#: app.py:185
+#: app.py:196
 msgid "Phy"
 msgstr ""
 
-#: app.py:185
+#: app.py:196
 msgid "Spc"
 msgstr ""
 
-#: app.py:186 templates/index.html:2002 templates/index.html:2212
+#: app.py:197 templates/index.html:2022 templates/index.html:2232
 msgid "Status"
 msgstr ""
 
-#: app.py:186
+#: app.py:197
 msgid "Crit"
 msgstr ""
 
-#: app.py:188
+#: app.py:199
 msgid "Select both a Pokémon and an opponent to see results."
 msgstr ""
 
-#: app.py:189
+#: app.py:200
 msgid "Click a move from either side to see the damage breakdown."
 msgstr ""
 
-#: app.py:190
+#: app.py:201
 #, python-brace-format
 msgid "{name}'s {move}"
 msgstr ""
 
-#: app.py:190
+#: app.py:201
 #, python-brace-format
 msgid "{name} is immune"
 msgstr ""
 
-#: app.py:190
+#: app.py:201
 msgid "Immune"
 msgstr ""
 
-#: app.py:191
+#: app.py:202
 msgid "The damage engine did not load. Reload the page to try again."
 msgstr ""
 
-#: app.py:192
+#: app.py:203
 msgid "No effect"
 msgstr ""
 
-#: app.py:192
+#: app.py:203
 msgid "No data."
 msgstr ""
 
-#: app.py:192
+#: app.py:203
 msgid "Fixed damage"
 msgstr ""
 
-#: app.py:192
+#: app.py:203
 msgid "Power varies"
 msgstr ""
 
-#: app.py:192
+#: app.py:203
 msgid "Full EVs"
 msgstr ""
 
-#: app.py:192
+#: app.py:203
 msgid "No damage range"
 msgstr ""
 
-#: app.py:193
+#: app.py:204
 msgid "No spread distribution available."
 msgstr ""
 
-#: app.py:194
+#: app.py:205
 #, python-brace-format
 msgid "{move} is a status move, so there is no damage to calculate."
 msgstr ""
 
-#: app.py:195
+#: app.py:206
 #, python-brace-format
 msgid ""
 "{move} does not have supported damage data, so there is no damage to "
 "calculate."
 msgstr ""
 
-#: app.py:196
+#: app.py:207
 #, python-brace-format
 msgid ""
 "{move} returns the damage its user has just taken, so it depends on the "
 "attack it answers."
 msgstr ""
 
-#: app.py:197
+#: app.py:208
 #, python-brace-format
 msgid ""
 "{move} brings the target down to its user's HP, so it depends on how much"
 " HP both have left."
 msgstr ""
 
-#: app.py:198
+#: app.py:209
 #, python-brace-format
 msgid ""
 "{move} hits once for each healthy team member, so it depends on the whole"
 " team."
 msgstr ""
 
-#: app.py:199
+#: app.py:210
 #, python-brace-format
 msgid "{move} depends on how many times its user has used Stockpile."
 msgstr ""
 
-#: app.py:200
+#: app.py:211
 #, python-brace-format
 msgid "{move} fails without an item it can use."
 msgstr ""
 
-#: app.py:201
+#: app.py:212
 #, python-brace-format
 msgid "{n}% accuracy"
 msgstr ""
 
-#: app.py:202
+#: app.py:213
 #, python-brace-format
 msgid "Guaranteed {ko}"
 msgstr ""
 
-#: app.py:202
+#: app.py:213
 #, python-brace-format
 msgid "Try the {rating}+ rating."
 msgstr ""
 
-#: app.py:203
+#: app.py:214
 #, python-brace-format
 msgid "No usage data for {name} at {rating}+. Showing base stats only."
 msgstr ""
 
-#: app.py:204
+#: app.py:215
 msgid "Loading usage data…"
 msgstr ""
 
-#: app.py:205
+#: app.py:216
 msgid "No damage calc data found for that format and rating."
 msgstr ""
 
-#: app.py:206
+#: app.py:217
 msgid "Spread ×0.75"
 msgstr ""
 
-#: app.py:206
+#: app.py:217
 msgid "Spread ×0.5"
 msgstr ""
 
-#: app.py:206
+#: app.py:217
 msgid "Opp"
 msgstr ""
 
-#: app.py:206
+#: app.py:217
 msgid "opp"
 msgstr ""
 
-#: app.py:206
+#: app.py:217
 msgid "blocked"
 msgstr ""
 
-#: app.py:206
+#: app.py:217
 msgid "custom"
 msgstr ""
 
-#: app.py:206
+#: app.py:217
 msgid "Protected"
 msgstr ""
 
-#: app.py:207
+#: app.py:218
 msgid "Uses Def as Atk"
 msgstr ""
 
-#: app.py:207
+#: app.py:218
 msgid "Uses target's Atk"
 msgstr ""
 
-#: app.py:207
+#: app.py:218
 msgid "Targets Def"
 msgstr ""
 
-#: app.py:208 templates/index.html:2062
+#: app.py:219 templates/index.html:2082
 msgid "Sun"
 msgstr ""
 
-#: app.py:208 templates/index.html:2063
+#: app.py:219 templates/index.html:2083
 msgid "Rain"
 msgstr ""
 
-#: app.py:208 templates/index.html:2005 templates/index.html:2215
+#: app.py:219 templates/index.html:2025 templates/index.html:2235
 msgid "Burned"
 msgstr ""
 
-#: app.py:209
+#: app.py:220
 msgid "effective"
 msgstr ""
 
-#: app.py:209
+#: app.py:220
 msgid "guaranteed"
 msgstr ""
 
-#: app.py:209
+#: app.py:220
 #, python-brace-format
 msgid "avg {n} chance"
 msgstr ""
 
-#: app.py:209
+#: app.py:220
 msgid "Cannot 3HKO"
 msgstr ""
 
-#: app.py:210
+#: app.py:221
 msgid "OHKO range"
 msgstr ""
 
-#: app.py:210
+#: app.py:221
 msgid "2HKO range"
 msgstr ""
 
-#: app.py:210
+#: app.py:221
 msgid "3HKO range"
 msgstr ""
 
-#: app.py:210
+#: app.py:221
 msgid "Survives"
 msgstr ""
 
-#: app.py:211
+#: app.py:222
 msgid "Sets where at least one damage roll can knock out in a single hit."
 msgstr ""
 
-#: app.py:212
+#: app.py:223
 msgid "Sets that require two hits to knock out."
 msgstr ""
 
-#: app.py:213
+#: app.py:224
 msgid "Sets that require three hits to knock out."
 msgstr ""
 
-#: app.py:214
+#: app.py:225
 msgid "Sets that survive three or more hits."
 msgstr ""
 
-#: app.py:214 templates/index.html:1902
+#: app.py:225 templates/index.html:1922
 msgid "Weighted overall:"
 msgstr ""
 
-#: app.py:215
+#: app.py:226
 msgid "across all usage sets"
 msgstr ""
 
-#: app.py:215
+#: app.py:226
 msgid "weighted across usage sets"
 msgstr ""
 
-#: app.py:216
+#: app.py:227
 msgid ""
 "KO chance averaged across all opponent spreads, weighted by how often "
 "each spread is used on ladder."
 msgstr ""
 
-#: app.py:217
+#: app.py:228
 msgid ""
 "Damage range and KO chance calculated against every spread your opponent "
 "runs, weighted by popularity."
 msgstr ""
 
-#: app.py:218
+#: app.py:229
 msgid "Copy"
 msgstr ""
 
-#: app.py:218
+#: app.py:229
 msgid "Copied"
 msgstr ""
 
-#: app.py:1295
+#: app.py:242
+msgid "Not in this format's dex, removed:"
+msgstr ""
+
+#: app.py:242
+#, python-brace-format
+msgid "{n} Speed"
+msgstr ""
+
+#: app.py:242
+msgid "Usage stats for"
+msgstr ""
+
+#: app.py:243
+msgid "The roster is full"
+msgstr ""
+
+#: app.py:243
+msgid "Left out:"
+msgstr ""
+
+#: app.py:243 app.py:360
+msgid "Remove"
+msgstr ""
+
+#: app.py:243
+msgid "Nothing added yet."
+msgstr ""
+
+#: app.py:244 app.py:350 templates/insights.html:231
+#: templates/insights.html:245 templates/insights.html:279
+#: templates/insights.html:293 templates/insights.html:318
+#: templates/insights.html:332 templates/insights.html:404
+#: templates/insights.html:418 templates/insights.html:443
+#: templates/insights.html:457
+msgid "Pokémon"
+msgstr ""
+
+#: app.py:244
+msgid "ability"
+msgstr ""
+
+#: app.py:244
+msgid "moves"
+msgstr ""
+
+#: app.py:244
+msgid "abilities"
+msgstr ""
+
+#: app.py:245
+msgid "Load a saved comparison…"
+msgstr ""
+
+#: app.py:245
+msgid "No saved comparisons yet"
+msgstr ""
+
+#: app.py:246
+msgid "Auto-saving to"
+msgstr ""
+
+#: app.py:246
+msgid "Stop"
+msgstr ""
+
+#: app.py:246
+msgid "Saved in this browser"
+msgstr ""
+
+#: app.py:246
+msgid "Hide advanced"
+msgstr ""
+
+#: app.py:247
+msgid "Show advanced"
+msgstr ""
+
+#: app.py:247
+msgid "Priority"
+msgstr ""
+
+#: app.py:247
+msgid "moves from the presets above"
+msgstr ""
+
+#: app.py:248
+msgid "Pick a preset above, or type a move name."
+msgstr ""
+
+#: app.py:248
+msgid "no usage data"
+msgstr ""
+
+#: app.py:249
+msgid "No matches:"
+msgstr ""
+
+#: app.py:249
+msgid "Nobody has:"
+msgstr ""
+
+#: app.py:249
+msgid "Movepool follows "
+msgstr ""
+
+#: app.py:250
+msgid ". Megas have no learnset of their own."
+msgstr ""
+
+#: app.py:250
+msgid "SP"
+msgstr ""
+
+#: app.py:250
+msgid "EVs"
+msgstr ""
+
+#: app.py:251
+msgid "Speed tie at "
+msgstr ""
+
+#: app.py:252
+msgid "This investment buys no extra Speed benchmark against this roster."
+msgstr ""
+
+#: app.py:253
+msgid "+Speed nature"
+msgstr ""
+
+#: app.py:253
+msgid "−Speed nature"
+msgstr ""
+
+#: app.py:253
+msgid "neutral nature"
+msgstr ""
+
+#: app.py:253
+msgid "stat points"
+msgstr ""
+
+#: app.py:254
+msgid "Speed EVs"
+msgstr ""
+
+#: app.py:254
+msgid "Add some opponents to compare against."
+msgstr ""
+
+#: app.py:255
+msgid "Speed is not the lever here."
+msgstr ""
+
+#: app.py:256
+msgid ""
+"Even at maximum investment this outspeeds nothing on their roster. Spend "
+"the points elsewhere."
+msgstr ""
+
+#: app.py:257
+msgid "Beats"
+msgstr ""
+
+#: app.py:257
+msgid "benchmarks with no investment at all."
+msgstr ""
+
+#: app.py:257
+msgid "Stop at"
+msgstr ""
+
+#: app.py:258
+msgid "that beats"
+msgstr ""
+
+#: app.py:258
+msgid "benchmarks"
+msgstr ""
+
+#: app.py:259
+#, python-brace-format
+msgid "The remaining {n} to {max} buy nothing against this roster."
+msgstr ""
+
+#: app.py:260
+msgid "Max investment is genuinely needed here."
+msgstr ""
+
+#: app.py:260
+msgid "TIE"
+msgstr ""
+
+#: app.py:260
+msgid "base"
+msgstr ""
+
+#: app.py:260
+msgid "max"
+msgstr ""
+
+#: app.py:261 app.py:383
+msgid "Speed"
+msgstr ""
+
+#: app.py:261
+msgid "Newly beats"
+msgstr ""
+
+#: app.py:261
+msgid "Never outspeeds:"
+msgstr ""
+
+#: app.py:261
+msgid "at any investment."
+msgstr ""
+
+#: app.py:262
+msgid "with a −Speed nature you can take up to"
+msgstr ""
+
+#: app.py:263
+msgid "with 0 IVs and a −Speed nature you can take up to"
+msgstr ""
+
+#: app.py:263
+msgid "Trick Room:"
+msgstr ""
+
+#: app.py:264
+msgid "and still move under"
+msgstr ""
+
+#: app.py:264
+msgid "no"
+msgstr ""
+
+#: app.py:264
+msgid "as Mega"
+msgstr ""
+
+#: app.py:264
+msgid "pre-Mega"
+msgstr ""
+
+#: app.py:265
+msgid "Nothing on their roster is outsped under any option shown."
+msgstr ""
+
+#: app.py:265
+msgid "run"
+msgstr ""
+
+#: app.py:266
+msgid "outspeeds their whole roster"
+msgstr ""
+
+#: app.py:266
+msgid "outspeeds"
+msgstr ""
+
+#: app.py:266 app.py:342
+msgid "of"
+msgstr ""
+
+#: app.py:266
+msgid "spreads"
+msgstr ""
+
+#: app.py:267
+msgid "spare"
+msgstr ""
+
+#: app.py:267
+#, python-brace-format
+msgid "Outspeeds {names}"
+msgstr ""
+
+#: app.py:267
+#, python-brace-format
+msgid "Does not outspeed {names}"
+msgstr ""
+
+#: app.py:268
+msgid "Mega + pre-Mega both costed"
+msgstr ""
+
+#: app.py:268
+msgid "Their Pokémon"
+msgstr ""
+
+#: app.py:268
+msgid "Assumed spread"
+msgstr ""
+
+#: app.py:269
+msgid "Neutral nature"
+msgstr ""
+
+#: app.py:269
+msgid "mine"
+msgstr ""
+
+#: app.py:269
+msgid "theirs"
+msgstr ""
+
+#: app.py:269
+msgid "row hidden"
+msgstr ""
+
+#: app.py:269
+msgid "rows hidden"
+msgstr ""
+
+#: app.py:270
+msgid "hidden here only, still counted in the outspeed maths"
+msgstr ""
+
+#: app.py:270
+msgid "Scarlet/Violet"
+msgstr ""
+
+#: app.py:271
+msgid "National Dex"
+msgstr ""
+
+#: app.py:271
+msgid "Champions"
+msgstr ""
+
+#: app.py:271
+msgid "not in this format's dex; available in"
+msgstr ""
+
+#: app.py:272
+msgid "not recognised"
+msgstr ""
+
+#: app.py:272
+msgid "Mine"
+msgstr ""
+
+#: app.py:272
+msgid "Add some Pokémon to either roster."
+msgstr ""
+
+#: app.py:273
+msgid "Pick a preset (Speed Control, Fake Out, Priority) or type a move."
+msgstr ""
+
+#: app.py:274
+msgid "Add Pokémon to both rosters to see what it takes to outspeed them."
+msgstr ""
+
+#: app.py:275
+msgid "Add Pokémon to both rosters to see Speed breakpoints."
+msgstr ""
+
+#: app.py:276
+msgid "Add Pokémon to either roster."
+msgstr ""
+
+#: app.py:276
+msgid "Add a roster to get started."
+msgstr ""
+
+#: app.py:277
+msgid "Could not load scouting data. Try again."
+msgstr ""
+
+#: app.py:277 app.py:386 templates/insights.html:205
+msgid "All ratings"
+msgstr ""
+
+#: app.py:278
+msgid "Could not save. This browser is blocking local storage."
+msgstr ""
+
+#: app.py:278
+msgid "Saved"
+msgstr ""
+
+#: app.py:279
+msgid "That paste is too long to add at once. Split it into smaller parts."
+msgstr ""
+
+#: app.py:280 app.py:363 app.py:3711
+msgid "No Pokémon found in that paste."
+msgstr ""
+
+#: app.py:280
+msgid "Could not recognise:"
+msgstr ""
+
+#: app.py:281
+msgid "Those names could not be looked up, so nothing was added. Try again."
+msgstr ""
+
+#: app.py:283
+msgid "TM"
+msgstr ""
+
+#: app.py:283
+msgid "Lv"
+msgstr ""
+
+#: app.py:283
+msgid "Egg"
+msgstr ""
+
+#: app.py:283
+msgid "Event"
+msgstr ""
+
+#: app.py:283
+msgid "Reminder"
+msgstr ""
+
+#: app.py:285
+msgid "Speed Control"
+msgstr ""
+
+#: app.py:285
+msgid "Speed-Dropping Attacks"
+msgstr ""
+
+#: app.py:285
+msgid "Redirection"
+msgstr ""
+
+#: app.py:285
+msgid "Screens"
+msgstr ""
+
+#: app.py:286
+msgid "Screen / Field Removal"
+msgstr ""
+
+#: app.py:286
+msgid "Protect Family"
+msgstr ""
+
+#: app.py:286
+msgid "Disruption"
+msgstr ""
+
+#: app.py:287
+msgid "Recovery"
+msgstr ""
+
+#: app.py:287 app.py:375 templates/index.html:2079
+msgid "Weather"
+msgstr ""
+
+#: app.py:287 app.py:375 templates/index.html:2068
+msgid "Terrain"
+msgstr ""
+
+#: app.py:287
+msgid "Pivoting"
+msgstr ""
+
+#: app.py:287
+msgid "Setup"
+msgstr ""
+
+#: app.py:288
+msgid "Ally Support"
+msgstr ""
+
+#: app.py:288
+msgid "Entry Hazards"
+msgstr ""
+
+#: app.py:288
+msgid "Hazard Removal"
+msgstr ""
+
+#: app.py:288
+msgid "Status Moves"
+msgstr ""
+
+#: app.py:289
+msgid "Trapping"
+msgstr ""
+
+#: app.py:289
+msgid "Priority Moves"
+msgstr ""
+
+#: app.py:289
+msgid "Negative Priority"
+msgstr ""
+
+#: app.py:290
+msgid "Intimidate & Attack Drops"
+msgstr ""
+
+#: app.py:290
+msgid "Speed Abilities"
+msgstr ""
+
+#: app.py:291
+msgid "Priority Abilities"
+msgstr ""
+
+#: app.py:291
+msgid "Weather & Terrain Abilities"
+msgstr ""
+
+#: app.py:292
+msgid "Damage Immunities"
+msgstr ""
+
+#: app.py:292
+msgid "Ignores / Negates"
+msgstr ""
+
+#: app.py:293
+msgid "uninvested"
+msgstr ""
+
+#: app.py:293
+msgid "max neutral"
+msgstr ""
+
+#: app.py:293
+msgid "max +nature"
+msgstr ""
+
+#: app.py:293 app.py:382
+msgid "Paralysed"
+msgstr ""
+
+#: app.py:294
+msgid "no modifiers"
+msgstr ""
+
+#: app.py:294
+msgid "in rain"
+msgstr ""
+
+#: app.py:294
+msgid "in sun"
+msgstr ""
+
+#: app.py:294
+msgid "in sand"
+msgstr ""
+
+#: app.py:294
+msgid "in snow"
+msgstr ""
+
+#: app.py:295
+msgid "in Electric Terrain"
+msgstr ""
+
+#: app.py:295
+msgid "once its item is gone"
+msgstr ""
+
+#: app.py:295
+msgid "when statused"
+msgstr ""
+
+#: app.py:296
+msgid "in sun / Booster Energy"
+msgstr ""
+
+#: app.py:296
+msgid "in Electric Terrain / Booster Energy"
+msgstr ""
+
+#: app.py:297
+msgid "for its first five turns"
+msgstr ""
+
+#: app.py:297
+msgid "+1 in Grassy Terrain"
+msgstr ""
+
+#: app.py:301
+msgid "Team"
+msgstr ""
+
+#: app.py:301
+msgid "No data for"
+msgstr ""
+
+#: app.py:301
+msgid "moved before"
+msgstr ""
+
+#: app.py:301
+msgid "Trick Room"
+msgstr ""
+
+#: app.py:302
+msgid "normal order"
+msgstr ""
+
+#: app.py:303
+msgid "The damage engine failed to load. Reload the page and try again."
+msgstr ""
+
+#: app.py:304
+msgid "Loading Pokémon data…"
+msgstr ""
+
+#: app.py:304
+msgid "Add at least one team first."
+msgstr ""
+
+#: app.py:305
+msgid ""
+"Log at least one complete interaction: an attack with a damage figure, or"
+" a speed order."
+msgstr ""
+
+#: app.py:306
+msgid ""
+"The damage engine could not calculate any of these attacks. Check the "
+"move and Pokémon names."
+msgstr ""
+
+#: app.py:307
+msgid "Every spread is already filled in. Clear an EV box to solve for it."
+msgstr ""
+
+#: app.py:308
+msgid "Pass"
+msgstr ""
+
+#: app.py:308
+msgid "solving"
+msgstr ""
+
+#: app.py:308
+msgid "Solving"
+msgstr ""
+
+#: app.py:309
+msgid "Cross-checking every interaction against the final spreads…"
+msgstr ""
+
+#: app.py:309
+msgid "Solved."
+msgstr ""
+
+#: app.py:310
+msgid "interaction(s) were skipped. Fill in every field."
+msgstr ""
+
+#: app.py:311
+msgid "interaction(s) still do not fit. See the consistency check."
+msgstr ""
+
+#: app.py:312
+msgid "Solve failed:"
+msgstr ""
+
+#: app.py:312
+msgid "no investment"
+msgstr ""
+
+#: app.py:312
+msgid "No interactions"
+msgstr ""
+
+#: app.py:313
+msgid "No spread fits"
+msgstr ""
+
+#: app.py:313
+msgid "Contradicted"
+msgstr ""
+
+#: app.py:313
+msgid "Pinned"
+msgstr ""
+
+#: app.py:313
+msgid "Confident"
+msgstr ""
+
+#: app.py:314
+msgid "Narrowed"
+msgstr ""
+
+#: app.py:315
+msgid ""
+"Nothing in the log involves this Pokémon, so its EVs are still whatever "
+"usage says they are. Add an interaction it took part in."
+msgstr ""
+
+#: app.py:316
+msgid "No spread can produce every number logged."
+msgstr ""
+
+#: app.py:317
+msgid ""
+"Usually one of the interactions is missing context: a screen that was up,"
+" a crit, a spread move counted as single-target, the wrong item or "
+"ability, or a percentage read a little off. Loosen the tolerance on the "
+"tightest reading, or disable interactions one at a time to find the "
+"culprit."
+msgstr ""
+
+#: app.py:318
+msgid "No spread for this Pokémon can produce every roll logged."
+msgstr ""
+
+#: app.py:319
+msgid "The best available answer still fails"
+msgstr ""
+
+#: app.py:320
+msgid ""
+"interaction(s), listed above. Either some context is missing from one of "
+"them (a screen, a crit, an item or ability, a spread move counted as "
+"single-target) or the reading is off. If you are confident in all of "
+"them, the set may use something the calculator has not been told about."
+msgstr ""
+
+#: app.py:321
+msgid "nature unknown"
+msgstr ""
+
+#: app.py:321
+msgid "spends"
+msgstr ""
+
+#: app.py:321
+msgid "share"
+msgstr ""
+
+#: app.py:322
+msgid "This spread is over the legal limit."
+msgstr ""
+
+#: app.py:323
+msgid ""
+"The EVs you pinned by hand already exceed the budget. Clear one of the "
+"boxes and solve again."
+msgstr ""
+
+#: app.py:324
+msgid "cannot be placed anywhere."
+msgstr ""
+
+#: app.py:325
+msgid ""
+"Even with every unconstrained stat maxed, the solved stats leave more "
+"budget than there is room for, so one of the solved stats is too low. "
+"Check the interactions feeding this Pokémon."
+msgstr ""
+
+#: app.py:326
+msgid ""
+"Every reading here is a percentage. Percentages cannot tell apart max HP "
+"values a few points apart, which is what usually leaves a case this wide."
+" If you can get one exact HP number for this Pokémon (from a replay, or "
+"the damage figure in your own battle log), switch that interaction to "
+"Exact HP and give its max: it pins HP on its own and typically cuts the "
+"search by an order of magnitude."
+msgstr ""
+
+#: app.py:327
+msgid "Not constrained by anything logged:"
+msgstr ""
+
+#: app.py:327
+msgid "The solved stats leave"
+msgstr ""
+
+#: app.py:328
+msgid "which can only be in that stat."
+msgstr ""
+
+#: app.py:329
+msgid ""
+"to split between them, placed where usage and the nature say they most "
+"likely went."
+msgstr ""
+
+#: app.py:330
+msgid "The solved stats already account for the whole budget, so these are empty."
+msgstr ""
+
+#: app.py:331
+msgid "Log a hit that uses them to pin them down."
+msgstr ""
+
+#: app.py:332
+msgid ""
+"The search space was too large to enumerate exhaustively, so the least "
+"likely values were dropped first. Add more interactions to narrow it "
+"properly."
+msgstr ""
+
+#: app.py:333
+msgid "Candidate spreads"
+msgstr ""
+
+#: app.py:334
+msgid ""
+"Ranked by fit and prior together, so the row at the top is the spread "
+"above. A common spread that fits decently can outrank a novel one that "
+"fits a little better. That is the Prior column earning its place."
+msgstr ""
+
+#: app.py:335 templates/index.html:1966 templates/index.html:2174
+msgid "Spread"
+msgstr ""
+
+#: app.py:335
+msgid "Share"
+msgstr ""
+
+#: app.py:335
+msgid "Fit"
+msgstr ""
+
+#: app.py:335
+msgid "Prior"
+msgstr ""
+
+#: app.py:335
+msgid "Seen in"
+msgstr ""
+
+#: app.py:336
+msgid "more spreads also fit; the share column already accounts for them."
+msgstr ""
+
+#: app.py:337
+msgid "Per-stat confidence"
+msgstr ""
+
+#: app.py:337
+msgid "given"
+msgstr ""
+
+#: app.py:338
+msgid "the only stat left to hold the remaining budget"
+msgstr ""
+
+#: app.py:339
+msgid "leftover budget, placed here as the likeliest home"
+msgstr ""
+
+#: app.py:340
+msgid "unconstrained · nothing left to spend here"
+msgstr ""
+
+#: app.py:340
+msgid "ladder"
+msgstr ""
+
+#: app.py:340
+msgid "paste(s)"
+msgstr ""
+
+#: app.py:341
+msgid "novel"
+msgstr ""
+
+#: app.py:341
+msgid "vs"
+msgstr ""
+
+#: app.py:341
+msgid "Interaction"
+msgstr ""
+
+#: app.py:341
+msgid "Predicted"
+msgstr ""
+
+#: app.py:341
+msgid "Observed"
+msgstr ""
+
+#: app.py:342
+msgid "Rolls"
+msgstr ""
+
+#: app.py:342
+msgid "What each interaction says"
+msgstr ""
+
+#: app.py:343
+msgid "interactions cannot happen with these spreads."
+msgstr ""
+
+#: app.py:344
+msgid ""
+"No legal combination reproduces them all, so either a logged interaction "
+"is missing context (a screen, a crit, an item or ability, a spread move "
+"counted as single-target) or a reading is off. Until that is settled the "
+"spreads below are the closest fit, not an answer."
+msgstr ""
+
+#: app.py:345
+msgid "Every interaction fits, but"
+msgstr ""
+
+#: app.py:346
+msgid ""
+"of them need a roll at the very edge of the range. One more observation "
+"would firm this up."
+msgstr ""
+
+#: app.py:347
+msgid "Every interaction logged is reproducible with the spreads below."
+msgstr ""
+
+#: app.py:348
+msgid "Consistency check"
+msgstr ""
+
+#: app.py:348
+msgid "every interaction re-run against the final spreads"
+msgstr ""
+
+#: app.py:349
+msgid "unexplained"
+msgstr ""
+
+#: app.py:349
+msgid "all explained"
+msgstr ""
+
+#: app.py:349
+msgid "Copy paste"
+msgstr ""
+
+#: app.py:350
+msgid "No Pokémon on this team yet."
+msgstr ""
+
+#: app.py:350
+msgid "Stats"
+msgstr ""
+
+#: app.py:350
+msgid "Based on"
+msgstr ""
+
+#: app.py:351
+msgid "unknown"
+msgstr ""
+
+#: app.py:351
+msgid "no data loaded for this Pokémon"
+msgstr ""
+
+#: app.py:351
+msgid "interaction(s)"
+msgstr ""
+
+#: app.py:352
+msgid "usage only"
+msgstr ""
+
+#: app.py:352
+msgid "teamsheet only"
+msgstr ""
+
+#: app.py:352
+msgid "Showdown paste"
+msgstr ""
+
+#: app.py:353
+msgid "solved from interactions"
+msgstr ""
+
+#: app.py:353
+msgid "you gave it"
+msgstr ""
+
+#: app.py:354
+msgid "inferred from usage / teamsheet"
+msgstr ""
+
+#: app.py:354
+msgid "Sets rebuilt from the last solve."
+msgstr ""
+
+#: app.py:355
+msgid ""
+"Sets built from usage and the teamsheets. Log interactions and solve to "
+"pin them down."
+msgstr ""
+
+#: app.py:356
+msgid ""
+"No teams yet. Add one and paste a teamsheet. Open Team Sheets from the "
+"stream work fine, EVs and all missing."
+msgstr ""
+
+#: app.py:357
+msgid "Team name"
+msgstr ""
+
+#: app.py:357
+msgid "optional"
+msgstr ""
+
+#: app.py:357
+msgid "Delete team"
+msgstr ""
+
+#: app.py:358
+msgid "Paste a Showdown export or a pokepast.es link, then Import."
+msgstr ""
+
+#: app.py:359
+msgid "Import teamsheet"
+msgstr ""
+
+#: app.py:359
+msgid "Clear roster"
+msgstr ""
+
+#: app.py:359
+msgid "or add one Pokémon by name"
+msgstr ""
+
+#: app.py:360
+msgid "Add"
+msgstr ""
+
+#: app.py:360
+msgid "Nothing imported yet."
+msgstr ""
+
+#: app.py:360
+msgid "loading…"
+msgstr ""
+
+#: app.py:360
+msgid "none"
+msgstr ""
+
+#: app.py:361
+msgid "(unknown)"
+msgstr ""
+
+#: app.py:361
+msgid "(none)"
+msgstr ""
+
+#: app.py:361
+msgid "blank = solve for it"
+msgstr ""
+
+#: app.py:362
+msgid "fully known, used as a reference"
+msgstr ""
+
+#: app.py:362
+msgid "Paste something first."
+msgstr ""
+
+#: app.py:363
+msgid "Import failed."
+msgstr ""
+
+#: app.py:363
+msgid "imported."
+msgstr ""
+
+#: app.py:364
+msgid "Looking up…"
+msgstr ""
+
+#: app.py:364
+msgid "added."
+msgstr ""
+
+#: app.py:364
+msgid "No Pokémon found for"
+msgstr ""
+
+#: app.py:364
+msgid "incomplete"
+msgstr ""
+
+#: app.py:365
+msgid "crit"
+msgstr ""
+
+#: app.py:365
+msgid "Expand"
+msgstr ""
+
+#: app.py:365
+msgid "Collapse"
+msgstr ""
+
+#: app.py:365
+msgid "Pick…"
+msgstr ""
+
+#: app.py:365
+msgid "Move…"
+msgstr ""
+
+#: app.py:366
+msgid ""
+"No interactions logged. Add the first attack you remember. Even a rough "
+"percentage narrows things down."
+msgstr ""
+
+#: app.py:367
+msgid "HP before"
+msgstr ""
+
+#: app.py:367
+msgid "HP after"
+msgstr ""
+
+#: app.py:367
+msgid "Max HP (opt)"
+msgstr ""
+
+#: app.py:367
+msgid "Fainted"
+msgstr ""
+
+#: app.py:367
+msgid "Min %"
+msgstr ""
+
+#: app.py:368
+msgid "Max %"
+msgstr ""
+
+#: app.py:368
+msgid "HP before %"
+msgstr ""
+
+#: app.py:368
+msgid "HP after %"
+msgstr ""
+
+#: app.py:368
+msgid "± tol %"
+msgstr ""
+
+#: app.py:368
+msgid "Damage"
+msgstr ""
+
+#: app.py:369
+msgid "Ignore"
+msgstr ""
+
+#: app.py:370
+msgid ""
+"Leave the interaction logged but out of the solve. Useful for finding a "
+"contradictory reading."
+msgstr ""
+
+#: app.py:371
+msgid "Attack"
+msgstr ""
+
+#: app.py:371
+msgid "Attacker"
+msgstr ""
+
+#: app.py:371
+msgid "Move"
+msgstr ""
+
+#: app.py:371
+msgid "or type"
+msgstr ""
+
+#: app.py:371
+msgid "any move"
+msgstr ""
+
+#: app.py:372
+msgid "Defender"
+msgstr ""
+
+#: app.py:372
+msgid "Read as"
+msgstr ""
+
+#: app.py:372
+msgid "HP %"
+msgstr ""
+
+#: app.py:372
+msgid "Exact HP"
+msgstr ""
+
+#: app.py:372
+#, python-format
+msgid "% range"
+msgstr ""
+
+#: app.py:373
+msgid "Context"
+msgstr ""
+
+#: app.py:373
+msgid "Critical hit"
+msgstr ""
+
+#: app.py:373
+msgid "Helping Hand"
+msgstr ""
+
+#: app.py:373
+msgid "Reflect"
+msgstr ""
+
+#: app.py:374
+msgid "Light Screen"
+msgstr ""
+
+#: app.py:374
+msgid "Aurora Veil"
+msgstr ""
+
+#: app.py:374
+msgid "Friend Guard"
+msgstr ""
+
+#: app.py:374
+msgid "Attacker Tera'd"
+msgstr ""
+
+#: app.py:375
+msgid "Defender Tera'd"
+msgstr ""
+
+#: app.py:375 templates/index.html:2051
+msgid "Field"
+msgstr ""
+
+#: app.py:375
+msgid "Spread hit"
+msgstr ""
+
+#: app.py:376
+msgid "As on sheet"
+msgstr ""
+
+#: app.py:376
+msgid "Only one target"
+msgstr ""
+
+#: app.py:376
+msgid "Atk stage"
+msgstr ""
+
+#: app.py:376
+msgid "SpA stage"
+msgstr ""
+
+#: app.py:377
+msgid "Def stage"
+msgstr ""
+
+#: app.py:377
+msgid "SpD stage"
+msgstr ""
+
+#: app.py:377
+msgid "More: items, abilities, status, multi-hit"
+msgstr ""
+
+#: app.py:378
+msgid "Item override"
+msgstr ""
+
+#: app.py:378
+msgid "Ability override"
+msgstr ""
+
+#: app.py:378
+msgid "Multi-hit hits"
+msgstr ""
+
+#: app.py:379
+msgid "BP override"
+msgstr ""
+
+#: app.py:379 templates/_usage_source.html:17 templates/index.html:2058
+#: templates/tools_draft.html:496
+msgid "Singles"
+msgstr ""
+
+#: app.py:379
+msgid "Turns off the doubles spread reduction."
+msgstr ""
+
+#: app.py:380
+msgid ""
+"An ally or the opposing partner had it. The attacker's or defender's own "
+"is picked up automatically."
+msgstr ""
+
+#: app.py:381
+msgid "Flips an active aura from a 1.33x boost to a 0.75x cut."
+msgstr ""
+
+#: app.py:381
+msgid "Note"
+msgstr ""
+
+#: app.py:382
+msgid "Turn / context"
+msgstr ""
+
+#: app.py:382
+msgid "as on sheet"
+msgstr ""
+
+#: app.py:382
+msgid "Tailwind"
+msgstr ""
+
+#: app.py:383
+msgid "Stage"
+msgstr ""
+
+#: app.py:383
+msgid "Modifier"
+msgstr ""
+
+#: app.py:383
+msgid "Order"
+msgstr ""
+
+#: app.py:383
+msgid "Moved first"
+msgstr ""
+
+#: app.py:384
+msgid "Moved second"
+msgstr ""
+
+#: app.py:384
+msgid "Could have been a speed tie"
+msgstr ""
+
+#: app.py:385
+msgid "Allows equal Speed, scored as the coin flip it is."
+msgstr ""
+
+#: app.py:385
+msgid "First"
+msgstr ""
+
+#: app.py:385
+msgid "Second"
+msgstr ""
+
+#: app.py:387
+msgid ""
+"There are no stats for the format of this case, so it opened in the one "
+"shown here."
+msgstr ""
+
+#: app.py:388
+msgid ""
+"The stats for the format of this case could not be loaded. Reload the "
+"page to try again."
+msgstr ""
+
+#: app.py:389
+msgid "Format changed. Reloading Pokémon data…"
+msgstr ""
+
+#: app.py:390
+msgid "Clear every team and interaction on this page?"
+msgstr ""
+
+#: app.py:390
+msgid "Not a solver case file."
+msgstr ""
+
+#: app.py:391
+msgid "Case loaded."
+msgstr ""
+
+#: app.py:391
+msgid "Delete this team and every interaction that uses it?"
+msgstr ""
+
+#: app.py:392
+msgid "No move found for"
+msgstr ""
+
+#: app.py:394 templates/index.html:2026 templates/index.html:2236
+msgid "Poisoned"
+msgstr ""
+
+#: app.py:394 templates/index.html:2027 templates/index.html:2237
+msgid "Badly Poisoned"
+msgstr ""
+
+#: app.py:394 templates/index.html:2028 templates/index.html:2238
+msgid "Paralyzed"
+msgstr ""
+
+#: app.py:394 templates/index.html:2029 templates/index.html:2239
+msgid "Asleep"
+msgstr ""
+
+#: app.py:394 templates/index.html:2030 templates/index.html:2240
+msgid "Frozen"
+msgstr ""
+
+#: app.py:395 templates/index.html:2084
+msgid "Sand"
+msgstr ""
+
+#: app.py:395 templates/index.html:2086
+msgid "Snow"
+msgstr ""
+
+#: app.py:395 templates/index.html:2085
+msgid "Hail"
+msgstr ""
+
+#: app.py:395
+msgid "Harsh Sunshine"
+msgstr ""
+
+#: app.py:395
+msgid "Heavy Rain"
+msgstr ""
+
+#: app.py:396
+msgid "Strong Winds"
+msgstr ""
+
+#: app.py:1415
+#, python-brace-format
+msgid "Only the first {n} Pokémon were imported."
+msgstr ""
+
+#: app.py:1425
+msgid "Skipped unknown Pokémon:"
+msgstr ""
+
+#: app.py:1611
 msgid "Earlier generations"
 msgstr ""
 
-#: app.py:1346
+#: app.py:1727
 msgid "Battle data captured in-game by MunchStats"
 msgstr ""
 
-#: app.py:7110
+#: app.py:3700
+msgid "That paste is too long to import."
+msgstr ""
+
+#: app.py:3706
+msgid "Couldn't load that pokepast.es link."
+msgstr ""
+
+#: app.py:7669
 msgid "Too many messages from this connection. Please try again later."
 msgstr ""
 
-#: app.py:7112
+#: app.py:7671
 msgid "Captcha verification failed. Please try again."
 msgstr ""
 
-#: app.py:7182
+#: app.py:7741
 msgid "Please write a few more details in the message."
 msgstr ""
 
-#: app.py:7185
+#: app.py:7744
 msgid "That email address doesn't look valid."
 msgstr ""
 
-#: app.py:7201
+#: app.py:7760
 msgid "Something went wrong sending your message. Please try again later."
+msgstr ""
+
+#: templates/404.html:84
+msgid "Page Not Found"
+msgstr ""
+
+#: templates/404.html:85
+msgid "The page you're looking for doesn't exist or has been moved."
+msgstr ""
+
+#: templates/404.html:86 templates/500.html:94 templates/about.html:217
+#: templates/app.html:233 templates/contact.html:216 templates/privacy.html:311
+msgid "Go back to the homepage"
+msgstr ""
+
+#: templates/404.html:89 templates/500.html:98 templates/_tabs.html:17
+#: templates/index.html:2598 templates/insights.html:476
+#: templates/replays.html:683 templates/teams.html:712
+msgid "About"
+msgstr ""
+
+#: templates/500.html:90
+msgid "Something went wrong"
+msgstr ""
+
+#: templates/500.html:91
+msgid ""
+"We encountered an unexpected issue on our end. Please try again in a few "
+"moments."
+msgstr ""
+
+#: templates/500.html:93
+msgid "Refresh Page"
 msgstr ""
 
 #: templates/_app_banner.html:8 templates/_app_banner.html:12
@@ -1056,7 +2612,12 @@ msgstr ""
 msgid "Get"
 msgstr ""
 
-#: templates/_tabs.html:7 templates/tournaments.html:853
+#: templates/_tabs.html:5
+msgid "Menu"
+msgstr ""
+
+#: templates/_tabs.html:7 templates/late.html:5 templates/late.html:49
+#: templates/tournaments.html:855
 msgid "Usage Stats"
 msgstr ""
 
@@ -1064,8 +2625,8 @@ msgstr ""
 msgid "Insights"
 msgstr ""
 
-#: templates/_tabs.html:9 templates/tools_solver.html:549
-#: templates/tournaments.html:740
+#: templates/_tabs.html:9 templates/tools_solver.html:562
+#: templates/tournaments.html:742
 msgid "Teams"
 msgstr ""
 
@@ -1081,10 +2642,8 @@ msgstr ""
 msgid "Tools"
 msgstr ""
 
-#: templates/_tabs.html:17 templates/index.html:2578
-#: templates/insights.html:476 templates/replays.html:679
-#: templates/teams.html:712
-msgid "About"
+#: templates/_tabs.html:18
+msgid "Language"
 msgstr ""
 
 #: templates/_tabs.html:23
@@ -1119,11 +2678,11 @@ msgstr ""
 msgid "Extensions"
 msgstr ""
 
-#: templates/_tools_subtabs.html:52 templates/tools_solver.html:507
+#: templates/_tools_subtabs.html:52 templates/tools_solver.html:519
 msgid "Spread Solver"
 msgstr ""
 
-#: templates/_tools_subtabs.html:54 templates/tools_draft.html:457
+#: templates/_tools_subtabs.html:54 templates/tools_draft.html:473
 msgid "Draft Scout"
 msgstr ""
 
@@ -1139,20 +2698,19 @@ msgstr ""
 msgid "Tournaments"
 msgstr ""
 
-#: templates/_usage_source.html:16 templates/index.html:2042
+#: templates/_usage_source.html:16 templates/index.html:2062
 msgid "Doubles"
 msgstr ""
 
-#: templates/_usage_source.html:17 templates/index.html:2038
-#: templates/tools_draft.html:480
-msgid "Singles"
+#: templates/_usage_source.html:24
+msgid "Current"
 msgstr ""
 
-#: templates/_usage_source.html:21
+#: templates/_usage_source.html:31
 msgid "Online"
 msgstr ""
 
-#: templates/_usage_source.html:22
+#: templates/_usage_source.html:32
 msgid "Official"
 msgstr ""
 
@@ -1260,9 +2818,10 @@ msgid "How accurate is it?"
 msgstr ""
 
 #: templates/about.html:163
+#, python-format
 msgid ""
-"Likely 99.9% accurate. Every value is read off the screen, then verified "
-"automatically. Move, item, ability and nature names are matched against "
+"Likely 99.9%% accurate. Every value is read off the screen, then verified"
+" automatically. Move, item, ability and nature names are matched against "
 "the list of what is actually legal, and stat spreads are verified against"
 " the game's 66-point budget. Pokémon the game lists under one name, the "
 "four Gourgeist sizes, the two Meowstic, the Paldean Tauros breeds are "
@@ -1359,8 +2918,8 @@ msgid ""
 msgstr ""
 
 #: templates/about.html:208 templates/contact.html:2 templates/contact.html:154
-#: templates/index.html:2578 templates/insights.html:476
-#: templates/privacy.html:302 templates/replays.html:679
+#: templates/index.html:2598 templates/insights.html:476
+#: templates/privacy.html:302 templates/replays.html:683
 #: templates/teams.html:712
 msgid "Contact"
 msgstr ""
@@ -1371,11 +2930,6 @@ msgstr ""
 
 #: templates/about.html:216 templates/app.html:223 templates/privacy.html:151
 msgid "Privacy Policy"
-msgstr ""
-
-#: templates/about.html:217 templates/app.html:233 templates/contact.html:216
-#: templates/privacy.html:311
-msgid "Go back to the homepage"
 msgstr ""
 
 #: templates/app.html:188
@@ -1533,239 +3087,187 @@ msgstr ""
 msgid "Send message"
 msgstr ""
 
-#: templates/index.html:1740 templates/tournaments.html:699
+#: templates/index.html:1748 templates/tournaments.html:701
 msgid "Loading stats..."
 msgstr ""
 
-#: templates/index.html:1743
+#: templates/index.html:1751
 msgid "You are viewing data from"
 msgstr ""
 
-#: templates/index.html:1744
-msgid "Jump to latest"
-msgstr ""
-
-#: templates/index.html:1788
+#: templates/index.html:1796
 msgid "Month"
 msgstr ""
 
-#: templates/index.html:1797
+#: templates/index.html:1817
 msgid "Search for a Format"
 msgstr ""
 
-#: templates/index.html:1819 templates/tournaments.html:830
+#: templates/index.html:1839 templates/tournaments.html:832
 msgid "Search for a Pokemon"
 msgstr ""
 
-#: templates/index.html:1846 templates/index.html:2034
-#: templates/tools_solver.html:511
+#: templates/index.html:1866 templates/index.html:2054
+#: templates/tools_solver.html:523
 msgid "Format"
 msgstr ""
 
-#: templates/index.html:1867
+#: templates/index.html:1887
 msgid "Import a team"
 msgstr ""
 
-#: templates/index.html:1873
+#: templates/index.html:1893
 msgid "Paste a Showdown export or a pokepast.es link…"
 msgstr ""
 
-#: templates/index.html:1875
+#: templates/index.html:1895
 msgid "Load as your team"
 msgstr ""
 
-#: templates/index.html:1876
+#: templates/index.html:1896
 msgid "Load as opponent's team"
 msgstr ""
 
-#: templates/index.html:1877
+#: templates/index.html:1897
 msgid "Click a sprite in either panel to switch to that Pokémon."
 msgstr ""
 
-#: templates/index.html:1897
+#: templates/index.html:1917
 msgid "How does this damage calculator work?"
 msgstr ""
 
-#: templates/index.html:1900
+#: templates/index.html:1920
 msgid "Unlike a standard damage calc,"
 msgstr ""
 
-#: templates/index.html:1900
+#: templates/index.html:1920
 msgid ""
 "this calculator runs your move against every spread your opponent "
 "actually uses on ladder, weighted by popularity. Instead of guessing one "
 "EV spread, you see your real odds of getting the KO."
 msgstr ""
 
-#: templates/index.html:1901
+#: templates/index.html:1921
 msgid "KO breakpoints:"
 msgstr ""
 
-#: templates/index.html:1901
+#: templates/index.html:1921
 msgid ""
 "Opponent spreads are grouped by outcome: which sets you can OHKO, which "
 "need two hits (2HKO), three hits (3HKO), and which survive. Each group "
 "shows what percentage of ladder sets fall into that range."
 msgstr ""
 
-#: templates/index.html:1902
+#: templates/index.html:1922
 msgid ""
 "The final KO chance is averaged across all spreads by usage weight, "
 "giving you a single realistic number for how often you'll get the KO on "
 "ladder."
 msgstr ""
 
-#: templates/index.html:1911
+#: templates/index.html:1931
 msgid "Your Pokémon"
 msgstr ""
 
-#: templates/index.html:1918 templates/index.html:2126
+#: templates/index.html:1938 templates/index.html:2146
 msgid "Type a name…"
 msgstr ""
 
-#: templates/index.html:1927 templates/index.html:2135
+#: templates/index.html:1947 templates/index.html:2155
 msgid "Form"
 msgstr ""
 
-#: templates/index.html:1935 templates/index.html:2143
+#: templates/index.html:1955 templates/index.html:2163
 msgid "Type"
 msgstr ""
 
-#: templates/index.html:1946 templates/index.html:2154
-msgid "Spread"
-msgstr ""
-
-#: templates/index.html:1961 templates/index.html:2171
+#: templates/index.html:1981 templates/index.html:2191
 msgid "Base"
 msgstr ""
 
-#: templates/index.html:1961 templates/index.html:2171
+#: templates/index.html:1981 templates/index.html:2191
 msgid "Mod"
 msgstr ""
 
-#: templates/index.html:1961 templates/index.html:2171
+#: templates/index.html:1981 templates/index.html:2191
 msgid "Final"
 msgstr ""
 
-#: templates/index.html:1974 templates/index.html:2184
+#: templates/index.html:1994 templates/index.html:2204
 msgid "Total"
 msgstr ""
 
-#: templates/index.html:2004 templates/index.html:2214
+#: templates/index.html:2024 templates/index.html:2234
 msgid "Healthy"
 msgstr ""
 
-#: templates/index.html:2006 templates/index.html:2216
-msgid "Poisoned"
-msgstr ""
-
-#: templates/index.html:2007 templates/index.html:2217
-msgid "Badly Poisoned"
-msgstr ""
-
-#: templates/index.html:2008 templates/index.html:2218
-msgid "Paralyzed"
-msgstr ""
-
-#: templates/index.html:2009 templates/index.html:2219
-msgid "Asleep"
-msgstr ""
-
-#: templates/index.html:2010 templates/index.html:2220
-msgid "Frozen"
-msgstr ""
-
-#: templates/index.html:2015 templates/index.html:2225
+#: templates/index.html:2035 templates/index.html:2245
 msgid "(click to analyze)"
 msgstr ""
 
-#: templates/index.html:2021 templates/index.html:2231
+#: templates/index.html:2041 templates/index.html:2251
 msgid "Search any move"
 msgstr ""
 
-#: templates/index.html:2023 templates/index.html:2233
+#: templates/index.html:2043 templates/index.html:2253
 #, python-brace-format
 msgid "e.g. {example}…"
 msgstr ""
 
-#: templates/index.html:2031
-msgid "Field"
-msgstr ""
-
-#: templates/index.html:2048
-msgid "Terrain"
-msgstr ""
-
-#: templates/index.html:2059
-msgid "Weather"
-msgstr ""
-
-#: templates/index.html:2064
-msgid "Sand"
-msgstr ""
-
-#: templates/index.html:2065
-msgid "Hail"
-msgstr ""
-
-#: templates/index.html:2066
-msgid "Snow"
-msgstr ""
-
-#: templates/index.html:2071
+#: templates/index.html:2091
 msgid "Global"
 msgstr ""
 
-#: templates/index.html:2081
+#: templates/index.html:2101
 msgid "Attacker's Side"
 msgstr ""
 
-#: templates/index.html:2086
+#: templates/index.html:2106
 msgid "Defender's Side"
 msgstr ""
 
-#: templates/index.html:2225
+#: templates/index.html:2245
 msgid "Opponent's Moves"
 msgstr ""
 
-#: templates/index.html:2244
+#: templates/index.html:2264
 msgid ""
 "Select a Pokémon and opponent, then click a move to see the full damage "
 "breakdown."
 msgstr ""
 
-#: templates/index.html:2249
+#: templates/index.html:2269
 #, python-format
 msgid ""
 "KO%% is weighted across usage spreads. Frail/Average/Bulky tiers are "
 "split by defensive stat percentile."
 msgstr ""
 
-#: templates/index.html:2527
+#: templates/index.html:2547
 msgid ""
 "Teams from recent VGC events (majors and Limitless online tournaments) "
 "that used this Pokemon, ranked by record and event size."
 msgstr ""
 
-#: templates/index.html:2573
+#: templates/index.html:2593
 msgid "Usage stats data from"
 msgstr ""
 
-#: templates/index.html:2579
+#: templates/index.html:2599
 msgid "Game data last scraped:"
 msgstr ""
 
-#: templates/index.html:2581 templates/insights.html:477
-#: templates/replays.html:680 templates/teams.html:713
+#: templates/index.html:2601 templates/insights.html:477
+#: templates/replays.html:684 templates/teams.html:713
 msgid "Pokémon and All Respective Names are Trademark & © of Nintendo 1996-2026"
 msgstr ""
 
-#: templates/index.html:2782 templates/replays.html:672
+#: templates/index.html:2804 templates/replays.html:676
 #: templates/teams.html:705
 msgid "Open in New Tab"
 msgstr ""
 
-#: templates/index.html:2792
+#: templates/index.html:2814
 msgid "Team Details"
 msgstr ""
 
@@ -1838,21 +3340,21 @@ msgid ""
 msgstr ""
 
 #: templates/insights.html:229
-msgid "highest win rates"
+msgid "Overperforming"
 msgstr ""
 
-#: templates/insights.html:231 templates/insights.html:245
-#: templates/insights.html:279 templates/insights.html:293
-#: templates/insights.html:318 templates/insights.html:332
-#: templates/insights.html:404 templates/insights.html:418
-#: templates/insights.html:443 templates/insights.html:457
-msgid "Pokémon"
+#: templates/insights.html:229
+msgid "highest win rates"
 msgstr ""
 
 #: templates/insights.html:231 templates/insights.html:245
 #: templates/insights.html:375
 #, python-format
 msgid "Win %%"
+msgstr ""
+
+#: templates/insights.html:243
+msgid "Underperforming"
 msgstr ""
 
 #: templates/insights.html:243
@@ -1876,13 +3378,23 @@ msgid ""
 "Pokémon with at least %(min_usage)s%% usage on one side are ranked."
 msgstr ""
 
+#: templates/insights.html:277 templates/insights.html:316
+#: templates/insights.html:441
+msgid "Rising"
+msgstr ""
+
 #: templates/insights.html:277
 msgid "more common in the top cut"
 msgstr ""
 
 #: templates/insights.html:279 templates/insights.html:293
-#: templates/tournaments.html:797 templates/tournaments.html:821
+#: templates/tournaments.html:799 templates/tournaments.html:823
 msgid "All"
+msgstr ""
+
+#: templates/insights.html:291 templates/insights.html:330
+#: templates/insights.html:455
+msgid "Falling"
 msgstr ""
 
 #: templates/insights.html:291
@@ -1954,6 +3466,10 @@ msgstr ""
 
 #: templates/insights.html:357
 msgid "Core size"
+msgstr ""
+
+#: templates/insights.html:360
+msgid "Full team"
 msgstr ""
 
 #: templates/insights.html:364
@@ -2539,7 +4055,7 @@ msgstr ""
 msgid "Top Replays"
 msgstr ""
 
-#: templates/replays.html:644 templates/replays.html:660
+#: templates/replays.html:644 templates/replays.html:662
 #: templates/teams.html:676
 msgid "Loading..."
 msgstr ""
@@ -2552,35 +4068,35 @@ msgstr ""
 msgid "Error: Unable to get replays."
 msgstr ""
 
-#: templates/replays.html:649
+#: templates/replays.html:651
 msgid "Player 1"
 msgstr ""
 
-#: templates/replays.html:650
+#: templates/replays.html:652
 msgid "Player 2"
 msgstr ""
 
-#: templates/replays.html:651
+#: templates/replays.html:653
 msgid "Score"
 msgstr ""
 
-#: templates/replays.html:652
+#: templates/replays.html:654
 msgid "Date"
 msgstr ""
 
-#: templates/replays.html:658
+#: templates/replays.html:660
 msgid "Top Team Compositions"
 msgstr ""
 
-#: templates/replays.html:661
+#: templates/replays.html:663
 msgid "No team data found."
 msgstr ""
 
-#: templates/replays.html:662
+#: templates/replays.html:664
 msgid "Error: Unable to get rankings."
 msgstr ""
 
-#: templates/replays.html:672 templates/watch.html:74
+#: templates/replays.html:676 templates/watch.html:74
 msgid "Open on Pokemon Showdown"
 msgstr ""
 
@@ -2649,15 +4165,15 @@ msgstr ""
 msgid "Search Teams"
 msgstr ""
 
-#: templates/teams.html:645 templates/tournaments.html:1022
-#: templates/tournaments.html:1037
+#: templates/teams.html:645 templates/tournaments.html:1024
+#: templates/tournaments.html:1039
 msgid ""
 "Separate Pokémon with commas; words in one group must match the same team"
 " member, so \"Kingambit Focus Sash\" means a Kingambit"
 msgstr ""
 
-#: templates/teams.html:646 templates/tournaments.html:1023
-#: templates/tournaments.html:1038
+#: templates/teams.html:646 templates/tournaments.html:1025
+#: templates/tournaments.html:1040
 msgid "holding"
 msgstr ""
 
@@ -2753,7 +4269,7 @@ msgid ""
 "to in-person play."
 msgstr ""
 
-#: templates/tools_draft.html:459
+#: templates/tools_draft.html:475
 msgid ""
 "Check a whole roster at once instead of one Pokémon at a time. Add your "
 "opponent's draft on the right and yours on the left, then ask who has "
@@ -2762,97 +4278,97 @@ msgid ""
 "numbers; the team building stays yours."
 msgstr ""
 
-#: templates/tools_draft.html:465
+#: templates/tools_draft.html:481
 msgid "Usage from"
 msgstr ""
 
-#: templates/tools_draft.html:477
+#: templates/tools_draft.html:493
 msgid "Play style"
 msgstr ""
 
-#: templates/tools_draft.html:479
+#: templates/tools_draft.html:495
 msgid "Doubles / VGC"
 msgstr ""
 
-#: templates/tools_draft.html:484
+#: templates/tools_draft.html:500
 msgid "Consider for me"
 msgstr ""
 
-#: templates/tools_draft.html:488
+#: templates/tools_draft.html:504
 msgid "Consider for them"
 msgstr ""
 
-#: templates/tools_draft.html:493
+#: templates/tools_draft.html:509
 msgid "Copy link"
 msgstr ""
 
-#: templates/tools_draft.html:494
+#: templates/tools_draft.html:510
 msgid "Clear"
 msgstr ""
 
-#: templates/tools_draft.html:499
+#: templates/tools_draft.html:515
 msgid "Name this comparison…"
 msgstr ""
 
-#: templates/tools_draft.html:500
+#: templates/tools_draft.html:516
 msgid "Save"
 msgstr ""
 
-#: templates/tools_draft.html:503
+#: templates/tools_draft.html:519
 msgid "Delete"
 msgstr ""
 
-#: templates/tools_draft.html:510
+#: templates/tools_draft.html:526
 msgid "My roster"
 msgstr ""
 
-#: templates/tools_draft.html:516 templates/tools_draft.html:535
+#: templates/tools_draft.html:532 templates/tools_draft.html:551
 msgid "Add a Pokémon…"
 msgstr ""
 
-#: templates/tools_draft.html:520 templates/tools_draft.html:539
+#: templates/tools_draft.html:536 templates/tools_draft.html:555
 msgid "Paste a list or Showdown export"
 msgstr ""
 
-#: templates/tools_draft.html:522
+#: templates/tools_draft.html:538
 msgid "Incineroar, Rillaboom, Amoonguss… or paste a full Showdown team"
 msgstr ""
 
-#: templates/tools_draft.html:523 templates/tools_draft.html:542
+#: templates/tools_draft.html:539 templates/tools_draft.html:558
 msgid "Add these"
 msgstr ""
 
-#: templates/tools_draft.html:529
+#: templates/tools_draft.html:545
 msgid "Opponent roster"
 msgstr ""
 
-#: templates/tools_draft.html:541
+#: templates/tools_draft.html:557
 msgid ""
 "Paste their whole draft: one per line, comma separated, or a Showdown "
 "export"
 msgstr ""
 
-#: templates/tools_draft.html:551
+#: templates/tools_draft.html:567
 msgid "Add a specific move or ability…"
 msgstr ""
 
-#: templates/tools_draft.html:560
+#: templates/tools_draft.html:576
 msgid "Move coverage"
 msgstr ""
 
-#: templates/tools_draft.html:563
+#: templates/tools_draft.html:579
 msgid "By move"
 msgstr ""
 
-#: templates/tools_draft.html:564
+#: templates/tools_draft.html:580
 msgid "By Pokémon"
 msgstr ""
 
-#: templates/tools_draft.html:565
+#: templates/tools_draft.html:581
 msgid "Grid"
 msgstr ""
 
-#: templates/tools_draft.html:569
+#: templates/tools_draft.html:585
 #, python-format
 msgid ""
 "Only matches are listed. A Pokémon or a move with nothing to show is "
@@ -2863,11 +4379,11 @@ msgid ""
 "usage data, which is not the same as 0%%."
 msgstr ""
 
-#: templates/tools_draft.html:575
+#: templates/tools_draft.html:591
 msgid "What it takes to outspeed"
 msgstr ""
 
-#: templates/tools_draft.html:577
+#: templates/tools_draft.html:593
 msgid ""
 "For every Pokémon on their side, the least investment that gets you past "
 "it, reported for a neutral and a +Speed nature separately, because "
@@ -2878,11 +4394,11 @@ msgid ""
 " a real turn."
 msgstr ""
 
-#: templates/tools_draft.html:583
+#: templates/tools_draft.html:599
 msgid "Speed investment curve"
 msgstr ""
 
-#: templates/tools_draft.html:585
+#: templates/tools_draft.html:601
 msgid ""
 "Every investment amount that actually raises the stat, and which of their"
 " benchmarks it newly beats. Investment stops paying at the last tick. "
@@ -2890,18 +4406,18 @@ msgid ""
 "shown as ties, never as wins."
 msgstr ""
 
-#: templates/tools_draft.html:591
+#: templates/tools_draft.html:607
 msgid "Speed ladder"
 msgstr ""
 
-#: templates/tools_draft.html:593
+#: templates/tools_draft.html:609
 msgid ""
 "Both rosters merged and sorted. Opponents appear at three benchmarks "
 "because their real spread is unknown: uninvested, max neutral, and max "
 "with a boosting nature."
 msgstr ""
 
-#: templates/tools_draft.html:599
+#: templates/tools_draft.html:615
 msgid ""
 "Legality comes from Pokémon Showdown's published learnsets, filtered to "
 "this generation's sources only, so a move that exists solely as a past-"
@@ -2911,7 +4427,7 @@ msgid ""
 "replay, the Spread Solver will pin it down."
 msgstr ""
 
-#: templates/tools_draft.html:600
+#: templates/tools_draft.html:616
 msgid ""
 "Names are matched loosely, so “Hisuian Zoroark”, “Zoroark-Hisui” and "
 "“Zoroark Hisuian” all resolve to the same Pokémon. Check the chips to "
@@ -2919,7 +4435,7 @@ msgid ""
 "stats, typing and ability; their movepool is the base forme's, marked †."
 msgstr ""
 
-#: templates/tools_draft.html:601
+#: templates/tools_draft.html:617
 msgid ""
 "The roster follows the selected format, because the rule sets disagree "
 "about which Pokémon exist: Runerigus and Mr. Rime are absent from "
@@ -2929,7 +4445,7 @@ msgid ""
 "panel is measured in SP."
 msgstr ""
 
-#: templates/tools_solver.html:508
+#: templates/tools_solver.html:520
 msgid ""
 "Work backwards from a battle. Enter the teams you know, log what each "
 "attack actually did and who moved first, and the solver keeps only the EV"
@@ -2937,23 +4453,23 @@ msgid ""
 "likely the damage rolls were and how often real players run that spread."
 msgstr ""
 
-#: templates/tools_solver.html:523
+#: templates/tools_solver.html:535
 msgid "Export JSON"
 msgstr ""
 
-#: templates/tools_solver.html:524
+#: templates/tools_solver.html:536
 msgid "Import JSON"
 msgstr ""
 
-#: templates/tools_solver.html:525
+#: templates/tools_solver.html:537
 msgid "Clear all"
 msgstr ""
 
-#: templates/tools_solver.html:531
+#: templates/tools_solver.html:544
 msgid "How this works"
 msgstr ""
 
-#: templates/tools_solver.html:534
+#: templates/tools_solver.html:547
 msgid ""
 "Add every team involved and paste the teamsheets. Open Team Sheets give "
 "you species, item, ability, Tera and nature but no EVs, which is exactly "
@@ -2961,7 +4477,7 @@ msgid ""
 "number to pin it."
 msgstr ""
 
-#: templates/tools_solver.html:535
+#: templates/tools_solver.html:548
 #, python-format
 msgid ""
 "Log the interactions. Every attack you saw is a constraint: \"this move "
@@ -2969,24 +4485,24 @@ msgid ""
 " land in that window."
 msgstr ""
 
-#: templates/tools_solver.html:536
+#: templates/tools_solver.html:549
 msgid ""
 "Log speed order too. Who moved first is often the sharpest constraint on "
 "a Speed EV, and it costs nothing to record."
 msgstr ""
 
-#: templates/tools_solver.html:537
+#: templates/tools_solver.html:550
 msgid ""
 "Hit Solve. Damage is calculated in your browser with the same "
 "@smogon/calc engine the site's calculator uses; the priors come from "
 "ladder usage and published team pastes."
 msgstr ""
 
-#: templates/tools_solver.html:539
+#: templates/tools_solver.html:552
 msgid "Reading the results."
 msgstr ""
 
-#: templates/tools_solver.html:539
+#: templates/tools_solver.html:552
 msgid ""
 "Fit is the chance a spread produces every number you logged (a spread "
 "that needs the maximum roll four times running scores badly). Prior is "
@@ -2996,22 +4512,22 @@ msgid ""
 "run wins."
 msgstr ""
 
-#: templates/tools_solver.html:540
+#: templates/tools_solver.html:553
 msgid "Damage rolls."
 msgstr ""
 
-#: templates/tools_solver.html:540
+#: templates/tools_solver.html:553
 msgid ""
 "A single observation rarely pins a stat down; several overlapping ones "
 "do. Log spread moves, hits on your own ally, resisted hits and chip "
 "damage. Every one of them narrows the range."
 msgstr ""
 
-#: templates/tools_solver.html:541
+#: templates/tools_solver.html:554
 msgid "Accuracy."
 msgstr ""
 
-#: templates/tools_solver.html:541
+#: templates/tools_solver.html:554
 #, python-format
 msgid ""
 "Enter exact HP numbers when you have them. Percentages carry a tolerance "
@@ -3019,147 +4535,147 @@ msgid ""
 "you are reading a number off a stream."
 msgstr ""
 
-#: templates/tools_solver.html:542
+#: templates/tools_solver.html:555
 msgid ""
 "Everything is stored in this browser only. Nothing is uploaded. Use "
 "Export JSON to move a case between devices."
 msgstr ""
 
-#: templates/tools_solver.html:550
+#: templates/tools_solver.html:563
 msgid "Paste each teamsheet. Blank EV boxes are what the solver goes looking for."
 msgstr ""
 
-#: templates/tools_solver.html:551
+#: templates/tools_solver.html:564
 msgid "+ Add team"
 msgstr ""
 
-#: templates/tools_solver.html:560
+#: templates/tools_solver.html:573
 msgid "Interactions"
 msgstr ""
 
-#: templates/tools_solver.html:561
+#: templates/tools_solver.html:574
 msgid "Every damage roll and every speed order you can remember."
 msgstr ""
 
-#: templates/tools_solver.html:562
+#: templates/tools_solver.html:575
 msgid "+ Damage"
 msgstr ""
 
-#: templates/tools_solver.html:563
+#: templates/tools_solver.html:576
 msgid "+ Speed order"
 msgstr ""
 
-#: templates/tools_solver.html:564
+#: templates/tools_solver.html:577
 msgid "Collapse all"
 msgstr ""
 
-#: templates/tools_solver.html:565
+#: templates/tools_solver.html:578
 msgid "Expand all"
 msgstr ""
 
-#: templates/tools_solver.html:573
+#: templates/tools_solver.html:586
 msgid "Solved spreads"
 msgstr ""
 
-#: templates/tools_solver.html:574
+#: templates/tools_solver.html:587
 msgid ""
 "Re-picks every Pokémon against the others as they actually stand, so an "
 "unknown attacker and an unknown defender resolve each other. Off is "
 "faster and slightly less accurate."
 msgstr ""
 
-#: templates/tools_solver.html:575
+#: templates/tools_solver.html:588
 msgid "Cross-reference teams"
 msgstr ""
 
-#: templates/tools_solver.html:578
+#: templates/tools_solver.html:591
 msgid "Use published EV spreads"
 msgstr ""
 
-#: templates/tools_solver.html:581
+#: templates/tools_solver.html:594
 msgid "Solve"
 msgstr ""
 
-#: templates/tools_solver.html:593
+#: templates/tools_solver.html:606
 msgid "Team output"
 msgstr ""
 
-#: templates/tools_solver.html:594
+#: templates/tools_solver.html:607
 msgid ""
 "A complete, legal set for every Pokémon: solved where the rolls settled "
 "it, inferred everywhere else."
 msgstr ""
 
-#: templates/tools_solver.html:595
+#: templates/tools_solver.html:608
 msgid "Build sets"
 msgstr ""
 
-#: templates/tools_solver.html:603
+#: templates/tools_solver.html:616
 msgid ""
 "Damage is calculated locally with @smogon/calc. Ladder spread usage comes"
 " from Smogon monthly stats; published EV spreads come from"
 msgstr ""
 
-#: templates/tools_solver.html:605
+#: templates/tools_solver.html:618
 msgid ""
 "Estimates are only as good as the interactions you log. Treat a spread "
 "with one supporting roll as a guess, not a read."
 msgstr ""
 
-#: templates/tournaments.html:706
+#: templates/tournaments.html:708
 msgid "No Tournament Data"
 msgstr ""
 
-#: templates/tournaments.html:707
+#: templates/tournaments.html:709
 msgid ""
 "Official tournament data has not been scraped and Limitless online data "
 "is unavailable. Try again shortly."
 msgstr ""
 
-#: templates/tournaments.html:749
+#: templates/tournaments.html:751
 msgid "Search for a Tournament"
 msgstr ""
 
-#: templates/tournaments.html:759
+#: templates/tournaments.html:761
 msgid "Online (Limitless)"
 msgstr ""
 
-#: templates/tournaments.html:805
+#: templates/tournaments.html:807
 msgid "Min. players per tournament"
 msgstr ""
 
-#: templates/tournaments.html:818
+#: templates/tournaments.html:820
 msgid "Placement cut"
 msgstr ""
 
-#: templates/tournaments.html:852
+#: templates/tournaments.html:854
 msgid "Overview"
 msgstr ""
 
-#: templates/tournaments.html:1003
+#: templates/tournaments.html:1005
 msgid ""
 "Click on Moves, Items, Abilities, Tera Types and Natures to change the "
 "Export!"
 msgstr ""
 
-#: templates/tournaments.html:1020 templates/tournaments.html:1035
+#: templates/tournaments.html:1022 templates/tournaments.html:1037
 #, python-brace-format
 msgid "e.g. {example} or a player"
 msgstr ""
 
-#: templates/tournaments.html:1023
+#: templates/tournaments.html:1025
 msgid "a Focus Sash. Player names work too."
 msgstr ""
 
-#: templates/tournaments.html:1038
+#: templates/tournaments.html:1040
 msgid "a Focus Sash. Players and tournaments work too."
 msgstr ""
 
-#: templates/tournaments.html:1049
+#: templates/tournaments.html:1051
 msgid "Search tournaments..."
 msgstr ""
 
-#: templates/tournaments.html:1067
+#: templates/tournaments.html:1069
 msgid "Tournament data from"
 msgstr ""
 
@@ -3169,5 +4685,77 @@ msgstr ""
 
 #: templates/watch.html:73
 msgid "Failed to load replay."
+msgstr ""
+
+#: templates/watch.html:107
+msgid "Speed:"
+msgstr ""
+
+#: templates/watch.html:107
+msgid "Hyperfast"
+msgstr ""
+
+#: templates/watch.html:107
+msgid "Fast"
+msgstr ""
+
+#: templates/watch.html:107
+msgid "Normal"
+msgstr ""
+
+#: templates/watch.html:108
+msgid "Slow"
+msgstr ""
+
+#: templates/watch.html:108
+msgid "Really Slow"
+msgstr ""
+
+#: templates/watch.html:109
+msgid "Music:"
+msgstr ""
+
+#: templates/watch.html:109
+msgid "On"
+msgstr ""
+
+#: templates/watch.html:109
+msgid "Off"
+msgstr ""
+
+#: templates/watch.html:110
+msgid "Play"
+msgstr ""
+
+#: templates/watch.html:110
+msgid "Pause"
+msgstr ""
+
+#: templates/watch.html:110
+msgid "Reset"
+msgstr ""
+
+#: templates/watch.html:111
+msgid "Last turn"
+msgstr ""
+
+#: templates/watch.html:111
+msgid "Next turn"
+msgstr ""
+
+#: templates/watch.html:111
+msgid "Go to turn..."
+msgstr ""
+
+#: templates/watch.html:112
+msgid "Switch sides"
+msgstr ""
+
+#: templates/watch.html:112
+msgid "Turn?"
+msgstr ""
+
+#: templates/watch.html:112
+msgid "Invalid turn"
 msgstr ""
 

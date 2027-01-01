@@ -108,8 +108,15 @@ jobs:
         env:
           MUNCHSTATS_NO_WARM: '1'
           CHAMPIONS_DATA_URL: http://127.0.0.1:8765/champions/
+          CHAMPIONS_RULES_URL: http://127.0.0.1:8765/champions-rules.json
+          PACKS: https://raw.githubusercontent.com/${{ github.repository }}/mobile-packs
           CHAMPIONS_SOURCE_COMMIT: ${{ needs.check.outputs.source }}
         run: |
+          # Moves and Pokemon added since the monthly update. Without it the
+          # packs are built from the list bundled with the site.
+          curl -fsSL --max-time 60 -o ../data/champions-rules.json \
+            "$PACKS/stats/builder/champions-rules.json" \
+            || echo "::warning::champions-rules.json did not download"
           python -m http.server 8765 --bind 127.0.0.1 --directory ../data >/dev/null 2>&1 &
           for i in $(seq 1 30); do
             curl -fsS -o /dev/null http://127.0.0.1:8765/champions/index.json && break
