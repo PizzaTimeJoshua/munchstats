@@ -71,7 +71,7 @@ Everything is set through environment variables, and all of them are optional. A
 | Official tournaments | [RK9](https://rk9.gg/) | `stats/tournaments/` on `main` |
 | Online tournaments | [Limitless](https://play.limitlesstcg.com/) | `limitless-data` branch |
 | Teams | VGCPastes sheet and [Pokepaste](https://pokepast.es/) | `teams-data` branch |
-| Replays | [Pokémon Showdown](https://replay.pokemonshowdown.com/) | `replay-data` branch |
+| Replays | [Pokémon Showdown](https://replay.pokemonshowdown.com/) | `replay-data` branch, as JSON and SQLite |
 | Champions in-game data | Captured in-game by a separate tool | `champions-data` branch |
 | Android app packs | All of the above | `mobile-packs` branch |
 
@@ -110,6 +110,20 @@ These run from `main` only.
 | `update-builder-rules.yml` | Daily | Champions teambuilder rules to `mobile-packs` |
 
 Repository secrets: `SCRAPER_TOKEN` (read access to the replay scraper repository, required by `update-replay-stats.yml`) and `LIMITLESS_API_KEY` (optional).
+
+### Replay search database
+
+Replay and team searches on `/replays/` run on SQLite, through Python's built-in `sqlite3` module, so there is no database server to set up. Each format has its own file, `replays-<format>.sqlite`, holding its replay list and team rankings. `update-replay-stats.yml` builds these from the scraped JSON and publishes them to `replay-data`, compressed with xz. The site downloads a format's file when it is first needed, keeps it in `cache/` and opens it read-only.
+
+The database only narrows a search to the records that could match. `app.py` then applies the filters itself, so results are the same as reading the full JSON list. The site still reads the JSON for any format without a usable database.
+
+To build the databases from replay JSONs in `stats/replays/`:
+
+```bash
+python scripts/build_replay_db.py --src stats/replays
+```
+
+Set `REPLAY_DATA_URL` to an empty value to have the site use them. The tables and queries are in `munchstats/replay_db.py`. Raise `SCHEMA_VERSION` there when changing the tables: the site ignores files built with a different version and reads the JSON instead.
 
 ## Project layout
 

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 15:31-0800\n"
+"POT-Creation-Date: 2026-12-31 18:30-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -129,7 +129,7 @@ msgstr ""
 msgid "Draft Scout"
 msgstr ""
 
-#: templates/about.html:122 templates/privacy.html:309
+#: templates/about.html:122 templates/privacy.html:310
 msgid "About MunchStats"
 msgstr ""
 
@@ -333,12 +333,12 @@ msgstr ""
 
 #: templates/about.html:208 templates/contact.html:2 templates/contact.html:154
 #: templates/index.html:2596 templates/insights.html:476
-#: templates/privacy.html:301 templates/replays.html:671
+#: templates/privacy.html:302 templates/replays.html:671
 #: templates/teams.html:712
 msgid "Contact"
 msgstr ""
 
-#: templates/about.html:210 templates/privacy.html:303
+#: templates/about.html:210 templates/privacy.html:304
 msgid "Send feedback / report a bug"
 msgstr ""
 
@@ -347,7 +347,7 @@ msgid "Privacy Policy"
 msgstr ""
 
 #: templates/about.html:217 templates/app.html:233 templates/contact.html:216
-#: templates/privacy.html:310
+#: templates/privacy.html:311
 msgid "Go back to the homepage"
 msgstr ""
 
@@ -1365,8 +1365,8 @@ msgstr ""
 
 #: templates/privacy.html:232
 msgid ""
-"Exactly two exceptions remain, and neither happens on an ordinary page "
-"view:"
+"Exactly three exceptions remain, and none of them happens on an ordinary "
+"page view:"
 msgstr ""
 
 #: templates/privacy.html:234
@@ -1375,11 +1375,18 @@ msgstr ""
 
 #: templates/privacy.html:235
 msgid ""
-"replay.pokemonshowdown.com: the battle replay player, loaded only on a "
-"replay page you chose to open"
+"replay.pokemonshowdown.com: the log of a battle, loaded only when you "
+"open its replay"
 msgstr ""
 
-#: templates/privacy.html:237
+#: templates/privacy.html:236
+msgid ""
+"play.pokemonshowdown.com: the backgrounds, trainers, Pokémon sprites, "
+"effects and icons shown in a replay, loaded only when you open one, plus "
+"its sounds if you turn them on"
+msgstr ""
+
+#: templates/privacy.html:238
 msgid ""
 "Links to other sites (Smogon, Limitless, RK9, Google Play, Ko-fi, Twitter"
 " and so on) are ordinary links. Nothing is requested from those companies"
@@ -1387,11 +1394,11 @@ msgid ""
 "apply."
 msgstr ""
 
-#: templates/privacy.html:241
+#: templates/privacy.html:242
 msgid "No ads, no affiliates"
 msgstr ""
 
-#: templates/privacy.html:242
+#: templates/privacy.html:243
 msgid ""
 "MunchStats carries no advertising and no affiliate links. It previously "
 "showed eBay merchandise listings; those were removed in September 2026 "
@@ -1400,11 +1407,11 @@ msgid ""
 "person who runs it."
 msgstr ""
 
-#: templates/privacy.html:247
+#: templates/privacy.html:248
 msgid "The MunchStats Android app"
 msgstr ""
 
-#: templates/privacy.html:249
+#: templates/privacy.html:250
 msgid ""
 "The app collects no personal data. It contains no analytics SDK, no "
 "crash-reporting SDK, no advertising SDK, and no tracking of any kind. It "
@@ -1412,7 +1419,7 @@ msgid ""
 "sensitive permission."
 msgstr ""
 
-#: templates/privacy.html:250
+#: templates/privacy.html:251
 msgid ""
 "It needs network access, plus the ordinary Android permission for audio "
 "settings so it can play Pokémon cries. Everything it downloads is stored "
@@ -1422,38 +1429,38 @@ msgid ""
 " app data or uninstall the app."
 msgstr ""
 
-#: templates/privacy.html:251
+#: templates/privacy.html:252
 msgid "To get its data, the app contacts:"
 msgstr ""
 
-#: templates/privacy.html:253
+#: templates/privacy.html:254
 msgid "munchstats.com, for statistics and app data"
 msgstr ""
 
-#: templates/privacy.html:254
+#: templates/privacy.html:255
 msgid ""
 "raw.githubusercontent.com (GitHub), where MunchStats publishes the files "
 "the app downloads"
 msgstr ""
 
-#: templates/privacy.html:255
+#: templates/privacy.html:256
 msgid "play.pokemonshowdown.com, for battle sprites and Pokémon cries"
 msgstr ""
 
-#: templates/privacy.html:256
+#: templates/privacy.html:257
 msgid ""
 "replay.pokemonshowdown.com, for the log of a battle you watch that is not"
 " already on your phone"
 msgstr ""
 
-#: templates/privacy.html:257
+#: templates/privacy.html:258
 msgid ""
 "pokepast.es, only when you import a team from a Pokepaste link or choose "
 "to publish one. Publishing sends the team and its title to Pokepaste, "
 "which makes it a public page."
 msgstr ""
 
-#: templates/privacy.html:259
+#: templates/privacy.html:260
 msgid ""
 "Each of these sees what any web server sees: an IP address and which file"
 " was asked for. The app never sends an identity along with those "
@@ -1461,7 +1468,7 @@ msgid ""
 "Pokepaste handle their own server logs under their own privacy policies."
 msgstr ""
 
-#: templates/privacy.html:260
+#: templates/privacy.html:261
 msgid ""
 "Report a bug or send feedback in the app's Settings, and the button on "
 "its error screen, open the contact form above in your browser with the "
@@ -1470,7 +1477,7 @@ msgid ""
 "until you submit the form, and you can change or remove any of it first."
 msgstr ""
 
-#: templates/privacy.html:261
+#: templates/privacy.html:262
 msgid ""
 "The app is distributed through Google Play, which handles downloads and "
 "updates under Google's own privacy policy. Google shows us only "
@@ -1479,11 +1486,11 @@ msgid ""
 "whose owners allow it. None of it identifies you."
 msgstr ""
 
-#: templates/privacy.html:266
+#: templates/privacy.html:267
 msgid "Tournament and player data"
 msgstr ""
 
-#: templates/privacy.html:268
+#: templates/privacy.html:269
 msgid ""
 "MunchStats displays competitive results (player names, placements, and "
 "team lists) gathered from publicly published sources: Pokémon Showdown "
@@ -1492,17 +1499,17 @@ msgid ""
 "sources already make public, and we do not add anything to it."
 msgstr ""
 
-#: templates/privacy.html:269
+#: templates/privacy.html:270
 msgid ""
 "If you are a player and want your name or team removed from the site, "
 "contact us and we will take it down."
 msgstr ""
 
-#: templates/privacy.html:274
+#: templates/privacy.html:275
 msgid "Your rights"
 msgstr ""
 
-#: templates/privacy.html:276
+#: templates/privacy.html:277
 msgid ""
 "Depending on where you live (for example under the GDPR in the EU/UK, or "
 "the CCPA in California), you may have the right to request access to the "
@@ -1510,7 +1517,7 @@ msgid ""
 "object to how we process it, or to receive a copy of it."
 msgstr ""
 
-#: templates/privacy.html:277
+#: templates/privacy.html:278
 msgid ""
 "In practice we hold very little: unless you have emailed us, used the "
 "contact form or applied to test the app, we almost certainly hold nothing"
@@ -1521,11 +1528,11 @@ msgid ""
 "have."
 msgstr ""
 
-#: templates/privacy.html:282
+#: templates/privacy.html:283
 msgid "Children"
 msgstr ""
 
-#: templates/privacy.html:284
+#: templates/privacy.html:285
 msgid ""
 "MunchStats is a competitive statistics tool intended for a general "
 "audience aged 13 and over. It is not directed at children under 13, and "
@@ -1534,25 +1541,25 @@ msgid ""
 " or an app tester application, email us and we will delete it."
 msgstr ""
 
-#: templates/privacy.html:289
+#: templates/privacy.html:290
 msgid "Security and changes to this policy"
 msgstr ""
 
-#: templates/privacy.html:291
+#: templates/privacy.html:292
 msgid "Security"
 msgstr ""
 
-#: templates/privacy.html:292
+#: templates/privacy.html:293
 msgid ""
 "The site is served over HTTPS. Because there are no accounts, there are "
 "no passwords to steal and no stored profile to breach."
 msgstr ""
 
-#: templates/privacy.html:295
+#: templates/privacy.html:296
 msgid "Changes"
 msgstr ""
 
-#: templates/privacy.html:296
+#: templates/privacy.html:297
 msgid ""
 "If this policy changes we will update the date at the top of the page. "
 "Significant changes will also be noted on the About page."

@@ -2192,7 +2192,7 @@ def about():
 # Bumped by hand whenever the policy text below materially changes -- Play
 # Console and the app both link here, and the date is what tells a reader
 # (and a reviewer) which version they're looking at.
-PRIVACY_LAST_UPDATED = "December 26, 2026"
+PRIVACY_LAST_UPDATED = "December 31, 2026"
 
 
 @app.route("/privacy/")

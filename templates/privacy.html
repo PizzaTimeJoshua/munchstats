@@ -229,10 +229,11 @@
         <h2>{{ _('Third parties your browser contacts') }}</h2>
         <div class="faq-item">
           <p>{{ _('Almost none. Every script, stylesheet, font and image a normal MunchStats page needs is served from munchstats.com itself. The JavaScript libraries the site uses (jQuery, Chart.js, Font Awesome) used to load from public CDNs, and the header buttons used to load code from Ko-fi and Twitter; all of that is now hosted here, so browsing the site sends your IP address to nobody but us.') }}</p>
-          <p style="margin-top: 8px;">{{ _('Exactly two exceptions remain, and neither happens on an ordinary page view:') }}</p>
+          <p style="margin-top: 8px;">{{ _('Exactly three exceptions remain, and none of them happens on an ordinary page view:') }}</p>
           <ul>
             <li>{{ _('challenges.cloudflare.com: the captcha, loaded only on the contact page') }}</li>
-            <li>{{ _('replay.pokemonshowdown.com: the battle replay player, loaded only on a replay page you chose to open') }}</li>
+            <li>{{ _('replay.pokemonshowdown.com: the log of a battle, loaded only when you open its replay') }}</li>
+            <li>{{ _('play.pokemonshowdown.com: the backgrounds, trainers, Pokémon sprites, effects and icons shown in a replay, loaded only when you open one, plus its sounds if you turn them on') }}</li>
           </ul>
           <p style="margin-top: 8px;">{{ _('Links to other sites (Smogon, Limitless, RK9, Google Play, Ko-fi, Twitter and so on) are ordinary links. Nothing is requested from those companies unless you click through, at which point their own privacy policies apply.') }}</p>
         </div>
