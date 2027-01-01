@@ -54,30 +54,30 @@ $(document).ready(function () {
   var isLoading = false;
 
   // ========== SEARCH FILTERS ==========
-  $("#tournamentSearchInput").on("input", function () {
-    var query = $(this).val().toLowerCase();
+  // The list holds the online formats and the official events. It shows the
+  // ones the Online and Official buttons are set to; a search looks through
+  // both, and headings count, so "worlds 2026" finds the event.
+  function sourceGroup() {
+    return currentSource === "official" ? "official" : "online";
+  }
+  function filterSourceList() {
+    var words = $("#tournamentSearchInput").val().toLowerCase().split(/\s+/).filter(Boolean);
+    var heading = $();
     $("#source-list li").each(function () {
-      var text = $(this).text().toLowerCase();
-      if ($(this).hasClass("tournament-group-header")) {
-        // Show/hide group headers based on whether any child is visible
-        $(this).show();
-      } else {
-        $(this).toggle(text.indexOf(query) !== -1);
+      var item = $(this);
+      if (item.hasClass("list-heading")) {
+        heading = item.hide();
+        return;
       }
+      var text = (heading.text() + " " + item.text()).toLowerCase();
+      var show = words.length
+        ? words.every(function (word) { return text.indexOf(word) !== -1; })
+        : item.attr("data-group") === sourceGroup();
+      item.toggle(show);
+      if (show) heading.show();
     });
-    // Hide group headers with no visible children after them
-    if (query) {
-      $("#source-list li.tournament-group-header").each(function () {
-        var hasVisible = false;
-        var next = $(this).next();
-        while (next.length && !next.hasClass("tournament-group-header")) {
-          if (next.is(":visible")) hasVisible = true;
-          next = next.next();
-        }
-        $(this).toggle(hasVisible);
-      });
-    }
-  });
+  }
+  $("#tournamentSearchInput").on("input", filterSourceList);
 
   $("#pokemonSearchInput").on("input", function () {
     var query = $(this).val().toLowerCase();
@@ -187,6 +187,11 @@ $(document).ready(function () {
       var id = $(this).attr("data-id");
       $(this).toggleClass("active", src === selSource && id === selId);
     });
+    $(".source-sub-btn").each(function () {
+      $(this).toggleClass("active", $(this).attr("data-group") === sourceGroup());
+    });
+    filterSourceList();
+    msShowActive(document.getElementById("source-list-container"));
   }
 
   function updatePage(data, source) {
@@ -293,12 +298,14 @@ $(document).ready(function () {
     data.pokemon_names.forEach(function (p) {
       var bgPos = (p[2][1] * -40) + "px " + (p[2][0] * -30) + "px";
       pokemonHtml += '<li><button type="button" onclick="selectPokemon(' +
-        jsArg(p[0]) + ')" class="pokemon-button" style="padding: 2px 8px;">' +
+        jsArg(p[0]) + ')" class="pokemon-button' + (p[0] === currentPokemonName ? " active" : "") +
+        '" style="padding: 2px 8px;">' +
         '<div class="image-pokemon" style="background-position: ' + bgPos + ';">' +
         '<span class="left-text" style="padding-left: 48px;">' + escapeAttr(p[0]) + '</span>' +
         '</div><span class="right-text">' + p[1] + '%</span></button></li>';
     });
     $("#pokemon-list").html(pokemonHtml);
+    msShowActive(document.querySelector(".left > .pokemon-list"));
 
     // Update data sections
     updateDataSection("#moves-container", data.moves_list, "move");
@@ -1152,6 +1159,27 @@ $(document).ready(function () {
     fetchLimitlessData(id, currentSegment || "25", currentPokemonName);
   };
 
+  // Online and Official: back to what was last open there, or to the newest.
+  window.selectHubGroup = function (group) {
+    if (group === sourceGroup() && currentSource !== "limitless_event") return;
+    var newest = $('.source-sub-btn[data-group="' + group + '"]').attr("data-first");
+    $("#tournamentSearchInput").val("");
+    if (group === "official") {
+      selectTournament(currentTournamentId || newest);
+    } else {
+      selectFormat(currentFormatId || newest);
+    }
+  };
+
+  // In-Game and Showdown are other pages. A Pokemon picked here goes along.
+  $(".source-tab").on("click", function (event) {
+    if (!msPlainClick(event)) return;
+    event.preventDefault();
+    if ($(this).hasClass("active")) return;
+    location.href = $(this).attr("href") +
+      (pokemonRequested ? encodeURIComponent(currentPokemonName) : "");
+  });
+
   window.selectDayFilter = function (filter) {
     fetchOfficialData(currentTournamentId, filter, currentPokemonName);
   };
@@ -1224,20 +1252,12 @@ $(document).ready(function () {
     event: currentEventId,
     cut: currentCut,
     pokemon: currentPokemonName,
-  }, "");
+    // ?pokemon= only says what was open before; a shared link should not.
+  }, "", /[?&]pokemon=/.test(location.search) ? location.pathname : location.href);
 
   // ========== INITIAL LOAD ==========
-  // Keep the active tournament/format visible in the merged sidebar list
-  (function () {
-    var listContainer = document.getElementById("source-list-container");
-    var activeBtn = document.querySelector("#source-list .meta-button.active");
-    if (listContainer && activeBtn) {
-      var offset = activeBtn.getBoundingClientRect().top -
-                   listContainer.getBoundingClientRect().top;
-      var target = offset - (listContainer.clientHeight - activeBtn.offsetHeight) / 2;
-      if (target > 0) listContainer.scrollTop = target;
-    }
-  })();
+  msShowActive(document.getElementById("source-list-container"));
+  msShowActive(document.querySelector(".left > .pokemon-list"));
 
   // No Pokemon in the URL: open on the tournament-level view — the
   // overview for events, the events browser for a Limitless format —

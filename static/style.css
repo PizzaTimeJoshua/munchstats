@@ -567,6 +567,59 @@ body::before {
   .tab-btn.tab-active { border-left-color: var(--accent); background: var(--surface); }
 }
 
+/* ── Usage data source (_usage_source.html) ──────────────────────────────
+   The buttons at the top of the sidebar, shared by the usage page and the
+   tournament pages, and what those two sidebars have in common. */
+.source-switch { margin: 18px 0 12px; }
+.source-tabs, .source-sub { display: flex; }
+.source-sub { gap: 6px; margin-top: 8px; }
+.source-sub[hidden] { display: none; }
+.source-tab, .source-sub-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 1px solid var(--border-2);
+  font: bold 13px/1.2 Arial, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.source-tab { min-height: 38px; padding: 0 4px; background: var(--surface-2); color: var(--text-sub); }
+.source-tab + .source-tab { border-left: none; }
+.source-sub-btn { min-height: 32px; padding: 0 8px; background: var(--surface); color: var(--text); }
+.source-tab:hover, .source-sub-btn:hover { background: var(--raised); color: var(--text-strong); }
+.source-tab.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.source-sub-btn.active { background: var(--raised); border-color: var(--border-hi); color: var(--accent); }
+.source-switch ~ #pokemon-info { margin-top: 0; }
+.left input[type="text"] { width: 100%; box-sizing: border-box; margin: 5px 0; }
+
+.list-heading {
+  padding: 6px 16px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.meta-button.active {
+  background-color: var(--surface-3);
+  color: var(--accent);
+  border-left: 3px solid var(--accent);
+}
+/* An inset shadow, so the sprite does not move when a row is selected. */
+.pokemon-list .pokemon-button.active {
+  background-color: var(--surface-3);
+  box-shadow: inset 3px 0 0 var(--border-hi);
+}
+@media (min-width: 1101px) {
+  .left > .pokemon-list { height: 380px; max-height: 380px; }
+}
+@media (max-width: 700px) {
+  .source-tab, .source-sub-btn, .info-month select { min-height: 44px; }
+}
+
 /* ── Android app banner (base.html) ──────────────────────────────────────
    Fixed to the bottom so no page's own layout has to make room for it;
    html.has-app-banner pads the document by its height instead (measured

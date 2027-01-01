@@ -30,7 +30,7 @@ from flask import (
     url_for,
 )
 from babel.dates import format_date
-from flask_babel import Babel, get_locale, gettext
+from flask_babel import Babel, format_date, get_locale, gettext
 import pyjson5
 
 from munchstats import (
@@ -265,6 +265,15 @@ def asset_url(filename):
 app.jinja_env.globals["asset_url"] = asset_url
 
 
+@app.template_filter("month_label")
+def month_label(month):
+    """"2026-11" -> "Nov 2026", in the visitor's language."""
+    try:
+        return format_date(datetime.strptime(month, "%Y-%m"), "MMM yyyy")
+    except ValueError:
+        return month
+
+
 @app.after_request
 def _cache_hashed_assets(resp):
     # A hashed URL names exactly one version of a file, so it is safe to cache
@@ -280,6 +289,7 @@ DATA_DIRECTORY = "stats"
 os.makedirs(DATA_DIRECTORY, exist_ok=True)
 
 DEFAULT_META = "gen9championsvgc2026regmcbo3"
+app.jinja_env.globals["default_format"] = DEFAULT_META
 
 # The regulation currently being played in-game and at events. Smogon's
 # ladder stats land a month behind, so DEFAULT_META (the newest format with
@@ -1259,6 +1269,40 @@ def get_formats_for_month(month):
     champions = [[f[0], f[1]] for f in format_list if "Champions]" in f[1]]
     others = [[f[0], f[1]] for f in format_list if "Champions]" not in f[1]]
     return champions_game_format_list() + champions + others
+
+
+def group_formats(formats):
+    """Split [code, display name] pairs into the headed groups of the sidebar.
+
+    Returns [[heading, [[code, label, full name], ...]], ...]: Champions, the
+    newest generation, then the earlier ones. Under the first two headings the
+    "[Gen 9]" in front of every name would only repeat the heading, so the label
+    drops it; the search still goes by the full name. The in-game formats are
+    left out, because they have a button of their own.
+    """
+    rows = []
+    for code, name in formats:
+        if is_champions_game_format(code):
+            continue
+        tag = re.match(r"\[([^\]]+)\] (.+)", name)
+        # The name first: the code of "[Gen 9] 2v2 Doubles" starts with "gen92v2".
+        gen = re.match(r"\[Gen (\d+)", name) or re.match(r"gen(\d)", code)
+        rows.append((
+            code, name, tag.group(1) if tag else "", tag.group(2) if tag else name,
+            # Smogon only put "gen6" in front of its codes once Gen 7 was out.
+            int(gen.group(1)) if gen else 6,
+        ))
+    newest = max((gen for _c, _n, tag, _r, gen in rows if "Champions" not in tag), default=0)
+    groups = {"Champions": [], f"Gen {newest}": [], gettext("Earlier generations"): []}
+    champions, current, earlier = groups.values()
+    for code, name, tag, rest, gen in rows:
+        if "Champions" in tag:
+            champions.append([code, rest, name])
+        elif gen == newest:
+            current.append([code, rest, name])
+        else:
+            earlier.append([code, f"{tag} {rest}".strip(), name])
+    return [[heading, rows] for heading, rows in groups.items() if rows]
 
 
 def is_champions_format(format_code):
@@ -2676,7 +2720,7 @@ def display_pokemon_page(format_code, rating_threshold="", pokemon_name=""):
         }
 
     return render_template(
-        "index.html", **data, availableFormats=data["month_formats"], **og
+        "index.html", **data, format_groups=group_formats(data["month_formats"]), **og
     )
 
 
@@ -2719,7 +2763,7 @@ def champions_page(fmt="doubles", pokemon_name=""):
             "og_card": "summary_large_image",
         }
     return render_template(
-        "index.html", **data, availableFormats=data["month_formats"], **og
+        "index.html", **data, format_groups=group_formats(data["month_formats"]), **og
     )
 
 
@@ -3257,6 +3301,7 @@ def api_pokemon_data(format_code, rating_threshold="", pokemon_name=""):
         data = compile_champions_page_data(format_code, pokemon_name)
         if data is None:
             return jsonify({"error": "No data found"}), 404
+        data["format_groups"] = group_formats(data["month_formats"])
         return jsonify(data)
     month = request.args.get("month", None)
     data = compile_page_data(format_code, rating_threshold, pokemon_name, month)
@@ -3267,6 +3312,7 @@ def api_pokemon_data(format_code, rating_threshold="", pokemon_name=""):
             data["selected_format"][0], data["selected_rating"],
             data["selected_month"], data["pokemon_names"],
         )
+    data["format_groups"] = group_formats(data["month_formats"])
     return jsonify(data)
 
 
@@ -5649,7 +5695,12 @@ def _render_tournament_hub_empty():
 @app.route("/tournaments/<tournament_id>/<day_filter>/")
 @app.route("/tournaments/<tournament_id>/<day_filter>/<pokemon_name>")
 def tournaments_page(tournament_id="", day_filter="all", pokemon_name=""):
-    data = compile_tournament_page_data(tournament_id, day_filter, pokemon_name)
+    # ?pokemon= is the Pokemon that was open on the usage page when Tournaments
+    # was pressed there. It fills the card, but was not picked for this event,
+    # so the page still opens on the event's overview.
+    data = compile_tournament_page_data(
+        tournament_id, day_filter, pokemon_name or request.args.get("pokemon", "")
+    )
     if data is not None:
         return _render_tournament_hub("official", data, og_pokemon=pokemon_name)
     # No official data scraped: fall back to the online (Limitless) source

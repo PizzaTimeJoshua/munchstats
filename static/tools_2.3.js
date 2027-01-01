@@ -753,7 +753,6 @@ $(document).ready(function () {
 
   // ========== SEARCH INPUTS ==========
   var initialPokemonListItems = $("#pokemon-list li").get();
-  var initialMetaListItems = $("#meta-list li").get();
 
   $("#pokemonSearchInput").on("input", function () {
     var query = $(this).val().toLowerCase();
@@ -763,11 +762,20 @@ $(document).ready(function () {
     $("#pokemon-list").empty().append(filteredItems);
   });
   $("#metaSearchInput").on("input", function () {
-    var query = $(this).val().toLowerCase();
-    var filteredItems = initialMetaListItems.filter(function (item) {
-      return $(item).text().toLowerCase().includes(query);
+    // Each word on its own, in the full name: "gen 9 ou" finds "[Gen 9] OU".
+    var words = $(this).val().toLowerCase().split(/\s+/).filter(Boolean);
+    var heading = $();
+    $("#meta-list li").each(function () {
+      var item = $(this);
+      if (item.hasClass("list-heading")) {
+        heading = item.toggle(!words.length);
+        return;
+      }
+      var name = item.attr("data-name").toLowerCase();
+      var show = words.every(function (word) { return name.includes(word); });
+      item.toggle(show);
+      if (show) heading.show();
     });
-    $("#meta-list").empty().append(filteredItems);
   });
 
   document
@@ -785,13 +793,46 @@ $(document).ready(function () {
       }
     });
 
-  // ========== MONTH SELECTOR TOGGLE ==========
-  var monthToggle = document.getElementById("month-toggle");
-  if (monthToggle) {
-    monthToggle.addEventListener("click", function () {
-      var dd = document.getElementById("month-dropdown");
-      dd.style.display = dd.style.display === "none" ? "block" : "none";
+  // ========== SOURCE BUTTONS ==========
+  // In-Game and Showdown are this page with other data, so those buttons load
+  // it in place; each remembers the format last open there. Tournaments is a
+  // page of its own, and the Pokemon being viewed goes along.
+  $(".source-switch a").on("click", function (event) {
+    if (!msPlainClick(event)) return;
+    event.preventDefault();
+    var format = this.getAttribute("data-format");
+    if (!format) {
+      location.href = this.getAttribute("href") + "?pokemon=" + encodeURIComponent(currentPokemonName);
+    } else if (format !== currentFormatCode) {
+      selectMeta(format);
+    }
+  });
+
+  function updateSourceSwitch(data) {
+    var source = data.is_champions_game ? "ingame" : "showdown";
+    var format = data.selected_format[0];
+    $(".source-tab").each(function () {
+      var on = this.getAttribute("data-source") === source;
+      $(this).toggleClass("active", on);
+      if (on) {
+        this.setAttribute("aria-current", "page");
+        this.setAttribute("data-format", format);
+      } else {
+        this.removeAttribute("aria-current");
+      }
     });
+    $(".source-sub").prop("hidden", source !== "ingame");
+    $(".source-sub-btn").each(function () {
+      $(this).toggleClass("active", this.getAttribute("data-format") === format);
+    });
+    $(".left").toggleClass("ingame", source === "ingame");
+    $("#info-month").toggle(source !== "ingame");
+  }
+
+  // The month list shows the month on screen, also after a load that failed.
+  function syncMonthSelect() {
+    var select = document.getElementById("month-select");
+    if (select && currentMonth) select.value = currentMonth;
   }
 
   // ========== NATURE HELPER ==========
@@ -1229,7 +1270,9 @@ $(document).ready(function () {
       html +=
         '<li><button type="button" onclick="selectPokemon(' +
         jsArg(pokemon[0]) +
-        ')" class="pokemon-button" style="padding: 2px 8px;">' +
+        ')" class="pokemon-button' +
+        (pokemon[0] === window.currentPokemonName ? " active" : "") +
+        '" style="padding: 2px 8px;">' +
         '<div class="image-pokemon" style="background-position: ' +
         sprite[1] * -40 +
         "px " +
@@ -1723,6 +1766,7 @@ $(document).ready(function () {
         data.selected_format[1];
     } catch (e) {
       if (thisLoad !== latestLoad) return;
+      syncMonthSelect();
       msLoadError(e, function () {
         fetchPageData(format, rating, pokemon, month, fromHistory);
       });
@@ -1749,9 +1793,7 @@ $(document).ready(function () {
     window.selectedRating = data.selected_rating;
     window.isChampions = data.is_champions;
     window.isChampionsGame = !!data.is_champions_game;
-    // In-game Champions data has no months; show the source attribution instead.
-    var footerMonth = document.getElementById("footer-month-container");
-    if (footerMonth) footerMonth.style.display = window.isChampionsGame ? "none" : "";
+    updateSourceSwitch(data);
     var attribution = document.getElementById("champions-attribution");
     if (attribution) attribution.style.display = window.isChampionsGame ? "block" : "none";
     var updated = document.getElementById("champions-updated");
@@ -1776,12 +1818,7 @@ $(document).ready(function () {
     currentRatingValue = data.selected_rating;
     if (data.selected_month) {
       currentMonth = data.selected_month;
-      var monthDisplay = document.getElementById("month-display");
-      if (monthDisplay) monthDisplay.textContent = data.selected_month;
-      var monthOptions = document.querySelectorAll(".month-option");
-      monthOptions.forEach(function (btn) {
-        btn.classList.toggle("active", btn.textContent.trim() === data.selected_month);
-      });
+      syncMonthSelect();
       // Show/hide old month banner
       var banner = document.getElementById("old-month-banner");
       if (banner && data.available_months) {
@@ -1799,48 +1836,30 @@ $(document).ready(function () {
     }
 
     // Update info panel
-    document.getElementById("pokemon-info").innerHTML =
+    document.getElementById("pokemon-info-body").innerHTML =
       buildInfoPanelHTML(data);
 
     // Update rating buttons
     document.getElementById("rating-buttons-container").innerHTML =
       buildRatingButtonsHTML(data.rating_options, data.selected_rating);
 
-    // Update format list if month changed
-    if (data.month_formats) {
+    // Update format list
+    if (data.format_groups) {
       var metaHtml = "";
-      data.month_formats.forEach(function (fmt) {
-        metaHtml +=
-          '<li><button type="button" onclick="selectMeta(' +
-          jsArg(fmt[0]) +
-          ')" class="meta-button">' +
-          esc(fmt[1]) +
-          "</button></li>";
+      data.format_groups.forEach(function (group) {
+        metaHtml += '<li class="list-heading">' + esc(group[0]) + "</li>";
+        group[1].forEach(function (fmt) {
+          metaHtml +=
+            '<li data-name="' + esc(fmt[2]) + '"><button type="button" onclick="selectMeta(' +
+            jsArg(fmt[0]) +
+            ')" class="meta-button' + (fmt[0] === currentFormatCode ? " active" : "") + '">' +
+            esc(fmt[1]) +
+            "</button></li>";
+        });
       });
       document.getElementById("meta-list").innerHTML = metaHtml;
-      initialMetaListItems = $("#meta-list li").get();
       document.getElementById("metaSearchInput").value = "";
-    }
-
-    // Update month dropdown
-    if (data.available_months) {
-      var monthDropdown = document.getElementById("month-dropdown");
-      if (monthDropdown) {
-        var monthHtml = "";
-        for (var i = data.available_months.length - 1; i >= 0; i--) {
-          var m = data.available_months[i];
-          var activeClass = m === data.selected_month ? " active" : "";
-          monthHtml +=
-            '<button type="button" onclick="selectMonth(\'' +
-            m +
-            "')\" class=\"month-option" +
-            activeClass +
-            '">' +
-            m +
-            "</button>";
-        }
-        monthDropdown.innerHTML = monthHtml;
-      }
+      msShowActive(document.querySelector(".left > .meta-list"));
     }
 
     // Update Pokemon list
@@ -1849,6 +1868,7 @@ $(document).ready(function () {
     );
     initialPokemonListItems = $("#pokemon-list li").get();
     document.getElementById("pokemonSearchInput").value = "";
+    msShowActive(document.querySelector(".left > .pokemon-list"));
 
     // Update right panel
     document.getElementById("right-panel").innerHTML =
@@ -1892,8 +1912,6 @@ $(document).ready(function () {
     fetchPageData(currentFormatCode, ratingType, currentPokemonName, currentMonth);
   };
   window.selectMonth = function (month) {
-    var dropdown = document.getElementById("month-dropdown");
-    if (dropdown) dropdown.style.display = "none";
     fetchPageData(currentFormatCode, currentRatingValue, currentPokemonName, month);
   };
 
@@ -1904,6 +1922,8 @@ $(document).ready(function () {
                     event.state.month || "", true);
     }
   });
+  msShowActive(document.querySelector(".left > .meta-list"));
+  msShowActive(document.querySelector(".left > .pokemon-list"));
   // Set initial state so back button works correctly
   history.replaceState(
     {

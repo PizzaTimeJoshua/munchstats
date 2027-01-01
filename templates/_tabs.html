@@ -5,7 +5,6 @@
   <button type="button" id="nav-burger" class="nav-burger" aria-label="Menu" aria-expanded="false" aria-controls="tab-bar" onclick="msToggleNav()">&#9776;</button>
   <div class="tab-bar" id="tab-bar">
     <a id="tab-usage-btn" class="tab-btn{% if active_tab | default('') == 'usage' %} tab-active{% endif %}" href="{% if is_champions_game | default(false) %}{{ url_for('champions_page', fmt=champions_slug, pokemon_name=selected_pokemon) }}{% else %}{{ url_for('display_pokemon_page', format_code=selected_format[0], rating_threshold=selected_rating, pokemon_name=selected_pokemon) }}{% endif %}">{{ _('Usage Stats') }}</a>
-    <a id="tab-tournaments-btn" class="tab-btn{% if active_tab | default('') == 'tournaments' %} tab-active{% endif %}" href="{{ url_for('tournaments_page') }}">{{ _('Tournaments') }}</a>
     <a id="tab-insights-btn" class="tab-btn{% if active_tab | default('') == 'insights' %} tab-active{% endif %}" href="{{ url_for('insights_page') }}">{{ _('Insights') }}</a>
     <a id="tab-teams-btn" class="tab-btn{% if active_tab | default('') == 'teams' %} tab-active{% endif %}" href="{{ url_for('teams_page') }}">{{ _('Teams') }}</a>
     {# The in-game Champions formats have no calc-able spreads, so from those

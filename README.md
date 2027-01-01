@@ -8,7 +8,7 @@ Competitive Pokémon usage stats, tournament results, teams and replays, with a 
 
 - **Ladder usage** (`/`): Smogon's monthly stats for every format and rating cutoff. Moves, items, abilities, spreads, Tera types, teammates, checks and counters, and 12 months of usage trends. Older months load on demand.
 - **Pokémon Champions** (`/champions/`): in-game battle data for the Champions regulations.
-- **Tournaments** (`/tournaments/`, `/limitless/`): usage, win rates, standings and team archetypes from official events (RK9) and online events (Limitless). Filter by day, event size and placement.
+- **Tournaments** (`/tournaments/`, `/limitless/`, on the same tab as the ladder and in-game usage): usage, win rates, standings and team archetypes from official events (RK9) and online events (Limitless). Filter by day, event size and placement.
 - **Teams** (`/teams/`): search the VGCPastes repository and recent online tournament teams by Pokémon, item, player or event, and open the full paste for any team.
 - **Replays** (`/replays/`): search Showdown replays by format, Pokémon, player and rating, watch them on the site, and see the most successful teams. Bot accounts are hidden by default.
 - **Insights** (`/insights/`): tournament win rates, top-cut conversion, usage momentum, cores, ladder versus tournament gaps, and the month's biggest risers and fallers.

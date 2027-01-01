@@ -559,51 +559,26 @@
       .type-Stellar {
         background-color: #40b5a5;
       }
-      .month-selector {
-        text-align: center;
-        padding: 6px 0;
-      }
-      .month-toggle {
-        background: var(--surface-3);
-        color: var(--text);
-        border: 1px solid var(--border-2);
-        border-radius: 4px;
-        padding: 5px 14px;
-        cursor: pointer;
+      .info-month {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 10px;
         font-size: 13px;
-        width: 100%;
+        color: var(--text-muted);
       }
-      .month-toggle:hover {
-        background: var(--raised);
-      }
-      .month-toggle i {
-        margin-left: 6px;
-      }
-      .month-dropdown {
-        max-height: 200px;
-        overflow-y: auto;
+      .info-month select {
         background: var(--surface);
-        border: 1px solid var(--border-2);
-        border-radius: 4px;
-        margin-top: 4px;
-      }
-      .month-option {
-        display: block;
-        width: 100%;
-        background: none;
         color: var(--text);
-        border: none;
-        padding: 5px 10px;
-        cursor: pointer;
-        text-align: center;
+        border: 1px solid var(--border-2);
+        margin: 0;
+        padding: 6px 8px;
         font-size: 13px;
       }
-      .month-option:hover {
-        background: var(--raised);
-      }
-      .month-option.active {
-        color: yellow;
-      }
+      /* In-game data is one format, chosen by the source buttons. */
+      .left.ingame > .format-search,
+      .left.ingame > .meta-list { display: none; }
       #loading-overlay {
         display: none;
         position: fixed;
@@ -1436,17 +1411,20 @@
           width: 100% !important;
           display: grid;
           grid-template-columns: 1fr 1fr;
-          grid-template-rows: auto auto auto auto;
+          grid-template-rows: auto auto auto auto auto;
           max-width: 700px;
           justify-self: center;
           gap: 0 20px;
         }
-        .grid-container:not(.calc-page) > .left > #pokemon-info { grid-column: 1 / -1; justify-self: center; max-width: 340px; width: 100%; box-sizing: border-box; }
-        .grid-container:not(.calc-page) > .left > :nth-child(2) { grid-column: 1; grid-row: 2; justify-self: stretch; }
-        .grid-container:not(.calc-page) > .left > :nth-child(3) { grid-column: 1; grid-row: 3; justify-self: stretch; width: 100%; }
-        .grid-container:not(.calc-page) > .left > :nth-child(4) { grid-column: 1 / -1; grid-row: 4; justify-self: center; }
-        .grid-container:not(.calc-page) > .left > :nth-child(5) { grid-column: 2; grid-row: 2; justify-self: stretch; }
-        .grid-container:not(.calc-page) > .left > :nth-child(6) { grid-column: 2; grid-row: 3; justify-self: stretch; width: 100%; }
+        .grid-container:not(.calc-page) > .left > .source-switch { grid-column: 1 / -1; grid-row: 1; justify-self: center; width: 100%; max-width: 340px; }
+        .grid-container:not(.calc-page) > .left > #pokemon-info { grid-column: 1 / -1; grid-row: 2; justify-self: center; max-width: 340px; width: 100%; box-sizing: border-box; }
+        .grid-container:not(.calc-page) > .left > .format-search { grid-column: 1; grid-row: 3; justify-self: stretch; }
+        .grid-container:not(.calc-page) > .left > .meta-list { grid-column: 1; grid-row: 4; justify-self: stretch; width: 100%; }
+        .grid-container:not(.calc-page) > .left > .rating-buttons { grid-column: 1 / -1; grid-row: 5; justify-self: center; }
+        .grid-container:not(.calc-page) > .left > .pokemon-search { grid-column: 2; grid-row: 3; justify-self: stretch; }
+        .grid-container:not(.calc-page) > .left > .pokemon-list { grid-column: 2; grid-row: 4; justify-self: stretch; width: 100%; }
+        .grid-container:not(.calc-page) > .left.ingame > .pokemon-search,
+        .grid-container:not(.calc-page) > .left.ingame > .pokemon-list { grid-column: 1 / -1; }
         .meta-list, .pokemon-list { width: 100%; margin-right: 0; }
         .meta-button { width: 100%; }
         .left input[type="text"] { width: 100%; box-sizing: border-box; }
@@ -1768,8 +1746,11 @@
     {% include "_tabs.html" %}
     <div class="grid-container{% if calc_only %} calc-page{% endif %}">
       {% if not calc_only %}
-      <div class="left" style="width: 300px;">
+      {% set usage_source = 'ingame' if is_champions_game | default(false) else 'showdown' %}
+      <div class="left{% if usage_source == 'ingame' %} ingame{% endif %}" style="width: 300px;">
+        {% include "_usage_source.html" %}
         <div id="pokemon-info">
+          <div id="pokemon-info-body">
           <div class="info-pokemon-header">
             <div class="info-pokemon-center">
               <div class="image-pokemon" style="background-position: {{ current_pokemon[3][1] * -40 }}px {{ current_pokemon[3][0] * -30 }}px;"></div>
@@ -1802,17 +1783,29 @@
             {% endif %}
           </div>
           <div class="info-format">{{ selected_format[1] }}</div>
+          </div>
+          <div class="info-month" id="info-month"{% if usage_source == 'ingame' %} style="display: none;"{% endif %}>
+            <label for="month-select">{{ _('Month') }}</label>
+            <select id="month-select" onchange="selectMonth(this.value)">
+              {% for m in available_months | reverse %}
+              <option value="{{ m }}"{% if m == selected_month %} selected{% endif %}>{{ m | month_label }}</option>
+              {% endfor %}
+            </select>
+          </div>
         </div>
-        <div style="height: 50px;">
+        <div class="format-search" style="height: 50px;">
           <input type="text" id="metaSearchInput" placeholder="{{ _('Search for a Format') }}">
         </div>
         <div class="meta-list">
           <input type="hidden" name="meta_value" id="selectedMeta" value="{{ selected_format }}">
           <ul id="meta-list">
-            {% for format in availableFormats %}
-            <li>
-              <button type="button" onclick='selectMeta("{{ format[0] }}")' class="meta-button">{{ format[1] }}</button>
+            {% for heading, formats in format_groups %}
+            <li class="list-heading">{{ heading }}</li>
+            {% for code, label, full_name in formats %}
+            <li data-name="{{ full_name }}">
+              <button type="button" onclick='selectMeta("{{ code }}")' class="meta-button{% if code == selected_format[0] %} active{% endif %}">{{ label }}</button>
             </li>
+            {% endfor %}
             {% endfor %}
           </ul>
         </div>
@@ -1822,7 +1815,7 @@
           <button type="button" onclick="selectRating('{{ rate }}')" class="rating-button {% if rate|string == selected_rating|string %}active{% endif %}">{{ rate }}+</button>
           {% endfor %}
         </div>
-        <div style="height: 50px;">
+        <div class="pokemon-search" style="height: 50px;">
           <input type="text" id="pokemonSearchInput" placeholder="{{ _('Search for a Pokemon') }}">
         </div>
         <div class="pokemon-list">
@@ -1830,7 +1823,7 @@
           <ul id="pokemon-list">
             {% for pokemon in pokemon_names %}
             <li>
-              <button type="button" onclick='selectPokemon({{ pokemon[0]|tojson }})' class="pokemon-button" style="padding: 2px 8px;">
+              <button type="button" onclick='selectPokemon({{ pokemon[0]|tojson }})' class="pokemon-button{% if pokemon[0] == selected_pokemon %} active{% endif %}" style="padding: 2px 8px;">
                 <div class="image-pokemon" style="background-position: {{ pokemon[2][1] * -40 }}px {{ pokemon[2][0] * -30 }}px;">
                   <span class="left-text" style="padding-left: 48px;">{{ pokemon[0] }}</span>
                 </div>
@@ -2575,26 +2568,12 @@
         {% endif %}
       </div><!-- end .right -->
     </div><!-- end .grid-container -->
-    <div style="text-align: center; position: relative; display: inline-block; width: 100%; margin-top: 20px;{% if is_champions_game | default(false) %} display: none;{% endif %}" id="footer-month-container">
+    {% if calc_only %}
+    <div style="text-align: center; position: relative; display: inline-block; width: 100%; margin-top: 20px;">
       <h6 style="display: inline;">{{ _('Usage stats data from') }} </h6>
-      {% if calc_only %}
       <h6 style="display: inline;" id="month-display">{{ selected_month }}</h6>
-      {% else %}
-      <div class="month-selector" id="month-selector" style="display: inline-block; position: relative; padding: 0;">
-        <button type="button" class="month-toggle" id="month-toggle" style="width: auto; padding: 3px 10px; font-size: 12px;">
-          <span id="month-display">{{ selected_month }}</span>
-          <i class="fa fa-calendar"></i>
-        </button>
-        <div class="month-dropdown" id="month-dropdown" style="display: none; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 4px; width: 120px;">
-          {% for m in available_months | reverse %}
-          <button type="button" onclick="selectMonth('{{ m }}')" class="month-option {% if m == selected_month %}active{% endif %}">
-            {{ m }}
-          </button>
-          {% endfor %}
-        </div>
-      </div>
-      {% endif %}
     </div>
+    {% endif %}
     <footer style="text-align: center; padding: 6px 20px 20px; color: var(--text-disabled); font-size: 12px;">
       <p><a href="/about" style="color: var(--accent); text-decoration: none;">{{ _('About') }}</a> &middot; <a href="{{ url_for('contact_page') }}" style="color: var(--accent); text-decoration: none;">{{ _('Contact') }}</a></p>
       <p id="champions-updated" style="display: {% if is_champions_game | default(false) %}block{% else %}none{% endif %}; color: var(--text-dim);">{{ _('Game data last scraped:') }} <span id="champions-updated-value">{{ champions_updated | default('') }}</span></p>
