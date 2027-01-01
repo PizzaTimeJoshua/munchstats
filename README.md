@@ -85,7 +85,13 @@ Data that updates on a schedule lives on its own branch, so updates don't trigge
 python scripts/update_all_data.py
 ```
 
-This downloads the latest Showdown reference data and the month's Smogon stats, splits them into per-Pokémon files, rebuilds the usage trends, and builds and publishes the Android app's packs for the month. Use `--no-publish` to build the packs without publishing them, or `--no-packs` to skip them. Then commit the new month's `stats/` and deploy.
+This downloads the latest Showdown reference data and the month's Smogon stats, splits them into per-Pokémon files, adds the month to the usage trends, and builds and publishes the Android app's packs for the month. Use `--no-publish` to build the packs without publishing them, or `--no-packs` to skip them. Then commit the new month's `stats/` and deploy.
+
+It can be run again at any time. Before Smogon has the new month it says so and leaves the trends alone, and a second run in the same month changes only what Smogon changed. A trend file already holds the months before, so only the new one is added. Smogon is asked for earlier months only for a new format, or for the months a format was away. If it doesn't answer, those trends stay as they were and the packs are not built until a later run finishes them. To update the trends alone, from the newest month in `stats/`:
+
+```bash
+python scripts/update_all_data.py --only-trends
+```
 
 ### Official tournaments
 

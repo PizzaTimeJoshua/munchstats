@@ -2625,6 +2625,7 @@
       window.calcFormatRatings = {{ calc_format_ratings | default({}) | tojson }};
       window.trendMonths = {{ trend_months | tojson }};
       window.trendUsage = {{ trend_usage | tojson }};
+      window.trendGaps = {{ trend_gaps | default([]) | tojson }};
       window.trendKind = {{ trend_kind | default("usage") | tojson }};
       window.teraType = {% if tera_types_list|length > 0 %}{{ tera_types_list[0][0] | tojson }}{% else %}""{% endif %};
       window.calcPokemonOptions = [

@@ -13,6 +13,7 @@ import requests
 from bs4 import BeautifulSoup
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import build_past_formats  # noqa: E402
 from munchstats import champions_roster  # noqa: E402
 
 
@@ -66,7 +67,7 @@ def updateMetagames():
                     file.write(text)
             break
     else:
-        print("Unable to update metagames.")
+        print(f"Smogon has no stats for {year}-{month} yet. Run this again once they are up.")
 
 
 def extract_battle_icon_indexes_from_url(mjs_url, output_json_path):
@@ -778,138 +779,177 @@ def updateChampionsMods():
     print(f"  Applied {len(ability_overrides)} ability overrides.")
 
 
-def get_trend_months(num_months=12):
-    """Return list of the last num_months month strings (YYYY-MM), oldest first."""
-    now = datetime.now()
-    year = now.year
-    month = now.month - 1
-    if month == 0:
-        month = 12
-        year -= 1
-    months = []
-    for i in range(num_months):
-        m = month - i
-        y = year
-        while m <= 0:
-            m += 12
-            y -= 1
-        months.append(f"{y}-{str(m).zfill(2)}")
-    return list(reversed(months))
+TREND_MONTHS = 12
 
 
-def fetch_chaos_usage(session, month, fmt, rating):
-    """Fetch chaos JSON for a format-rating-month and return {pokemon: usage_pct} or None."""
-    import gzip as _gzip
-    suffixes = ["", "-DLC1", "-DLC2", "-H1", "-H2"]
-    for suffix in suffixes:
-        # Try .json.gz first (much smaller)
-        gz_url = f"https://www.smogon.com/stats/{month}{suffix}/chaos/{fmt}-{rating}.json.gz"
-        try:
-            resp = session.get(gz_url, timeout=30)
-            if resp.status_code == 200:
-                raw = _gzip.decompress(resp.content)
-                data = json.loads(raw)
-                return _extract_usage_from_chaos(data)
-        except Exception:
-            pass
-        # Fall back to plain JSON
-        json_url = f"https://www.smogon.com/stats/{month}{suffix}/chaos/{fmt}-{rating}.json"
-        try:
-            resp = session.get(json_url, timeout=30)
-            if resp.status_code == 200:
-                data = resp.json()
-                return _extract_usage_from_chaos(data)
-        except Exception:
-            pass
-    return None
+def local_months():
+    """The months whose stats are in stats/, oldest first."""
+    return sorted(d for d in os.listdir("stats") if re.match(r"\d{4}-\d{2}$", d))
 
 
-def _extract_usage_from_chaos(chaos_data):
-    """Extract {pokemon_name: usage_percent} from a chaos JSON structure."""
-    poke_data = chaos_data.get("data", {})
-    info = chaos_data.get("info", {})
-    num_battles = info.get("number of battles", 0)
+def trend_window(latest):
+    """The TREND_MONTHS months up to `latest`, oldest first."""
+    year, month = map(int, latest.split("-"))
+    last = year * 12 + month - 1
+    return [f"{m // 12}-{m % 12 + 1:02}" for m in range(last - TREND_MONTHS + 1, last + 1)]
+
+
+def usage_percents(species, battles, count_key):
+    """{Pokemon: usage in percent} from one of Smogon's files, or from the
+    _index.json made of it, which calls the raw count something else."""
     result = {}
-    for name, entry in poke_data.items():
-        usage = entry.get("usage", 0)
+    for name, entry in species.items():
+        usage = entry.get("usage") or 0
         # Pre-2015-12 data may lack 'usage'; compute from raw count
-        if not usage and num_battles:
-            raw = entry.get("Raw count", 0)
-            if raw:
-                usage = raw / (num_battles * 2)
+        if not usage and battles:
+            usage = (entry.get(count_key) or 0) / (battles * 2)
         result[name] = round(usage * 100, 3)
     return result
 
 
+def local_usage(month, fmt, rating):
+    """A month's usage from the stats split into stats/, or None."""
+    try:
+        with open(os.path.join("stats", month, fmt, rating, "_index.json"), encoding="utf-8") as file:
+            index = json.load(file)
+    except (OSError, ValueError):
+        return None
+    return usage_percents(
+        index.get("pokemon", {}), index.get("info", {}).get("number of battles", 0), "raw")
+
+
+class SmogonMonths:
+    """Usage of the months that are not in stats/, straight from Smogon.
+
+    Tells "the format was not played that month" (an empty dict) from "Smogon
+    did not answer" (an exception). Taken for each other, a slow connection
+    would leave a hole in a trend for a year."""
+
+    def __init__(self):
+        self.folders = None
+        self.listed = {}
+        self.problem = None
+
+    def _list(self, month):
+        """{(format, rating): folder} of a month. One with a game update in the
+        middle is published in parts, and the first that has a format counts."""
+        if self.folders is None:
+            self.folders = re.findall(
+                r'href="(\d{4}-\d{2}(?:-[A-Z]+\d)?)/"', build_past_formats.get("").text)
+            if not self.folders:
+                raise RuntimeError("no months in Smogon's list")
+        if month not in self.listed:
+            found = {}
+            for folder in sorted(f for f in self.folders if f[:7] == month):
+                page = build_past_formats.get(folder + "/chaos/")
+                for pair in re.findall(
+                    r'href="([a-z0-9]+)-(\d+)\.json(?:\.gz)?"', page.text if page else ""
+                ):
+                    found.setdefault(pair, folder)
+            self.listed[month] = found
+        return self.listed[month]
+
+    def usage(self, month, fmt, rating):
+        # It was asked patiently the first time. The other 250 would wait as long.
+        if self.problem:
+            raise self.problem
+        try:
+            if (fmt, rating) not in self._list(month):
+                return {}
+            print(f"  Downloading {month} of {fmt}-{rating}...")
+            found = build_past_formats.load(month, fmt, rating)
+        except Exception as error:
+            self.problem = error
+            raise
+        battles = (found.get("info") or {}).get("number of battles", 0)
+        return usage_percents(found.get("data") or {}, battles, "Raw count")
+
+
+def read_trend(path):
+    """{month: {Pokemon: usage}} from a trend file; {} if there is none that
+    can be read. An empty month in it is one the format was not played in."""
+    try:
+        with open(path, encoding="utf-8") as file:
+            trend = json.load(file)
+        months, pokemon = trend["months"], trend["pokemon"]
+        if any(len(row) != len(months) for row in pokemon.values()):
+            return {}
+        return {
+            month: {name: row[i] for name, row in pokemon.items() if row[i] is not None}
+            for i, month in enumerate(months)
+        }
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return {}
+
+
+def write_trend(path, months, columns):
+    """The names are in order, so the same months always make the same file,
+    however it came by them."""
+    names = sorted({name for column in columns for name in column})
+    text = json.dumps(
+        {"months": months, "pokemon": {
+            name: [column.get(name) for column in columns] for name in names}},
+        separators=(",", ":"))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    # Under another name first: a run that is stopped leaves no half a file.
+    with open(path + ".tmp", "w", encoding="utf-8") as file:
+        file.write(text)
+    os.replace(path + ".tmp", path)
+
+
 def generate_trend_data():
-    """Download chaos JSON from Smogon for the last 12 months and build trend files."""
-    months = get_trend_months(12)
-    # Find latest local month directory to discover formats/ratings
-    month_dirs = sorted(
-        [d for d in os.listdir("stats/") if re.match(r"\d{4}-\d{2}$", d)]
-    )
-    if not month_dirs:
+    """Bring stats/trends up to the newest month in stats/.
+
+    A trend file holds the months before, so the new one is added from the stats
+    just split and the oldest drops out. Smogon is asked only for months a file
+    knows nothing about: a new format's, or those a format was away for.
+
+    The date plays no part, and neither does how often this ran. Before Smogon
+    has the new month the newest is still the last one, and nothing changes. Run
+    twice, the second finds everything done.
+
+    Returns the trends that could not be finished because Smogon did not answer.
+    They are left as they were, and the next run picks them up."""
+    months = local_months()
+    if not months:
         print("No local month data found. Skipping trend generation.")
-        return
-
-    latest = month_dirs[-1]
-    latest_path = os.path.join("stats", latest)
-    format_ratings = {}
-    for fmt in os.listdir(latest_path):
-        fmt_path = os.path.join(latest_path, fmt)
-        if os.path.isdir(fmt_path):
-            ratings = [d for d in os.listdir(fmt_path) if d.isdigit()]
-            if ratings:
-                format_ratings[fmt] = sorted(ratings, key=int)
-
-    if not format_ratings:
-        print("No format/rating pairs found. Skipping trend generation.")
-        return
-
-    os.makedirs("stats/trends", exist_ok=True)
-    session = requests.Session()
-    total_pairs = sum(len(r) for r in format_ratings.values())
-    count = 0
-
-    for fmt, ratings in format_ratings.items():
-        for rating in ratings:
-            count += 1
-            print(f"[{count}/{total_pairs}] Generating trend: {fmt}/{rating}")
-            trend = {"months": months, "pokemon": {}}
-
-            for month_idx, m in enumerate(months):
-                # Use local _index.json if available
-                index_path = os.path.join("stats", m, fmt, rating, "_index.json")
-                usage_data = None
-                if os.path.exists(index_path):
-                    with open(index_path, "r", encoding="utf-8") as f:
-                        index = json.load(f)
-                    info = index.get("info", {})
-                    num_battles = info.get("number of battles", 0)
-                    usage_data = {}
-                    for name, entry in index.get("pokemon", {}).items():
-                        usage = entry.get("usage", 0)
-                        if not usage and num_battles:
-                            raw = entry.get("raw", 0)
-                            if raw:
-                                usage = raw / (num_battles * 2)
-                        usage_data[name] = round(usage * 100, 3)
-                else:
-                    usage_data = fetch_chaos_usage(session, m, fmt, rating)
-
-                if usage_data:
-                    for pokemon_name, usage_pct in usage_data.items():
-                        if pokemon_name not in trend["pokemon"]:
-                            trend["pokemon"][pokemon_name] = [None] * len(months)
-                        trend["pokemon"][pokemon_name][month_idx] = usage_pct
-
-            trend_dir = os.path.join("stats", "trends", fmt)
-            os.makedirs(trend_dir, exist_ok=True)
-            trend_path = os.path.join(trend_dir, f"{rating}.json")
-            with open(trend_path, "w", encoding="utf-8") as f:
-                json.dump(trend, f, separators=(",", ":"))
-
-    print(f"Trend generation complete. Wrote {count} trend files.")
+        return []
+    latest = months[-1]
+    window = trend_window(latest)
+    pairs = [
+        (fmt, rating)
+        for fmt in sorted(os.listdir(os.path.join("stats", latest)))
+        if os.path.isdir(os.path.join("stats", latest, fmt))
+        for rating in sorted(filter(str.isdigit, os.listdir(os.path.join("stats", latest, fmt))), key=int)
+    ]
+    print(f"Updating {len(pairs)} trends to {latest}.")
+    smogon = SmogonMonths()
+    changed, unfinished = 0, []
+    for fmt, rating in pairs:
+        path = os.path.join("stats", "trends", fmt, f"{rating}.json")
+        known = read_trend(path)
+        try:
+            columns = []
+            for month in window:
+                column = local_usage(month, fmt, rating)
+                if column is None:
+                    column = known.get(month)
+                if column is None:
+                    column = smogon.usage(month, fmt, rating)
+                columns.append(column)
+        except Exception:
+            unfinished.append(f"{fmt}-{rating}")
+            continue
+        if list(known) != window or list(known.values()) != columns:
+            write_trend(path, window, columns)
+            changed += 1
+    print(f"Trends up to {latest}: {changed} changed, "
+          f"{len(pairs) - changed - len(unfinished)} already up to date.")
+    if unfinished:
+        print(f"{len(unfinished)} trends were left as they were, because Smogon did not "
+              f"give the months they lack ({str(smogon.problem)[:80]}): {', '.join(unfinished[:8])}"
+              f"{', ...' if len(unfinished) > 8 else ''}")
+    return unfinished
 
 
 def splitMetagameFiles():
@@ -1030,7 +1070,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Monthly data update: stats, trends, formats, and the app's packs.")
     parser.add_argument("--no-packs", action="store_true", help="skip building the mobile app's packs")
     parser.add_argument("--no-publish", action="store_true", help="build the app's packs, but do not push them")
+    parser.add_argument("--only-trends", action="store_true", help="only bring the usage trends up to the newest month in stats/")
     args = parser.parse_args()
+    if args.only_trends:
+        sys.exit(1 if generate_trend_data() else 0)
 
     updateData()
     updateOldGens()
@@ -1039,11 +1082,15 @@ if __name__ == "__main__":
     updateImage()
     updateMetagames()
     splitMetagameFiles()
-    generate_trend_data()
+    unfinished = generate_trend_data()
     generateFormatList()
     updateFormatRules()
     updateChampionsMods()
     updateChampionsIndex()
+    if unfinished:
+        # The packs carry the trends, and the app would keep the old ones.
+        sys.exit("Everything else is done, but some trends are not, so the app's packs "
+                 "were not built. Run this again to finish both.")
     if not args.no_packs:
         buildMobilePacks(statsMonth(), publish=not args.no_publish)
     print("Update done.")

@@ -69,7 +69,8 @@ $(document).ready(function () {
   // "rank":  Champions in-game usage rank over days. The source publishes no
   //          percentages, so the axis is reversed to put #1 at the top and
   //          missing days are gaps rather than zeroes (rank 0 is meaningless).
-  function initTrendChart(labelValues, trendData, pokemonName, kind) {
+  // gaps: places of the months the format was not played in.
+  function initTrendChart(labelValues, trendData, pokemonName, kind, gaps) {
     if (trendChart) {
       trendChart.destroy();
       trendChart = null;
@@ -84,7 +85,8 @@ $(document).ready(function () {
       resolved = trendData.slice();
       trimmed = labelValues.slice();
     } else {
-      // Fill interior nulls with 0% (format existed but Pokemon wasn't ranked)
+      // Fill interior nulls with 0% (format existed but Pokemon wasn't ranked),
+      // and leave a hole in the line where there was no format to be ranked in.
       // Keep leading/trailing nulls as-is
       var first = -1, last = -1;
       for (var i = 0; i < trendData.length; i++) {
@@ -96,7 +98,7 @@ $(document).ready(function () {
       if (first === -1) return;
       resolved = trendData.map(function(v, idx) {
         if (v !== null) return v;
-        return (idx >= first && idx <= last) ? 0 : null;
+        return (idx >= first && idx <= last && (gaps || []).indexOf(idx) === -1) ? 0 : null;
       });
 
       // Trim to just the range with data
@@ -483,7 +485,8 @@ $(document).ready(function () {
   initChart(window.graphData);
   if (window.trendMonths && window.trendMonths.length > 0) {
     initTrendChart(
-      window.trendMonths, window.trendUsage, window.currentPokemonName, window.trendKind
+      window.trendMonths, window.trendUsage, window.currentPokemonName, window.trendKind,
+      window.trendGaps
     );
   }
 
@@ -2014,7 +2017,8 @@ $(document).ready(function () {
     initChart(data.graph_data);
     if (data.trend_months && data.trend_usage) {
       initTrendChart(
-        data.trend_months, data.trend_usage, data.selected_pokemon, data.trend_kind
+        data.trend_months, data.trend_usage, data.selected_pokemon, data.trend_kind,
+        data.trend_gaps
       );
     }
 

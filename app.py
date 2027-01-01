@@ -481,7 +481,7 @@ CURRENT_VGC_FORMAT = "gen9championsvgc2026regmd"
 # regulation from day one, so it is the only current-reg usage data there is
 # until Smogon publishes the month. Point this back at CURRENT_VGC_FORMAT
 # once the new reg's ladder stats land (Reg M-D: 2027-01-01).
-LANDING_FORMAT = "championsdoubles"
+LANDING_FORMAT = "gen9championsvgc2026regmd"
 
 SMOGON_STATS_URL = "https://www.smogon.com/stats/"
 
@@ -1089,11 +1089,19 @@ def fetch_pokemon_data(format_code, rating, pokemon_name, month=None):
 
 @lru_cache(maxsize=16)
 def load_trend_data(format_code, rating):
-    """Load pre-computed trend data for a format/rating. Returns dict or None."""
+    """Load pre-computed trend data for a format/rating. Returns dict or None.
+
+    "gaps" are the places in "months" where the format was not played at all.
+    A Pokemon with nothing in any other month was not used in it."""
     trend_path = os.path.join(DATA_DIRECTORY, "trends", format_code, f"{rating}.json")
     if os.path.exists(trend_path):
         with open(trend_path, "r", encoding="utf-8") as f:
-            return json.load(f)
+            trend = json.load(f)
+        rows = list(trend["pokemon"].values())
+        trend["gaps"] = [
+            i for i in range(len(trend["months"])) if all(row[i] is None for row in rows)
+        ]
+        return trend
     return None
 
 
@@ -2332,6 +2340,7 @@ def compile_champions_page_data(format_code, pokemon_name=""):
         "month_formats": get_formats_for_month(selected_month),
         "trend_months": trend_dates,
         "trend_usage": trend_ranks,
+        "trend_gaps": [],
         "trend_kind": "rank",
         "show_trend": len(trend_ranks) >= 2,
         "has_tournament_data": has_top_teams_data(format_code),
@@ -2995,8 +3004,10 @@ def compile_page_data(format_code, rating_threshold="", pokemon_name="", month=N
     trend_data = load_trend_data(chosen_format, chosen_rating)
     trend_months = []
     trend_usage = []
+    trend_gaps = []
     trend_pokemon = {}
     if trend_data:
+        trend_gaps = trend_data["gaps"]
         trend_pokemon = trend_data.get("pokemon", {})
         pokemon_trend = trend_pokemon.get(default_pokemon)
         if pokemon_trend:
@@ -3004,21 +3015,21 @@ def compile_page_data(format_code, rating_threshold="", pokemon_name="", month=N
             trend_usage = pokemon_trend
 
     def get_trend_direction(name):
-        """Return 'up', 'down', 'same', or '' based on last two months."""
+        """Return 'up', 'down', 'same', or '' based on the last two months the
+        format was played in."""
         vals = trend_pokemon.get(name)
         if not vals:
             return ""
-        # Fill interior nulls with 0, keep leading/trailing nulls
         non_null_idxs = [i for i, v in enumerate(vals) if v is not None]
         if len(non_null_idxs) < 2:
             return ""
+        # Between its first and last month, one without the Pokemon counts as
+        # 0, and one without the format does not count.
         first, last = non_null_idxs[0], non_null_idxs[-1]
-        resolved = [
-            (v if v is not None else 0) if first <= i <= last else None
-            for i, v in enumerate(vals)
+        recent = [
+            v or 0 for i, v in enumerate(vals)
+            if first <= i <= last and i not in trend_gaps
         ]
-        # Compare last two non-null values
-        recent = [v for v in resolved if v is not None]
         if len(recent) < 2:
             return ""
         if recent[-1] > recent[-2]:
@@ -3051,6 +3062,7 @@ def compile_page_data(format_code, rating_threshold="", pokemon_name="", month=N
         "month_formats": month_formats,
         "trend_months": trend_months,
         "trend_usage": trend_usage,
+        "trend_gaps": trend_gaps,
         "trend_kind": "usage",
         "show_trend": sum(1 for v in trend_usage if v is not None and v > 0) >= 2,
         "has_tournament_data": has_top_teams_data(chosen_format),
