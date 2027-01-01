@@ -48,7 +48,8 @@ $(document).ready(function () {
     if (!button) return;
     var tooltipText = button.getAttribute("data-tooltip");
     if (tooltipText) {
-      tooltip.innerHTML = tooltipText.replace(/(?:\r\n|\r|\n)/g, "<br>");
+      // getAttribute has undone the attribute's own escaping.
+      tooltip.innerHTML = esc(tooltipText).replace(/(?:\r\n|\r|\n)/g, "<br>");
       tooltip.style.display = "block";
     }
   });
@@ -1154,8 +1155,11 @@ $(document).ready(function () {
       .replace(/'/g, "&#39;");
   }
 
-  function safeName(str) {
-    return String(str).replace(/'/g, "\\'");
+  // A name inside an onclick="..." handler: written as a JavaScript string,
+  // then escaped for the attribute, since the browser undoes them in the
+  // opposite order.
+  function jsArg(name) {
+    return esc(JSON.stringify(String(name)));
   }
 
   // ========== DOM BUILDERS ==========
@@ -1223,9 +1227,9 @@ $(document).ready(function () {
     pokemonNames.forEach(function (pokemon) {
       var sprite = pokemon[2];
       html +=
-        '<li><button type="button" onclick="selectPokemon(\'' +
-        safeName(pokemon[0]) +
-        '\')" class="pokemon-button" style="padding: 2px 8px;">' +
+        '<li><button type="button" onclick="selectPokemon(' +
+        jsArg(pokemon[0]) +
+        ')" class="pokemon-button" style="padding: 2px 8px;">' +
         '<div class="image-pokemon" style="background-position: ' +
         sprite[1] * -40 +
         "px " +
@@ -1301,9 +1305,9 @@ $(document).ready(function () {
     teammates.forEach(function (team) {
       var sprite = team[2];
       html +=
-        '<li><button type="button" onclick="selectPokemon(\'' +
-        safeName(team[0]) +
-        '\')" class="pokemon-button" style="padding: 2px 8px;">' +
+        '<li><button type="button" onclick="selectPokemon(' +
+        jsArg(team[0]) +
+        ')" class="pokemon-button" style="padding: 2px 8px;">' +
         '<div class="image-pokemon" style="background-position: ' +
         sprite[1] * -40 +
         "px " +
@@ -1547,9 +1551,9 @@ $(document).ready(function () {
     counters.forEach(function (counter) {
       var sprite = counter[2];
       html +=
-        '<li><button type="button" onclick="selectPokemon(\'' +
-        safeName(counter[0]) +
-        '\')" class="pokemon-button" style="padding: 2px 8px;">' +
+        '<li><button type="button" onclick="selectPokemon(' +
+        jsArg(counter[0]) +
+        ')" class="pokemon-button" style="padding: 2px 8px;">' +
         '<div class="image-pokemon" style="background-position: ' +
         sprite[1] * -40 +
         "px " +
@@ -1807,10 +1811,10 @@ $(document).ready(function () {
       var metaHtml = "";
       data.month_formats.forEach(function (fmt) {
         metaHtml +=
-          '<li><button type="button" onclick=\'selectMeta("' +
-          fmt[0] +
-          '")\' class="meta-button">' +
-          fmt[1] +
+          '<li><button type="button" onclick="selectMeta(' +
+          jsArg(fmt[0]) +
+          ')" class="meta-button">' +
+          esc(fmt[1]) +
           "</button></li>";
       });
       document.getElementById("meta-list").innerHTML = metaHtml;
@@ -1950,8 +1954,8 @@ $(document).ready(function () {
       var placement = entry.placement ? '#' + entry.placement + ' ' : '';
       html += '<div class="team-entry" data-team-idx="' + i + '" style="cursor:pointer;">';
       html += '<div class="team-entry-header">';
-      html += '<span class="placement">' + placement + entry.player + record + '</span>';
-      html += '<span class="tournament-info">' + entry.tournament_name + '</span>';
+      html += '<span class="placement">' + placement + esc(entry.player) + record + '</span>';
+      html += '<span class="tournament-info">' + esc(entry.tournament_name) + '</span>';
       html += '</div>';
       html += '<div class="team-entry-sprites">';
       for (var j = 0; j < entry.team.length; j++) {
@@ -1978,7 +1982,10 @@ $(document).ready(function () {
     container.innerHTML = '<div class="section-loading">' + t("Loading replays...") + '</div>';
 
     fetch("/api/pokemon-replays/" + encodeURIComponent(formatCode) + "/" + encodeURIComponent(pokemonName))
-      .then(function (res) { return res.json(); })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.status);
+        return res.json();
+      })
       .then(function (replays) {
         if (!replays || replays.length === 0) {
           container.innerHTML = '<div class="section-loading">' + t("No replays found") + '</div>';
@@ -2007,13 +2014,13 @@ $(document).ready(function () {
       var bo3Matches = r[8];
       var title = players[0] + ' vs ' + players[1];
 
-      html += '<div class="replay-entry" data-replay-id="' + replayId + '" data-replay-title="' + encodeURIComponent(title) + '"';
+      html += '<div class="replay-entry" data-replay-id="' + esc(replayId) + '" data-replay-title="' + esc(encodeURIComponent(title)) + '"';
       if (bo3Matches && bo3Matches.length > 0) {
-        html += ' data-bo3=\'' + JSON.stringify(bo3Matches) + '\'';
+        html += ' data-bo3="' + esc(JSON.stringify(bo3Matches)) + '"';
       }
       html += '>';
       html += '<div class="replay-entry-header">';
-      html += '<span class="players">' + title + '</span>';
+      html += '<span class="players">' + esc(title) + '</span>';
       html += '<span class="rating">' + t("Rating") + ': ' + rating + '</span>';
       html += '</div>';
       html += '<div class="replay-entry-teams">';

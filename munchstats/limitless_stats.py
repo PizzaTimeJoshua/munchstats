@@ -40,6 +40,8 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
+from munchstats import upstream
+
 LIMITLESS_API_BASE = "https://play.limitlesstcg.com/api"
 LIMITLESS_CACHE_DIR = os.path.join("cache", "limitless")
 STANDINGS_DIR = os.path.join(LIMITLESS_CACHE_DIR, "standings")
@@ -102,6 +104,31 @@ def _cache_read(path, ttl=None, allow_stale=False):
         return None
 
 
+def _is_fresh(path, ttl):
+    return os.path.exists(path) and time.time() - os.path.getmtime(path) <= ttl
+
+
+# The two lists every page reads, parsed: {path: ((mtime, size), contents)}.
+_list_mem = {}
+
+
+def _read_list(path):
+    """A cached list file's contents, however old, parsed once per copy of it.
+    Shared between callers, so none of them may change it."""
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return None
+    version = (stat.st_mtime_ns, stat.st_size)
+    held = _list_mem.get(path)
+    if held is None or held[0] != version:
+        held = (version, _cache_read(path))
+        if held[1] is None:
+            return None
+        _list_mem[path] = held
+    return held[1]
+
+
 def _cache_write(path, data):
     # Write-then-rename: a crash mid-write must not leave a corrupt file
     # behind, because existing files are never refetched (standings have
@@ -124,7 +151,7 @@ def _published_get(path):
     try:
         resp = requests.get(
             PUBLISHED_URL + path,
-            timeout=20,
+            timeout=(5, 10),
             headers={"User-Agent": "MunchStats (+https://munchstats.com)"},
         )
         if resp.status_code != 200:
@@ -236,24 +263,27 @@ def get_vgc_formats():
     way out so a stale cache never pins the pending regulation in place.
     """
     path = _cache_path("formats")
-    cached = _cache_read(path, ttl=FORMATS_CACHE_TTL)
-    if cached is not None:
-        return _with_pending(cached)
+    if not _is_fresh(path, FORMATS_CACHE_TTL):
+        upstream.refresh(
+            "online formats", lambda: _fetch_vgc_formats(path),
+            have_copy=os.path.exists(path),
+        )
+    return _with_pending(_read_list(path) or {})
+
+
+def _fetch_vgc_formats(path):
+    """Store a new copy of the format list. True if a source had one."""
     if _published():
         formats = _published_get("formats.json")
         if isinstance(formats, dict) and formats:
             _cache_write(path, formats)
-            return _with_pending(formats)
+            return True
     games = _api_get("/games") if _may_use_api() else None
-    if games:
-        for game in games:
-            if game.get("id") == "VGC":
-                formats = game.get("formats") or {}
-                _cache_write(path, formats)
-                return _with_pending(formats)
-    return _with_pending(
-        _cache_read(path, ttl=FORMATS_CACHE_TTL, allow_stale=True) or {}
-    )
+    for game in games or []:
+        if game.get("id") == "VGC":
+            _cache_write(path, game.get("formats") or {})
+            return True
+    return False
 
 
 def get_vgc_tournaments():
@@ -264,19 +294,25 @@ def get_vgc_tournaments():
     month can need more than one page).
     """
     path = _cache_path("tournaments_all")
-    cached = _cache_read(path, ttl=LIST_CACHE_TTL)
-    if cached is not None:
-        return cached
+    if not _is_fresh(path, LIST_CACHE_TTL):
+        upstream.refresh(
+            "online tournaments", lambda: _fetch_vgc_tournaments(path),
+            have_copy=os.path.exists(path),
+        )
+    return _read_list(path) or []
 
+
+def _fetch_vgc_tournaments(path):
+    """Store a new copy of the tournament list. True if a source had one."""
     # The published list is every event the publisher holds standings for,
     # so eligibility computed from it never asks for one it does not have.
     if _published():
         listed = _published_get("tournaments.json")
         if isinstance(listed, list) and listed:
             _cache_write(path, listed)
-            return listed
+            return True
     if not _may_use_api():
-        return _cache_read(path, ttl=LIST_CACHE_TTL, allow_stale=True) or []
+        return False
 
     window_start = datetime.now(timezone.utc) - timedelta(days=WINDOW_DAYS)
     results = []
@@ -287,14 +323,14 @@ def get_vgc_tournaments():
         )
         if not isinstance(data, list) or not data:
             if page == 1:
-                return _cache_read(path, ttl=LIST_CACHE_TTL, allow_stale=True) or []
+                return False
             break
         results.extend(data)
         oldest = _parse_date(data[-1].get("date"))
         if len(data) < LIST_FETCH_LIMIT or (oldest and oldest < window_start):
             break
     _cache_write(path, results)
-    return results
+    return True
 
 
 def _format_matches_name(format_id, name):
@@ -344,13 +380,27 @@ def resolve_format_id(tournament, format_ids=None):
     return named or tournament.get("format") or ""
 
 
+# The tournaments of every format, worked out together and kept until the list
+# or the formats change. Which format an event belongs to takes a search of its
+# name for each format, and every page with a format list asks for all of them:
+# that was most of the time such a page took.
+_by_format_mem = {"tournaments": None, "format_ids": None, "by_format": {}}
+
+
 def get_tournament_list(format_id):
     """Return the tournaments belonging to one format."""
     format_ids = list(get_vgc_formats())
-    return [
-        t for t in get_vgc_tournaments()
-        if resolve_format_id(t, format_ids) == format_id
-    ]
+    tournaments = get_vgc_tournaments()
+    global _by_format_mem
+    held = _by_format_mem
+    if held["tournaments"] is not tournaments or held["format_ids"] != format_ids:
+        by_format = {}
+        for t in tournaments:
+            by_format.setdefault(resolve_format_id(t, format_ids), []).append(t)
+        held = _by_format_mem = {
+            "tournaments": tournaments, "format_ids": format_ids, "by_format": by_format,
+        }
+    return list(held["by_format"].get(format_id, ()))
 
 
 # format_id -> {"key": cached-event ids, "value": bool}; avoids re-reading
@@ -764,11 +814,9 @@ def aggregate_standings(standings_by_tid, pokedex, max_placing=None):
 
 
 # One aggregate (and teams list) per format, memoized on the set of
-# tournament ids covered; the refresh lock keeps concurrent requests from
-# stampeding the API (losers of the race serve whatever is cached).
+# tournament ids covered.
 _agg_mem = {}
 _teams_mem = {}
-_refresh_lock = threading.Lock()
 
 # Parsing every cached standings file materializes tens of MB of Python
 # objects (one 4000+-player event alone is several MB of JSON), so the
@@ -796,13 +844,21 @@ def _refresh_and_key(format_id):
         if not os.path.exists(_standings_path(t["id"]))
         and not _fetch_cooling_down(t["id"])
     ]
-    if missing and _refresh_lock.acquire(blocking=False):
-        try:
+    if missing:
+        def fetch():
             for t in missing[:MAX_STANDINGS_PER_REFRESH]:
-                get_standings(t["id"], meta=_event_meta(t))
+                asked = time.monotonic()
+                if (
+                    get_standings(t["id"], meta=_event_meta(t)) is None
+                    and time.monotonic() - asked >= upstream.SLOW_FAILURE
+                ):
+                    return False  # not answering: each of the rest would wait as long
                 time.sleep(FETCH_DELAY_SECONDS)
-        finally:
-            _refresh_lock.release()
+            return True
+
+        upstream.refresh(
+            ("standings", format_id), fetch, have_copy=len(missing) < len(eligible)
+        )
 
     present = [t for t in eligible if os.path.exists(_standings_path(t["id"]))]
     return present, tuple(sorted(t["id"] for t in present))
@@ -1035,11 +1091,17 @@ def get_event_bundle(tournament_id, pokedex):
         return bundle
 
     listed = find_event(tournament_id)
-    standings = get_standings(
-        tournament_id,
-        fetch=listed is not None,
-        meta=_event_meta(listed) if listed else None,
-    )
+    if (
+        listed
+        and not os.path.exists(_standings_path(tournament_id))
+        and not _fetch_cooling_down(tournament_id)
+    ):
+        upstream.refresh(
+            ("event", tournament_id),
+            lambda: get_standings(tournament_id, meta=_event_meta(listed)) is not None,
+            have_copy=False,
+        )
+    standings = get_standings(tournament_id, fetch=False)
     if not standings:
         return None
 

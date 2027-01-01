@@ -508,6 +508,7 @@ def main(argv=None):
             lists.setdefault(m.group(1), list_path)
 
     built = 0
+    failed = []
     for fmt, list_path in sorted(lists.items()):
         rankings = None
         for suffix in (".json", ".json.gz"):
@@ -517,10 +518,20 @@ def main(argv=None):
                 break
         out_path = os.path.join(out, db_filename(fmt))
         started = time.time()
-        replay_count, team_count = build(list_path, rankings, out_path)
+        try:
+            replay_count, team_count = build(list_path, rankings, out_path)
+        except Exception as e:
+            # One bad list costs its own format a database, not every format
+            # after it. The site reads the JSON for a format without one.
+            print("%-40s FAILED: %s: %s" % (db_filename(fmt), type(e).__name__, e),
+                  file=sys.stderr)
+            failed.append(fmt)
+            continue
         print("%-40s %7d replays %6d teams %7.1f MB  %5.1fs" % (
             db_filename(fmt), replay_count, team_count,
             os.path.getsize(out_path) / 1e6, time.time() - started))
         built += 1
+    if failed:
+        sys.exit("no database for: " + ", ".join(failed))
     if not built:
         print("no search-replays-list-*.json in %s" % opts.src)

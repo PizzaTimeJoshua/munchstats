@@ -36,6 +36,8 @@ from urllib.parse import quote
 
 import requests
 
+from munchstats import upstream
+
 SHEET_ID = "1axlwmzPA49rYkqXh7zHvAtSP-TKbM0ijGYBPRflLSWw"
 CACHE_DIR = os.path.join("cache", "vgcpastes")
 CACHE_TTL = 12 * 3600
@@ -239,7 +241,7 @@ def _published_get(path):
     try:
         resp = requests.get(
             PUBLISHED_URL + path,
-            timeout=20,
+            timeout=(5, 10),
             headers={"User-Agent": "MunchStats (+https://munchstats.com)"},
         )
         if resp.status_code != 200:
@@ -264,32 +266,38 @@ _teams_mem = {}
 
 def get_teams(repo_id):
     """Return the parsed team list for a repository (newest first), or []."""
-    repo = REPOSITORIES.get(repo_id)
-    if repo is None:
+    if repo_id not in REPOSITORIES:
         return []
     path = _cache_path(repo_id)
-    mtime = os.path.getmtime(path) if os.path.exists(path) else None
-    memo = _teams_mem.get(repo_id)
-    if (
-        memo is not None
-        and mtime is not None
-        and memo["mtime"] == mtime
-        and (time.time() - mtime) <= _cache_ttl()
-    ):
-        return memo["teams"]
 
-    teams = _cache_read(path)
+    def copied_at():
+        return os.path.getmtime(path) if os.path.exists(path) else None
+
+    mtime = copied_at()
+    if mtime is None or time.time() - mtime > _cache_ttl():
+        upstream.refresh(
+            ("teams", repo_id), lambda: _refetch_teams(repo_id, path),
+            have_copy=mtime is not None,
+        )
+        mtime = copied_at()
+    if mtime is None:
+        return []
+    memo = _teams_mem.get(repo_id)
+    if memo is None or memo["mtime"] != mtime:
+        memo = {"mtime": mtime, "teams": _cache_read(path, allow_stale=True) or []}
+        _teams_mem[repo_id] = memo
+    return memo["teams"]
+
+
+def _refetch_teams(repo_id, path):
+    """Store a new copy of a repository's teams. True if a source had one."""
+    teams = _fetch_published(repo_id) if SOURCE == "published" else None
     if teams is None:
-        teams = _fetch_published(repo_id) if SOURCE == "published" else None
-        if teams is None:
-            teams = _fetch_repository(repo["sheet"])
-        if teams is not None:
-            _cache_write(path, teams)
-        else:
-            teams = _cache_read(path, allow_stale=True) or []
-    if os.path.exists(path):
-        _teams_mem[repo_id] = {"mtime": os.path.getmtime(path), "teams": teams}
-    return teams
+        teams = _fetch_repository(REPOSITORIES[repo_id]["sheet"])
+    if teams is None:
+        return False
+    _cache_write(path, teams)
+    return True
 
 
 def _normalize_word(word):
@@ -447,7 +455,6 @@ def paste_id(paste_url):
 # pastes are one download of a few hundred kilobytes, after which every paste
 # view and the Spread Solver's corpus read memory instead of pokepast.es.
 _published_pastes_mem = {}
-_published_pastes_lock = threading.Lock()
 
 
 def published_pastes(repo_id):
@@ -463,20 +470,21 @@ def published_pastes(repo_id):
         ttl = PUBLISHED_TTL if memo["pastes"] else PUBLISHED_RETRY
         return time.time() - memo["at"] <= ttl
 
-    memo = _published_pastes_mem.get(repo_id)
-    if memo is not None and fresh(memo):
-        return memo["pastes"]
-    with _published_pastes_lock:
-        memo = _published_pastes_mem.get(repo_id)
-        if memo is not None and fresh(memo):
-            return memo["pastes"]
+    def fetch():
         data = _published_get("pastes/" + repo_id + ".json.gz")
-        if isinstance(data, dict) and data:
-            pastes = data
-        else:
-            pastes = memo["pastes"] if memo else {}
+        got = isinstance(data, dict) and bool(data)
+        held = _published_pastes_mem.get(repo_id)
+        pastes = data if got else held["pastes"] if held else {}
         _published_pastes_mem[repo_id] = {"at": time.time(), "pastes": pastes}
-        return pastes
+        return got
+
+    memo = _published_pastes_mem.get(repo_id)
+    if memo is None or not fresh(memo):
+        upstream.refresh(
+            ("pastes", repo_id), fetch, have_copy=bool(memo and memo["pastes"])
+        )
+        memo = _published_pastes_mem.get(repo_id)
+    return memo["pastes"] if memo else {}
 
 
 def get_paste_text(paste_url, repo_id=None):

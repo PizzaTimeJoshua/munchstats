@@ -1,6 +1,7 @@
 import difflib
 import gzip
 import hashlib
+import ipaddress
 import json
 import math
 import os
@@ -40,12 +41,30 @@ from munchstats import (
     mobile_api,
     og_card,
     replay_db,
+    upstream,
     vgcpastes,
 )
 
 load_dotenv()
 
 app = Flask(__name__)
+
+# The largest thing a visitor sends is a pasted team, 60,000 characters at most.
+# A bigger body is refused before it is read: it used to be read and parsed
+# first, which took about three times its size in memory.
+app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
+
+
+# How long a page may wait for another site is counted per page: see upstream.
+@app.before_request
+def _begin_visit():
+    upstream.begin_visit()
+
+
+@app.teardown_request
+def _end_visit(_error):
+    upstream.end_visit()
+
 
 # i18n: UI chrome only -- Pokemon/move/item/ability names stay English.
 LANGUAGES = ["en", "es"]
@@ -343,13 +362,7 @@ REPLAY_CACHE_DIR = os.path.join("cache", "replays")
 os.makedirs(REPLAY_CACHE_DIR, exist_ok=True)
 REPLAY_CACHE_TTL = 30 * 60
 
-_replay_fetch_guard = threading.Lock()
-_replay_fetch_locks = {}
-
-
-def _replay_fetch_lock(filename):
-    with _replay_fetch_guard:
-        return _replay_fetch_locks.setdefault(filename, threading.Lock())
+REPLAY_DOWNLOAD_SECONDS = 120  # a download slower than this is given up
 
 
 _REPLAY_DECOMPRESS_ERRORS = (zlib.error,) + ((lzma.LZMAError,) if lzma else ())
@@ -362,12 +375,29 @@ def _replay_decompressor(compression):
     return zlib.decompressobj(31)
 
 
+class ReplayDataUnreachable(Exception):
+    """There is no copy of a replay file here and GitHub has not given one.
+    `pending` if the download is still running, so trying again soon helps."""
+
+    def __init__(self, filename, pending):
+        super().__init__(filename)
+        self.pending = pending
+
+
+def _replay_recently_checked(marker):
+    return (
+        os.path.exists(marker)
+        and time.time() - os.path.getmtime(marker) < REPLAY_CACHE_TTL
+    )
+
+
 def get_replay_data_file(filename, compression="gz"):
     """Return a local path to the freshest available copy of a replay data
-    file, or None if it exists nowhere. Checks the remote at most once per
+    file, or None if none is published. Checks the remote at most once per
     REPLAY_CACHE_TTL; a stored ETag turns unchanged re-checks into cheap 304s.
     Falls back to a stale cached copy, then to the snapshot bundled in the
-    deploy at stats/replays/. `compression` is how the branch stores it: "gz"
+    deploy at stats/replays/, and raises ReplayDataUnreachable when there is
+    nothing to fall back to. `compression` is how the branch stores it: "gz"
     for the JSONs, "xz" for the search databases."""
     bundled = os.path.join(REPLAY_DATA_DIR, filename)
     if not REPLAY_DATA_URL:
@@ -376,63 +406,82 @@ def get_replay_data_file(filename, compression="gz"):
     cached = os.path.join(REPLAY_CACHE_DIR, filename)
     # Sidecar's content is the last ETag; its mtime is the last remote check.
     marker = cached + ".etag"
-    with _replay_fetch_lock(filename):
-        if (
-            os.path.exists(marker)
-            and time.time() - os.path.getmtime(marker) < REPLAY_CACHE_TTL
-        ):
-            if os.path.exists(cached):
-                return cached
-            # Recent check found nothing remote (404); don't re-ask yet.
-            return bundled if os.path.exists(bundled) else None
+    finished = True
+    if not _replay_recently_checked(marker):
+        finished = upstream.refresh(
+            ("replays", filename),
+            lambda: _fetch_replay_data_file(filename, compression, cached, marker),
+            have_copy=os.path.exists(cached),
+        )
+    if os.path.exists(cached):
+        return cached
+    if os.path.exists(bundled):
+        return bundled
+    if _replay_recently_checked(marker):
+        return None  # the answer was a 404: nothing is published
+    raise ReplayDataUnreachable(filename, pending=not finished)
 
-        etag = ""
-        if os.path.exists(marker) and os.path.exists(cached):
-            with open(marker, "r", encoding="utf-8") as f:
-                etag = f.read().strip()
-        headers = {"If-None-Match": etag} if etag else {}
-        status = None
-        tmp = cached + ".tmp"
+
+def _fetch_replay_data_file(filename, compression, cached, marker):
+    """Bring the cached copy up to date. True if GitHub answered."""
+    if _replay_recently_checked(marker):
+        return True  # another visitor's refresh finished just before this one
+    etag = ""
+    if os.path.exists(marker) and os.path.exists(cached):
+        with open(marker, "r", encoding="utf-8") as f:
+            etag = f.read().strip()
+    headers = {"If-None-Match": etag} if etag else {}
+    status = None
+    tmp = cached + ".tmp"
+    try:
+        with requests.get(
+            REPLAY_DATA_URL + filename + "." + compression,
+            headers=headers,
+            stream=True,
+            timeout=(5, 15),
+        ) as resp:
+            status = resp.status_code
+            if status == 200:
+                # Inflating chunk by chunk keeps peak memory at one
+                # chunk rather than the whole file, which matters on a
+                # 512MB dyno.
+                dec = _replay_decompressor(compression)
+                give_up = time.monotonic() + REPLAY_DOWNLOAD_SECONDS
+                with open(tmp, "wb") as f:
+                    for chunk in resp.iter_content(chunk_size=1 << 20):
+                        f.write(dec.decompress(chunk))
+                        if time.monotonic() > give_up:
+                            raise requests.Timeout("download too slow")
+                    if compression == "gz":
+                        f.write(dec.flush())
+                if not dec.eof:
+                    raise zlib.error("truncated %s stream" % compression)
+                os.replace(tmp, cached)
+                with open(marker, "w", encoding="utf-8") as f:
+                    f.write(resp.headers.get("ETag", ""))
+            elif status == 404 and compression == "xz":
+                # This format's database was not built this time. The JSON list
+                # beside it is published either way and is newer than the
+                # database we hold, so go back to reading that.
+                if os.path.exists(cached):
+                    os.remove(cached)
+    except (requests.RequestException, OSError) + _REPLAY_DECOMPRESS_ERRORS:
+        # A failure partway through a 200 leaves status at 200 on purpose,
+        # so the TTL window below still resets: back off and serve the
+        # stale copy instead of re-downloading tens of MB every request.
         try:
-            with requests.get(
-                REPLAY_DATA_URL + filename + "." + compression,
-                headers=headers,
-                stream=True,
-                timeout=(6.1, 120),
-            ) as resp:
-                status = resp.status_code
-                if status == 200:
-                    # Inflating chunk by chunk keeps peak memory at one
-                    # chunk rather than the whole file, which matters on a
-                    # 512MB dyno.
-                    dec = _replay_decompressor(compression)
-                    with open(tmp, "wb") as f:
-                        for chunk in resp.iter_content(chunk_size=1 << 20):
-                            f.write(dec.decompress(chunk))
-                        if compression == "gz":
-                            f.write(dec.flush())
-                    if not dec.eof:
-                        raise zlib.error("truncated %s stream" % compression)
-                    os.replace(tmp, cached)
-                    with open(marker, "w", encoding="utf-8") as f:
-                        f.write(resp.headers.get("ETag", ""))
-        except (requests.RequestException, OSError) + _REPLAY_DECOMPRESS_ERRORS:
-            # A failure partway through a 200 leaves status at 200 on purpose,
-            # so the TTL window below still resets: back off and serve the
-            # stale copy instead of re-downloading tens of MB every request.
-            try:
-                os.remove(tmp)
-            except OSError:
-                pass
-        if status in (200, 304, 404):
-            # Got a definitive answer — start a fresh TTL window.
-            with open(marker, "a", encoding="utf-8"):
-                pass
-            os.utime(marker, None)
-
-        if os.path.exists(cached):
-            return cached
-        return bundled if os.path.exists(bundled) else None
+            os.remove(tmp)
+        except OSError:
+            pass
+        if status == 200 and not os.path.exists(cached):
+            return False  # nothing to serve meanwhile, so try again sooner
+    if status not in (200, 304, 404):
+        return False
+    # Got a definitive answer: start a fresh TTL window.
+    with open(marker, "a", encoding="utf-8"):
+        pass
+    os.utime(marker, None)
+    return True
 
 
 def normalize_format(fmt):
@@ -510,28 +559,46 @@ def get_local_months():
     )
 
 
-@lru_cache(maxsize=1)
-def get_smogon_months():
-    """Fetch and cache the list of available months from Smogon. Returns sorted list."""
-    try:
-        from bs4 import BeautifulSoup as BS
-        resp = requests.get(SMOGON_STATS_URL, timeout=10)
-        if resp.status_code != 200:
-            return []
-        soup = BS(resp.text, "html.parser")
-        months = set()
-        for a in soup.find_all("a", href=True):
-            href = a["href"].strip("/")
-            # Match base months like 2024-06 (not DLC/H suffixes)
-            if re.match(r"\d{4}-\d{2}$", href):
-                months.add(href)
-            # Also include DLC/H variants mapped to their base month
-            elif re.match(r"\d{4}-\d{2}-(DLC[12]|H[12])$", href):
-                months.add(href[:7])
-        return sorted(months)
-    except Exception as e:
-        print(f"Warning: Could not fetch Smogon month list: {e}")
-        return []
+# Smogon's list of months. It used to be read once for the life of the process,
+# so when that one try failed, older months were gone until the next restart.
+SMOGON_MONTHS_TTL = 6 * 3600
+_smogon_months = {"read_at": None, "months": []}
+
+
+def get_smogon_months(needed=False):
+    """Sorted list of the months Smogon has, or [] until it has been reached.
+
+    `needed` is for a page that cannot do anything without it; any other page
+    waits only briefly and shows the local months alone."""
+    read_at = _smogon_months["read_at"]
+    if read_at is None or time.time() - read_at > SMOGON_MONTHS_TTL:
+        upstream.refresh(
+            "months", _fetch_smogon_months,
+            have_copy=bool(_smogon_months["months"]) or not needed,
+            source=upstream.SMOGON,
+        )
+    return _smogon_months["months"]
+
+
+def _fetch_smogon_months():
+    from bs4 import BeautifulSoup as BS
+    resp = requests.get(SMOGON_STATS_URL, timeout=10)
+    if resp.status_code != 200:
+        return False
+    soup = BS(resp.text, "html.parser")
+    months = set()
+    for a in soup.find_all("a", href=True):
+        href = a["href"].strip("/")
+        # Match base months like 2024-06 (not DLC/H suffixes)
+        if re.match(r"\d{4}-\d{2}$", href):
+            months.add(href)
+        # Also include DLC/H variants mapped to their base month
+        elif re.match(r"\d{4}-\d{2}-(DLC[12]|H[12])$", href):
+            months.add(href[:7])
+    if not months:
+        return False
+    _smogon_months.update(read_at=time.time(), months=sorted(months))
+    return True
 
 
 def get_available_months():
@@ -556,56 +623,62 @@ def get_latest_month():
 
 
 def is_local_month(month):
-    """Check if a month has locally split data."""
-    return os.path.isdir(os.path.join(DATA_DIRECTORY, month))
+    """Check if a month has locally split data. The month can come from the
+    address bar, so it has to look like one: ".." is a folder too."""
+    return mobile_api.is_month(month) and os.path.isdir(os.path.join(DATA_DIRECTORY, month))
+
+
+def _month_path(month, *parts):
+    """Path to something in a local month's folder, or None if a part, which
+    can come from the address bar, would lead out of it."""
+    if not all(mobile_api.safe_segment(part) for part in parts):
+        return None
+    return os.path.join(DATA_DIRECTORY, month, *parts)
 
 
 # Cache max 2 entries (one format at two ratings): each parsed chaos dict is
 # 17-40 MB, so a bigger cache risks the 512 MB dyno quota when crawlers walk
-# old months. A hand-rolled cache instead of lru_cache so hits never wait on
-# the fetch locks below.
+# old months. upstream.MAX_RUNNING keeps it to two downloads and parses at once
+# for the same reason, and visitors who want the same file share one.
 _remote_format_cache = OrderedDict()
 _remote_format_cache_lock = threading.Lock()
 REMOTE_FORMAT_CACHE_MAX = 2
-# Striped fetch locks: at most len(stripes) downloads+parses run at once, and
-# identical concurrent requests share one fetch instead of each holding a
-# 30 MB decompressed body + parsed dict (8 crawler threads doing that
-# simultaneously is what breached the dyno quota).
-_remote_fetch_stripes = [threading.Lock() for _ in range(2)]
-# Give up rather than queue indefinitely: a burst of old-month requests must
-# not pin all 8 gunicorn threads behind ~5s fetches (that starves fast
-# requests into H18/H27 interruptions). Long enough for ~2 queued fetches.
-REMOTE_FETCH_WAIT_SECONDS = 12
 
 
 def fetch_remote_format_data(month, format_code, rating):
     """Fetch a full format JSON from Smogon and return its data dict. Cached.
 
-    Returns None (uncached, so a later retry can succeed) when the fetch
-    stripes stay contended past REMOTE_FETCH_WAIT_SECONDS.
+    None when Smogon has no such month, format or rating, which its own lists
+    say without asking for the file, or when it could not be had in time.
     """
     key = (month, format_code, rating)
-    with _remote_format_cache_lock:
-        if key in _remote_format_cache:
+
+    def cached():
+        with _remote_format_cache_lock:
+            if key not in _remote_format_cache:
+                return None
             _remote_format_cache.move_to_end(key)
             return _remote_format_cache[key]
-    stripe = _remote_fetch_stripes[hash(key) % len(_remote_fetch_stripes)]
-    if not stripe.acquire(timeout=REMOTE_FETCH_WAIT_SECONDS):
-        return None
-    try:
-        # Re-check: another thread may have fetched this key while we waited.
-        with _remote_format_cache_lock:
-            if key in _remote_format_cache:
-                _remote_format_cache.move_to_end(key)
-                return _remote_format_cache[key]
-        data = _fetch_remote_format_data(month, format_code, rating)
-        # Failures cache as None too, so bad URLs don't hammer Smogon.
-        with _remote_format_cache_lock:
-            _remote_format_cache[key] = data
-            while len(_remote_format_cache) > REMOTE_FORMAT_CACHE_MAX:
-                _remote_format_cache.popitem(last=False)
-    finally:
-        stripe.release()
+
+    data = cached()
+    if data is None and rating in get_remote_formats_for_month(month).get(format_code, ()):
+        # Kept here as well as in the cache: with two entries, another file can
+        # push this one out before the visitor who waited for it reads it.
+        fetched = []
+
+        def fetch():
+            found = _fetch_remote_format_data(month, format_code, rating)
+            if found is None:
+                return False
+            fetched.append(found)
+            with _remote_format_cache_lock:
+                _remote_format_cache[key] = found
+                while len(_remote_format_cache) > REMOTE_FORMAT_CACHE_MAX:
+                    _remote_format_cache.popitem(last=False)
+            return True
+
+        upstream.refresh(("month file", key), fetch, have_copy=False, source=upstream.SMOGON)
+        data = fetched[0] if fetched else cached()
     return data
 
 
@@ -620,6 +693,8 @@ def _fetch_remote_format_data(month, format_code, rating):
                 raw = gzip.decompress(resp.content)
                 data = json.loads(raw.decode("utf-8"))
                 return data
+        except (requests.Timeout, requests.ConnectionError):
+            return None  # Smogon is not answering: nine more tries won't help
         except Exception:
             continue
     # Fallback: try uncompressed
@@ -629,42 +704,72 @@ def _fetch_remote_format_data(month, format_code, rating):
             resp = requests.get(url, timeout=15)
             if resp.status_code == 200:
                 return json.loads(resp.text)
+        except (requests.Timeout, requests.ConnectionError):
+            return None
         except Exception:
             continue
     return None
 
 
-@lru_cache(maxsize=6)
+# The formats of the last few remote months looked at: {month: {format: [ratings]}}
+_remote_formats = OrderedDict()
+_remote_formats_lock = threading.Lock()
+REMOTE_MONTHS_MAX = 6
+
+
 def get_remote_formats_for_month(month):
-    """Fetch the list of available formats and ratings for a remote month. Returns dict {format_code: [ratings]}."""
+    """The formats and ratings Smogon has for a month: {format_code: [ratings]}.
+    {} for a month it does not list, without asking it for one."""
+    def cached():
+        with _remote_formats_lock:
+            if month in _remote_formats:
+                _remote_formats.move_to_end(month)
+            return _remote_formats.get(month)
+
+    formats = cached()
+    if formats is None:
+        if not mobile_api.is_month(month) or month not in get_smogon_months(needed=True):
+            return {}
+        upstream.refresh(
+            ("month", month), lambda: _fetch_remote_formats(month),
+            have_copy=False, source=upstream.SMOGON,
+        )
+        formats = cached()
+    return formats or {}
+
+
+def _fetch_remote_formats(month):
     from bs4 import BeautifulSoup as BS
     suffixes = ["", "-DLC1", "-DLC2", "-H1", "-H2"]
+    formats = {}
     for suffix in suffixes:
         url = f"{SMOGON_STATS_URL}{month}{suffix}/chaos/"
-        try:
-            resp = requests.get(url, timeout=10)
-            if resp.status_code != 200:
-                continue
-            soup = BS(resp.text, "html.parser")
-            formats = {}
-            for a in soup.find_all("a", href=True):
-                href = a["href"]
-                # Smogon serves these gzipped; some months still carry plain
-                # JSON too, so accept either and dedupe the ratings.
-                name = href[:-3] if href.endswith(".gz") else href
-                if name.endswith(".json"):
-                    # Parse "gen9ou-0.json" -> format_code="gen9ou", rating="0"
-                    name = name.rsplit(".", 1)[0]
-                    parts = name.rsplit("-", 1)
-                    if len(parts) == 2 and parts[1].isdigit():
-                        fmt, rat = parts
-                        formats.setdefault(fmt, set()).add(rat)
-            for fmt in formats:
-                formats[fmt] = sorted(formats[fmt], key=int)
-            return formats
-        except Exception:
+        resp = requests.get(url, timeout=10)
+        if resp.status_code == 404:
             continue
-    return {}
+        if resp.status_code != 200:
+            return False
+        soup = BS(resp.text, "html.parser")
+        for a in soup.find_all("a", href=True):
+            href = a["href"]
+            # Smogon serves these gzipped; some months still carry plain
+            # JSON too, so accept either and dedupe the ratings.
+            name = href[:-3] if href.endswith(".gz") else href
+            if name.endswith(".json"):
+                # Parse "gen9ou-0.json" -> format_code="gen9ou", rating="0"
+                name = name.rsplit(".", 1)[0]
+                parts = name.rsplit("-", 1)
+                if len(parts) == 2 and parts[1].isdigit():
+                    fmt, rat = parts
+                    formats.setdefault(fmt, set()).add(rat)
+        for fmt in formats:
+            formats[fmt] = sorted(formats[fmt], key=int)
+        break
+    with _remote_formats_lock:
+        _remote_formats[month] = formats
+        while len(_remote_formats) > REMOTE_MONTHS_MAX:
+            _remote_formats.popitem(last=False)
+    return True
 
 
 def fetch_index_data(format_code, rating, month=None):
@@ -673,8 +778,8 @@ def fetch_index_data(format_code, rating, month=None):
         month = get_latest_month()
     # Try local first
     if is_local_month(month):
-        file_path = os.path.join(DATA_DIRECTORY, month, format_code, str(rating), "_index.json")
-        data = load_data_file(file_path)
+        file_path = _month_path(month, format_code, str(rating), "_index.json")
+        data = load_data_file(file_path) if file_path else None
         if data:
             # Smogon writes "usage": null where no battle carried any weight at
             # the cutoff (2026-09 gen9monocolor 1760: one battle, all 12 null),
@@ -740,8 +845,8 @@ def fetch_pokemon_data(format_code, rating, pokemon_name, month=None):
         month = get_latest_month()
     # Try local first
     if is_local_month(month):
-        file_path = os.path.join(DATA_DIRECTORY, month, format_code, str(rating), f"{pokemon_name}.json")
-        data = load_data_file(file_path)
+        file_path = _month_path(month, format_code, str(rating), f"{pokemon_name}.json")
+        data = load_data_file(file_path) if file_path else None
         if data:
             return fix_no_ability(format_code, pokemon_name, data)
     # Fall back to remote (the full format is already cached by fetch_remote_format_data)
@@ -781,8 +886,8 @@ def get_valid_rating_thresholds(format_code, month=None):
         month = get_latest_month()
     # Try local first
     if is_local_month(month):
-        format_dir = os.path.join(DATA_DIRECTORY, month, format_code)
-        if os.path.isdir(format_dir):
+        format_dir = _month_path(month, format_code)
+        if format_dir and os.path.isdir(format_dir):
             return sorted(
                 [d for d in os.listdir(format_dir) if d.isdigit()],
                 key=int,
@@ -1239,9 +1344,12 @@ def _champions_cache_read(key, allow_stale=False):
 
 
 def _champions_cache_write(key, data):
+    # Renamed into place: a visitor can be reading the old copy meanwhile.
+    path = _champions_cache_path(key)
     try:
-        with open(_champions_cache_path(key), "w", encoding="utf-8") as f:
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
             json.dump(data, f)
+        os.replace(path + ".tmp", path)
     except Exception:
         pass
 
@@ -1264,51 +1372,54 @@ def champions_data_get(path, cache_key, cache_missing=True):
     cached = _champions_cache_read(cache_key)
     if cached is not None:
         return cached
+    _refresh_champions(path, cache_key, cache_missing)
+    return _champions_cache_read(cache_key, allow_stale=True)
 
+
+def _refresh_champions(path, cache_key, cache_missing=True):
+    upstream.refresh(
+        ("champions", cache_key),
+        lambda: _fetch_champions(path, cache_key, cache_missing),
+        have_copy=os.path.exists(_champions_cache_path(cache_key)),
+    )
+
+
+def _fetch_champions(path, cache_key, cache_missing):
+    """Bring a cached capture file up to date. True if GitHub answered."""
+    cached = _champions_cache_path(cache_key)
     # Sidecar: its contents are the last ETag, its mtime the last check.
-    marker = _champions_cache_path(cache_key) + ".etag"
+    marker = cached + ".etag"
     etag = ""
-    if os.path.exists(marker):
+    if os.path.exists(marker) and os.path.exists(cached):
         try:
             with open(marker, "r", encoding="utf-8") as f:
                 etag = f.read().strip()
         except Exception:
             etag = ""
 
-    data = None
-    try:
-        resp = requests.get(
-            CHAMPIONS_DATA_URL + path,
-            timeout=20,
-            headers={
-                "User-Agent": "MunchStats (+https://munchstats.com)",
-                **({"If-None-Match": etag} if etag else {}),
-            },
-        )
-        if resp.status_code == 304:
-            # Unchanged. Refresh the cached copy's mtime so it counts as fresh
-            # again, and serve it without having downloaded a byte of body.
-            stale = _champions_cache_read(cache_key, allow_stale=True)
-            if stale is not None:
-                _champions_cache_write(cache_key, stale)
-                return stale
-        elif resp.status_code == 200:
-            data = resp.json()
-            new_etag = resp.headers.get("ETag", "")
-            if new_etag:
-                try:
-                    with open(marker, "w", encoding="utf-8") as f:
-                        f.write(new_etag)
-                except Exception:
-                    pass
-        elif resp.status_code == 404 and cache_missing:
-            data = {}
-    except Exception:
-        pass
-    if data is not None:
-        _champions_cache_write(cache_key, data)
-        return data
-    return _champions_cache_read(cache_key, allow_stale=True)
+    resp = requests.get(
+        CHAMPIONS_DATA_URL + path,
+        timeout=(5, 10),
+        headers={
+            "User-Agent": "MunchStats (+https://munchstats.com)",
+            **({"If-None-Match": etag} if etag else {}),
+        },
+    )
+    if resp.status_code == 304:
+        # Unchanged: the copy we have counts as fresh again.
+        os.utime(cached, None)
+        return True
+    if resp.status_code == 200:
+        _champions_cache_write(cache_key, resp.json())
+        new_etag = resp.headers.get("ETag", "")
+        if new_etag:
+            with open(marker, "w", encoding="utf-8") as f:
+                f.write(new_etag)
+        return True
+    if resp.status_code == 404 and cache_missing:
+        _champions_cache_write(cache_key, {})
+        return True
+    return False
 
 
 _champions_static_mem = None
@@ -1334,14 +1445,13 @@ _champions_index_mem = {"mtime": None, "index": None}
 def get_champions_index():
     """Return the parsed Champions index dict (memoized on the cache file mtime)."""
     path = _champions_cache_path("index")
-    if (
-        _champions_index_mem["index"] is not None
-        and os.path.exists(path)
-        and (time.time() - os.path.getmtime(path)) <= CHAMPIONS_CACHE_TTL
-        and _champions_index_mem["mtime"] == os.path.getmtime(path)
-    ):
+    mtime = os.path.getmtime(path) if os.path.exists(path) else None
+    if mtime is None or time.time() - mtime > CHAMPIONS_CACHE_TTL:
+        _refresh_champions("index.json", "index", cache_missing=False)
+        mtime = os.path.getmtime(path) if os.path.exists(path) else None
+    if _champions_index_mem["index"] is not None and _champions_index_mem["mtime"] == mtime:
         return _champions_index_mem["index"]
-    data = champions_data_get("index.json", "index", cache_missing=False)
+    data = _champions_cache_read("index", allow_stale=True)
     # The published index carries usage only -- ranks per format. Types, base
     # stats and movepools come from the bundled static file, keyed on
     # showdownId, so a Pokémon missing from one still renders from the other
@@ -1359,7 +1469,6 @@ def get_champions_index():
                     summary.setdefault(field, s[field])
     if not data:
         return None
-    mtime = os.path.getmtime(path) if os.path.exists(path) else time.time()
     _champions_index_mem.update({"mtime": mtime, "index": data})
     return data
 
@@ -2587,7 +2696,12 @@ def champions_page(fmt="doubles", pokemon_name=""):
         return redirect(url_for("champions_page", fmt="doubles"))
     data = compile_champions_page_data(format_code, pokemon_name)
     if data is None:
-        return redirect(url_for("champions_page", fmt="doubles"))
+        # No capture to show, which is a restart while GitHub is out of reach.
+        # The ladder pages come with the deploy, so they still work; this page
+        # would only send the visitor back to itself.
+        return redirect(url_for(
+            "display_pokemon_page", format_code=DEFAULT_META, rating_threshold="0",
+        ))
     # Redirect to the canonical URL when the Pokémon was defaulted/corrected.
     # Not on the homepage, which renders this format in place at "/".
     if request.path != "/" and data["selected_pokemon"] != pokemon_name:
@@ -3630,7 +3744,10 @@ _bot_players = {"key": None, "ids": frozenset()}
 def get_bot_players():
     """The bot userids, empty if the list has not been published yet -- which
     leaves the filter a no-op rather than breaking search."""
-    filepath = get_replay_data_file("bot-players.json")
+    try:
+        filepath = get_replay_data_file("bot-players.json")
+    except ReplayDataUnreachable:
+        return _bot_players["ids"]
     if not filepath:
         return frozenset()
     try:
@@ -3706,12 +3823,26 @@ def usage_scores(teams, usage):
     return [round(sum(_team_list_usage_of(p, usage) for p in team), 2) for team in teams]
 
 
+def _is_replay_format(fmt):
+    """Whether there can be replays for it: one of ours, or one the deploy has a
+    list for. Anything else is not worth asking GitHub about."""
+    return bool(re.fullmatch(r"[a-z0-9]+", fmt or "")) and (
+        fmt in REPLAY_FORMATS
+        or os.path.exists(os.path.join(REPLAY_DATA_DIR, f"search-replays-list-{fmt}.json"))
+    )
+
+
 def _replay_db_file(fmt):
     """The format's search database (replay_db.py), or None when none is
     published or this Python cannot read one; callers then read the JSON."""
     if lzma is None or not replay_db.AVAILABLE:
         return None
-    return get_replay_data_file(replay_db.db_filename(fmt), compression="xz")
+    try:
+        return get_replay_data_file(replay_db.db_filename(fmt), compression="xz")
+    except ReplayDataUnreachable as e:
+        if e.pending:
+            raise  # on its way: fetching the much larger JSON too won't be quicker
+        return None
 
 
 _replay_db_warned = set()
@@ -3778,7 +3909,7 @@ def find_replays(poke_search, meta, replay_total=100, filters=None):
 
     # meta comes from query args; restrict to slug characters since it is
     # interpolated into a cache path and a fetch URL.
-    if not re.fullmatch(r"[a-z0-9]+", meta or ""):
+    if not _is_replay_format(meta):
         return []
 
     # Resolved once per search, not per replay: the list is fetched like any
@@ -3920,7 +4051,7 @@ def _team_records(stack, format_name, poke_filter, filter_all_pokemon):
 def stream_team_rankings(format_name, poke_filter=None, filter_all_pokemon=True, limit=50):
     """The first `limit` ranked teams with the Pokemon in poke_filter, from the
     search database or the JSON as _team_records finds them."""
-    if not re.fullmatch(r"[a-z0-9]+", format_name or ""):
+    if not _is_replay_format(format_name):
         return []
 
     results = []
@@ -3968,9 +4099,8 @@ def get_default_replays():
     filepath = _replay_db_file(fmt) or get_replay_data_file(f"search-replays-list-{fmt}.json")
     if not filepath:
         return []
-    bots = get_replay_data_file("bot-players.json")
-    key = (filepath, os.path.getmtime(filepath),
-           os.path.getmtime(bots) if bots else 0)
+    get_bot_players()
+    key = (filepath, os.path.getmtime(filepath), _bot_players["key"])
     if _default_replays["key"] != key:
         _default_replays["data"] = find_replays("", REPLAY_FORMATS[0])
         _default_replays["key"] = key
@@ -3979,7 +4109,14 @@ def get_default_replays():
 
 # Prefetch in the background after (re)start so the first /replays/ visitor
 # doesn't wait on the download (tens of MB once decompressed).
-threading.Thread(target=get_default_replays, daemon=True).start()
+def _prefetch_default_replays():
+    try:
+        get_default_replays()
+    except ReplayDataUnreachable:
+        pass  # the first visitor asks again
+
+
+threading.Thread(target=_prefetch_default_replays, daemon=True).start()
 
 
 def _tools_chrome():
@@ -4836,6 +4973,9 @@ def community_ev_spreads(format_code, pokemon_name):
 
     fetched = []
     if teams:
+        # All of these pastes are in one file. Ask for it here, where the wait
+        # for it is limited, not in the pool's threads, where it is not.
+        vgcpastes.published_pastes(repo_id)
         with ThreadPoolExecutor(max_workers=EV_CORPUS_WORKERS) as pool:
             fetched = [r for r in pool.map(fetch, teams) if r and r[1]]
 
@@ -6796,23 +6936,56 @@ def contact_form_enabled():
     )
 
 
+# Cloudflare's addresses, from https://www.cloudflare.com/ips/ (read 2026-12-31;
+# they change every few years). If one is missing here, visitors who come through
+# it share one limit, so the form turns some away rather than letting more in.
+CLOUDFLARE_NETWORKS = [ipaddress.ip_network(n) for n in (
+    "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22",
+    "141.101.64.0/18", "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20",
+    "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13",
+    "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+    "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32",
+    "2405:8100::/32", "2a06:98c0::/29", "2c0f:f248::/32",
+)]
+
+
+def _parse_ip(text):
+    """The address in a header value, or None if it is not one."""
+    try:
+        ip = ipaddress.ip_address((text or "").strip())
+    except ValueError:
+        return None
+    return getattr(ip, "ipv4_mapped", None) or ip
+
+
 def _contact_client_ip():
-    # Cloudflare fronts munchstats.com and passes the real client IP in
-    # CF-Connecting-IP, which it overwrites at the edge (so it can't be
-    # spoofed). Don't read X-Forwarded-For here: Heroku's router appends
-    # the *Cloudflare edge node's* IP to whatever CF sent, and that node
-    # rotates per connection -- taking the last entry handed every
-    # submission a fresh key and silently disabled the rate limiter.
-    cf_ip = request.headers.get("CF-Connecting-IP", "").strip()
-    if cf_ip:
-        return cf_ip
-    # No Cloudflare in the path (local dev, or a direct hit on the Heroku
-    # app URL): there the router really does append the true client IP,
-    # so the last X-Forwarded-For entry is the one a client can't spoof.
+    """The address of whoever is sending the form, as far as it can be trusted.
+
+    Cloudflare fronts munchstats.com and passes the visitor's address in
+    CF-Connecting-IP. But the Heroku address of the app stays reachable beside
+    it, and there anyone can send that header with any address in it, a new one
+    for every message. So it only counts when the request came from Cloudflare.
+    Who it came from is the last entry of X-Forwarded-For: Heroku's router adds
+    that one itself. (Don't use that entry for a visitor who did come through
+    Cloudflare: it is one of their servers, a different one each time.)"""
     forwarded = request.headers.get("X-Forwarded-For", "")
-    if forwarded:
-        return forwarded.split(",")[-1].strip()
-    return request.remote_addr or "unknown"
+    sender = _parse_ip(forwarded.split(",")[-1]) or _parse_ip(request.remote_addr)
+    if sender is None:
+        return "unknown"
+    if any(sender in network for network in CLOUDFLARE_NETWORKS):
+        visitor = _parse_ip(request.headers.get("CF-Connecting-IP"))
+        if visitor is not None:
+            return str(visitor)
+    return str(sender)
+
+
+def _contact_rate_key(ip):
+    """What the limit counts by. An IPv6 connection is given a whole block of
+    addresses (a /64) and can send from any of them, so the block counts as one."""
+    address = _parse_ip(ip)
+    if address is not None and address.version == 6:
+        return str(ipaddress.ip_network((address, 64), strict=False))
+    return ip
 
 
 def _contact_rate_expire_in(seconds):
@@ -6883,7 +7056,7 @@ def _inbox_form_error():
     error to show, or None when the submission may go out. Run it after a
     form's own checks, so a typo doesn't use up one of the hour's sends."""
     ip = _contact_client_ip()
-    if _contact_rate_limited(ip):
+    if _contact_rate_limited(_contact_rate_key(ip)):
         return gettext("Too many messages from this connection. Please try again later.")
     if not _verify_turnstile(request.form.get("cf-turnstile-response", ""), ip):
         return gettext("Captcha verification failed. Please try again.")
@@ -7003,6 +7176,19 @@ def app_page():
 @app.errorhandler(404)
 def page_not_found(e):
     return render_template("404.html"), 404
+
+
+@app.errorhandler(413)
+def request_too_large(e):
+    if request.path.startswith("/api/"):
+        return jsonify({"error": "That paste is too long to import."}), 413
+    return e
+
+
+@app.errorhandler(ReplayDataUnreachable)
+def replay_data_unreachable(e):
+    """Say so, instead of answering that no replays were found."""
+    return jsonify({"error": "Replay data can't be reached right now."}), 503
 
 
 @app.errorhandler(500)

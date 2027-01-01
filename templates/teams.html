@@ -750,7 +750,8 @@
   function esc(text) {
     var div = document.createElement('div');
     div.textContent = text;
-    return div.innerHTML;
+    // innerHTML leaves quotes alone, and most of these end up in title="...".
+    return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
   function spriteHtml(sprite, title) {

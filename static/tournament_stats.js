@@ -8,7 +8,8 @@ $(document).ready(function () {
     if (!button) return;
     var tooltipText = button.getAttribute("data-tooltip");
     if (tooltipText) {
-      tooltip.innerHTML = tooltipText.replace(/(?:\r\n|\r|\n)/g, "<br>");
+      // getAttribute has undone the attribute's own escaping.
+      tooltip.innerHTML = escapeAttr(tooltipText).replace(/(?:\r\n|\r|\n)/g, "<br>");
       tooltip.style.display = "block";
     }
   });
@@ -245,8 +246,8 @@ $(document).ready(function () {
     // Update types
     var typesHtml = "";
     if (data.pokemon_types) {
-      data.pokemon_types.forEach(function (t) {
-        typesHtml += '<div class="type-' + t + '">' + t + '</div>';
+      data.pokemon_types.forEach(function (type) {
+        typesHtml += '<div class="type-' + escapeAttr(type) + '">' + escapeAttr(type) + '</div>';
       });
     }
     $("#info-types").html(typesHtml);
@@ -291,10 +292,10 @@ $(document).ready(function () {
     var pokemonHtml = "";
     data.pokemon_names.forEach(function (p) {
       var bgPos = (p[2][1] * -40) + "px " + (p[2][0] * -30) + "px";
-      pokemonHtml += '<li><button type="button" onclick="selectPokemon(\'' +
-        p[0].replace(/'/g, "\\'") + '\')" class="pokemon-button" style="padding: 2px 8px;">' +
+      pokemonHtml += '<li><button type="button" onclick="selectPokemon(' +
+        jsArg(p[0]) + ')" class="pokemon-button" style="padding: 2px 8px;">' +
         '<div class="image-pokemon" style="background-position: ' + bgPos + ';">' +
-        '<span class="left-text" style="padding-left: 48px;">' + p[0] + '</span>' +
+        '<span class="left-text" style="padding-left: 48px;">' + escapeAttr(p[0]) + '</span>' +
         '</div><span class="right-text">' + p[1] + '%</span></button></li>';
     });
     $("#pokemon-list").html(pokemonHtml);
@@ -345,16 +346,16 @@ $(document).ready(function () {
         html += '<li><button type="button" class="export-button has-tooltip" data-tooltip="' +
           escapeAttr(entry[2]) + '"' + exportAttr + '>' +
           '<div class="image-item" style="background-position: ' + itemBg + ';">' +
-          '<span class="left-text" style="padding-left: 32px;">' + entry[0] + '</span></div>' +
+          '<span class="left-text" style="padding-left: 32px;">' + escapeAttr(entry[0]) + '</span></div>' +
           '<span class="right-text">' + entry[1] + '%</span></button></li>';
       } else if (type === "tera") {
         html += '<li><button type="button" class="export-button"' + exportAttr + '>' +
-          '<span class="type-' + entry[0] + '">' + entry[0] + '</span>' +
+          '<span class="type-' + escapeAttr(entry[0]) + '">' + escapeAttr(entry[0]) + '</span>' +
           '<span class="right-text">' + entry[1] + '%</span></button></li>';
       } else {
         var tooltipAttr = entry.length > 2 ? ' has-tooltip" data-tooltip="' + escapeAttr(entry[2]) : '';
         html += '<li><button type="button" class="export-button' + tooltipAttr + '"' + exportAttr + '>' +
-          '<span class="left-text">' + entry[0] + '</span>' +
+          '<span class="left-text">' + escapeAttr(entry[0]) + '</span>' +
           '<span class="right-text">' + entry[1] + '%</span></button></li>';
       }
     });
@@ -375,13 +376,13 @@ $(document).ready(function () {
       return;
     }
     var html = "<ul>";
-    teammatesList.forEach(function (t) {
-      var bgPos = (t[2][1] * -40) + "px " + (t[2][0] * -30) + "px";
-      html += '<li><button type="button" onclick="selectPokemon(\'' +
-        t[0].replace(/'/g, "\\'") + '\')" class="pokemon-button" style="padding: 2px 8px;">' +
+    teammatesList.forEach(function (mate) {
+      var bgPos = (mate[2][1] * -40) + "px " + (mate[2][0] * -30) + "px";
+      html += '<li><button type="button" onclick="selectPokemon(' +
+        jsArg(mate[0]) + ')" class="pokemon-button" style="padding: 2px 8px;">' +
         '<div class="image-pokemon" style="background-position: ' + bgPos + ';">' +
-        '<span class="left-text" style="padding-left: 48px;">' + t[0] + '</span></div>' +
-        '<span class="right-text">' + t[1] + '%</span></button></li>';
+        '<span class="left-text" style="padding-left: 48px;">' + escapeAttr(mate[0]) + '</span></div>' +
+        '<span class="right-text">' + mate[1] + '%</span></button></li>';
     });
     html += "</ul>";
     container.html(html);
@@ -392,6 +393,13 @@ $(document).ready(function () {
     return String(str).replace(/&/g, "&amp;").replace(/"/g, "&quot;")
               .replace(/'/g, "&#39;")
               .replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  // A name inside an onclick="..." handler: written as a JavaScript string,
+  // then escaped for the attribute, since the browser undoes them in the
+  // opposite order. The names come from other sites' decklists.
+  function jsArg(name) {
+    return escapeAttr(JSON.stringify(String(name)));
   }
 
   // export-data attributes hold JSON; values like "King's Rock" must not
@@ -927,7 +935,7 @@ $(document).ready(function () {
 
   // ========== EVENTS BROWSER (individual Limitless tournaments) ==========
   function eventCard(ev) {
-    return '<div class="team-card" onclick="selectEvent(\'' + escapeAttr(ev.id) + '\')">' +
+    return '<div class="team-card" onclick="selectEvent(' + jsArg(ev.id) + ')">' +
       '<span class="event-date">' + escapeAttr((ev.date || "").slice(0, 10)) + '</span>' +
       '<span class="team-player" style="flex: 1;">' + escapeAttr(ev.name || "") + '</span>' +
       '<span class="team-record">' + (ev.players || 0) + ' ' + t("players") + '</span>' +
@@ -978,14 +986,6 @@ $(document).ready(function () {
   // ========== TOURNAMENT OVERVIEW (official events) ==========
   // Per-stage top-10 usage (Day 1 / Day 2 / Top Cut) with the usage
   // delta vs the previous stage, plus the biggest movers per transition.
-  // For onclick='selectPokemon(...)' handlers: Pokemon names carry no
-  // HTML metacharacters, but apostrophes (Sirfetch'd) must be escaped
-  // for the JS string, not HTML-escaped (entities would decode back to
-  // raw quotes before the JS parses).
-  function ovName(name) {
-    return String(name).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-  }
-
   function ovMonCell(row) {
     var bg = (row.sprite[1] * -40) + "px " + (row.sprite[0] * -30) + "px";
     return '<td class="mon-cell"><span class="ov-sprite" style="background-position: ' +
@@ -1017,7 +1017,7 @@ $(document).ready(function () {
         t(stage.total_teams === 1 ? "team" : "teams") + '</p>';
       html += '<table><tr><th class="mon-col">' + t("Pokemon") + '</th><th>' + t("Usage") + '</th><th>Δ</th></tr>';
       stage.rows.forEach(function (row) {
-        html += '<tr class="ov-row" onclick="selectPokemon(\'' + ovName(row.name) + '\')">';
+        html += '<tr class="ov-row" onclick="selectPokemon(' + jsArg(row.name) + ')">';
         html += ovMonCell(row);
         html += '<td>' + row.usage_pct.toFixed(1) + '%</td>';
         html += ovDelta(row.delta);
@@ -1035,7 +1035,7 @@ $(document).ready(function () {
         html += '<div class="ov-panel"><h3>' + escapeAttr(transition.label.split(" → ").map(function (s) { return t(s); }).join(" → ")) + '</h3>';
         html += '<table><tr><th class="mon-col">' + t("Pokemon") + '</th><th>' + t("From") + '</th><th>' + t("To") + '</th><th>Δ</th></tr>';
         transition.gains.concat(transition.drops).forEach(function (row) {
-          html += '<tr class="ov-row" onclick="selectPokemon(\'' + ovName(row.name) + '\')">';
+          html += '<tr class="ov-row" onclick="selectPokemon(' + jsArg(row.name) + ')">';
           html += ovMonCell(row);
           html += '<td class="ov-dim">' + row.prev_pct.toFixed(1) + '%</td>';
           html += '<td>' + row.usage_pct.toFixed(1) + '%</td>';

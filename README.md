@@ -75,7 +75,7 @@ Everything is set through environment variables, and all of them are optional. A
 | Champions in-game data | Captured in-game by a separate tool | `champions-data` branch |
 | Android app packs | All of the above | `mobile-packs` branch |
 
-Data that updates on a schedule lives on its own branch, so updates don't trigger a deploy or grow the deployed app. The site reads those branches through `raw.githubusercontent.com` and keeps what it reads in `cache/`, which is safe to delete.
+Data that updates on a schedule lives on its own branch, so updates don't trigger a deploy or grow the deployed app. The site reads those branches through `raw.githubusercontent.com` and keeps what it reads in `cache/`, which is safe to delete. When a source is slow or down, pages keep showing the copy in `cache/`, and the site asks again two minutes later.
 
 ### Monthly update
 
@@ -159,6 +159,9 @@ pybabel compile -d translations
 - Most pages extend `templates/base.html`. `about.html`, `privacy.html`, `watch.html` and the error pages are standalone.
 - Link static files with `asset_url('file.js')`, not `url_for('static', ...)`. It adds a hash of the file's contents, so browsers can cache files for a year and still get changes right away.
 - Third-party libraries are kept in `static/vendor/`. Nothing is loaded from a CDN.
+- When a page needs newer data from another site, fetch it through `refresh()` in `munchstats/upstream.py`. It limits how long a visitor waits, so a slow source can't hold all 8 threads.
+- Names from other sites (players, items, moves) can contain HTML. Escape them in scripts with the `esc()` or `escapeAttr()` already in the file, and use `jsArg()` inside an `onclick`.
+- `CLOUDFLARE_NETWORKS` in `app.py` lists Cloudflare's addresses, and the contact form limit depends on it. If [Cloudflare's list](https://www.cloudflare.com/ips/) changes, update it.
 - Unknown paths return 200 through the `/<format_code>/` route, so check page content rather than status codes when testing.
 
 ## Android app API

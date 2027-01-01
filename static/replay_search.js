@@ -193,7 +193,7 @@ $(document).ready(function() {
                 li_item += '<div class="team-container' + gamesClass + '">';
             } else {
                 var replayTitle = encodeURIComponent(replay[3][0] + ' vs ' + replay[3][1]);
-                li_item += '<button class="team-container' + gamesClass + '" data-replay-id="' + replay[0] + '" data-replay-title="' + replayTitle + '">';
+                li_item += '<button class="team-container' + gamesClass + '" data-replay-id="' + esc(replay[0]) + '" data-replay-title="' + replayTitle + '">';
             }
 
             // Col 1: Rating
@@ -202,7 +202,7 @@ $(document).ready(function() {
             // Col 2: Player 1
             var p1Win = winnerIdx === 1;
             li_item += '<div class="grid-item player-cell">';
-            li_item += '<div class="player-name">' + replay[3][0] + (p1Win ? '<span class="winner-badge">' + t('W') + '</span>' : '') + '</div>';
+            li_item += '<div class="player-name">' + esc(replay[3][0]) + (p1Win ? '<span class="winner-badge">' + t('W') + '</span>' : '') + '</div>';
             li_item += '<div class="sprite-container">' + p1Sprites + '</div>';
             if (showUsageScore) {
                 li_item += '<div class="usage-score">' + t('Usage') + ': ' + parseFloat(replay[7][0]).toFixed(2) + '</div>';
@@ -212,7 +212,7 @@ $(document).ready(function() {
             // Col 3: Player 2
             var p2Win = winnerIdx === 2;
             li_item += '<div class="grid-item player-cell">';
-            li_item += '<div class="player-name">' + replay[3][1] + (p2Win ? '<span class="winner-badge">' + t('W') + '</span>' : '') + '</div>';
+            li_item += '<div class="player-name">' + esc(replay[3][1]) + (p2Win ? '<span class="winner-badge">' + t('W') + '</span>' : '') + '</div>';
             li_item += '<div class="sprite-container">' + p2Sprites + '</div>';
             if (showUsageScore) {
                 li_item += '<div class="usage-score">' + t('Usage') + ': ' + parseFloat(replay[7][1]).toFixed(2) + '</div>';
@@ -235,7 +235,7 @@ $(document).ready(function() {
                     var bo3TitleAttr = encodeURIComponent(bo3Title);
                     for (var gi = 0; gi < 3; gi++) {
                         if (replay[8][gi] != "") {
-                            li_item += '<button class="game-btn bo3-game-btn" data-replay-id="' + replay[8][gi] + '" data-bo3="' + bo3Attr + '" data-bo3-title="' + bo3TitleAttr + '" data-game-index="' + gi + '">' + t('Game') + ' ' + (gi + 1) + '</button>';
+                            li_item += '<button class="game-btn bo3-game-btn" data-replay-id="' + esc(replay[8][gi]) + '" data-bo3="' + bo3Attr + '" data-bo3-title="' + bo3TitleAttr + '" data-game-index="' + gi + '">' + t('Game') + ' ' + (gi + 1) + '</button>';
                         } else {
                             li_item += '<button class="game-btn disabled"><s>' + t('Game') + ' ' + (gi + 1) + '</s></button>';
                         }
@@ -255,6 +255,12 @@ $(document).ready(function() {
             li_item += '</li>';
             $('#replays-list').append(li_item);
         });
+    }
+
+    // Player names are whatever a player typed on Showdown, < and " included.
+    function esc(text) {
+        return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     function spriteHTML(index, brought) {
@@ -312,7 +318,7 @@ $(document).ready(function() {
 
             var namesHtml = '';
             for (var i = 0; i < team.team.length; i++) {
-                namesHtml += '<span>' + team.team[i] + '</span>';
+                namesHtml += '<span>' + esc(team.team[i]) + '</span>';
             }
 
             var hasBo3 = team.replays.some(function(r) {
@@ -337,17 +343,17 @@ $(document).ready(function() {
                     var bo3Title = encodeURIComponent(r.player + ' vs ' + r.opponent);
                     for (var gi = 0; gi < r.bo3_matches.length; gi++) {
                         if (r.bo3_matches[gi] !== '') {
-                            gamesHtml += '<button class="game-btn bo3-game-btn" data-replay-id="' + r.bo3_matches[gi] + '" data-bo3="' + bo3Attr + '" data-bo3-title="' + bo3Title + '" data-game-index="' + gi + '">G' + (gi + 1) + '</button>';
+                            gamesHtml += '<button class="game-btn bo3-game-btn" data-replay-id="' + esc(r.bo3_matches[gi]) + '" data-bo3="' + bo3Attr + '" data-bo3-title="' + bo3Title + '" data-game-index="' + gi + '">G' + (gi + 1) + '</button>';
                         } else {
                             gamesHtml += '<button class="game-btn disabled"><s>G' + (gi + 1) + '</s></button>';
                         }
                     }
                 }
 
-                var replayAttrs = isBo3 ? '' : ' data-replay-id="' + r.id + '" data-replay-title="' + encodeURIComponent(r.player + ' vs ' + r.opponent) + '"';
+                var replayAttrs = isBo3 ? '' : ' data-replay-id="' + esc(r.id) + '" data-replay-title="' + encodeURIComponent(r.player + ' vs ' + r.opponent) + '"';
                 replaysHtml += '<div class="team-rank-replay-row' + (isBo3 ? '' : ' clickable-replay') + '"' + replayAttrs + ' style="grid-template-columns:' + gridCols + '">' +
-                    '<div>' + r.player + '</div>' +
-                    '<div>' + r.opponent + '</div>' +
+                    '<div>' + esc(r.player) + '</div>' +
+                    '<div>' + esc(r.opponent) + '</div>' +
                     '<div>' + r.rating + '</div>' +
                     '<div class="' + resultClass + '">' + resultText + '</div>' +
                     (hasBo3 ? '<div>' + gamesHtml + '</div>' : '') +
